@@ -156,7 +156,7 @@
       layer.on('tileload', () => { tileStatus.hidden = true; });
       layer.on('tileerror', () => { tileStatus.hidden = false; tileStatus.textContent = 'Some map tiles could not load. Try another map layer.'; });
     });
-    const keyControl = L.control({ position: 'topleft' });
+    const keyControl = L.control({ position: 'bottomleft' });
     keyControl.onAdd = () => {
       const key = document.createElement('div');
       key.className = 'map-key';
@@ -166,6 +166,13 @@
     };
     keyControl.addTo(map);
     baseLayers['Topographic'].addTo(map);
+    map.on('baselayerchange', (e) => {
+      if (e && e.name === 'Dark') {
+        document.documentElement.dataset.theme = 'dark';
+      } else {
+        delete document.documentElement.dataset.theme;
+      }
+    });
 
     const hillCountryPane = map.createPane('hillCountryPane');
     hillCountryPane.style.zIndex = '350';
@@ -205,10 +212,240 @@
       hillCountryBoundary
     ]).addTo(map);
 
+    function fetchJsonWithTimeout(url, timeoutMs) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs) : null;
+      return fetch(url, controller ? { signal: controller.signal } : undefined)
+        .then(function (resp) {
+          if (!resp.ok) throw new Error('Service returned HTTP ' + resp.status);
+          return resp.json();
+        })
+        .finally(function () {
+          if (timer) clearTimeout(timer);
+        });
+    }
+
+    // Precipitation radar (RainViewer, keyless). Latest frame is resolved
+    // asynchronously; the layer is a standard Leaflet overlay toggle.
+    const radarLayer = L.tileLayer('', {
+      opacity: 0.55,
+      attribution: 'Radar: <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a>'
+    });
+    let radarTimer = null;
+    function refreshRadarFrame() {
+      fetchJsonWithTimeout('https://api.rainviewer.com/public/weather-maps.json', 10000)
+        .then(function (data) {
+          if (destroyed || !data || !data.radar || !Array.isArray(data.radar.past) || !data.radar.past.length) return;
+          const frame = data.radar.past[data.radar.past.length - 1];
+          if (!frame || !frame.path) return;
+          const host = data.host || 'https://tilecache.rainviewer.com';
+          radarLayer.setUrl(host + frame.path + '/256/{z}/{x}/{y}/2/1_1.png');
+        })
+        .catch(function () { /* keep the previous frame or stay empty offline */ });
+    }
+    refreshRadarFrame();
+    radarTimer = setInterval(refreshRadarFrame, 10 * 60 * 1000);
+
     const overlayLayers = {
-      'Hill Country Boundary': hillCountryLayer
+      'Hill Country Boundary': hillCountryLayer,
+      'Precipitation radar': radarLayer
     };
     L.control.layers(baseLayers, overlayLayers, { position: 'topright' }).addTo(map);
+
+    // ---- Live road conditions (TxDOT DriveTexas via public ArcGIS) ----
+    // Rendered as warning signs + a soft band + dotted line so the layer can
+    // never be confused with route lines (thin solid strokes).
+    const conditionsPane = map.createPane('conditionsPane');
+    conditionsPane.style.zIndex = '380';
+    const conditionsGroup = L.layerGroup();
+    let conditionsFeatures = null; // cached GeoJSON features (all types)
+    let conditionsVisible = false;
+    let conditionsFilter = 'all';
+    let conditionsFetchInFlight = false;
+    let conditionsTimer = null;
+
+    const CONDITIONS_URL = 'https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/HCRS_CC/FeatureServer/1/query';
+    const CONDITION_NAMES = { C: 'Construction', Z: 'Road closed', D: 'Damage', F: 'Flooding', A: 'Accident', O: 'Other' };
+    const CONDITION_COLORS = { C: '#e67e22', Z: '#c0392b', D: '#b7950b', F: '#2471a3' };
+
+    function conditionIsSeal(desc) {
+      return /seal|chip|loose aggregate/i.test(desc || '');
+    }
+
+    function prettifyRouteName(raw) {
+      return (raw || '').replace(/^([A-Z]+)0+/, '$1 ');
+    }
+
+    function stripHtmlToText(htmlText) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = htmlText || '';
+      return (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function normalizeCondition(feature) {
+      const p = feature.properties || {};
+      const desc = stripHtmlToText(p.COND_DSCR).slice(0, 240);
+      return {
+        road: prettifyRouteName(p.RTE_NM),
+        type: p.CNSTRNT_TYPE_CD || 'O',
+        seal: conditionIsSeal(desc),
+        from: p.COND_LMT_FROM_DSCR || '',
+        to: p.COND_LMT_TO_DSCR || '',
+        desc: desc,
+        detour: p.CNSTRNT_DETOUR_FLAG === 'Y'
+      };
+    }
+
+    function publishConditions(alerts, error) {
+      if (typeof config.onConditionsUpdate !== 'function') return;
+      const updated = new Date().toLocaleTimeString('en-US', {
+        hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago'
+      }) + ' CT';
+      config.onConditionsUpdate({
+        alerts: alerts || [],
+        updated: updated,
+        total: alerts ? alerts.length : 0,
+        error: error || null
+      });
+    }
+
+    function conditionMidpoint(geometry) {
+      if (!geometry || !geometry.coordinates) return null;
+      const line = geometry.type === 'MultiLineString' ? geometry.coordinates[0] : geometry.coordinates;
+      if (!line || !line.length) return null;
+      const mid = line[Math.floor(line.length / 2)];
+      return [mid[1], mid[0]];
+    }
+
+    function conditionPopup(feature, alert) {
+      const div = document.createElement('div');
+      div.className = 'condition-popup';
+      const title = document.createElement('strong');
+      title.textContent = alert.road + ' — ' + (CONDITION_NAMES[alert.type] || 'Condition') + (alert.seal ? ' · Chip seal' : '');
+      div.appendChild(title);
+      if (alert.from || alert.to) {
+        const limits = document.createElement('div');
+        limits.textContent = (alert.from || '') + ' → ' + (alert.to || '');
+        div.appendChild(limits);
+      }
+      if (alert.desc) {
+        const desc = document.createElement('div');
+        desc.textContent = alert.desc;
+        div.appendChild(desc);
+      }
+      if (alert.detour) {
+        const detour = document.createElement('div');
+        detour.textContent = 'Detour in place';
+        div.appendChild(detour);
+      }
+      const source = document.createElement('div');
+      source.className = 'condition-popup-source';
+      source.textContent = 'Source: TxDOT DriveTexas';
+      div.appendChild(source);
+      return div;
+    }
+
+    function renderConditions() {
+      conditionsGroup.clearLayers();
+      if (!conditionsVisible || !conditionsFeatures) {
+        if (conditionsVisible) conditionsGroup.addTo(map);
+        return;
+      }
+      conditionsFeatures.forEach(function (feature) {
+        if (!feature || !feature.geometry) return;
+        try {
+          const alert = normalizeCondition(feature);
+          if (conditionsFilter === 'closed' && alert.type !== 'Z') return;
+          if (conditionsFilter === 'seal' && !alert.seal) return;
+          const color = CONDITION_COLORS[alert.type] || '#e67e22';
+          const popup = conditionPopup(feature, alert);
+          const band = L.geoJSON(feature, {
+            pane: 'conditionsPane',
+            style: { color: color, weight: 11, opacity: 0.22 }
+          });
+          band.eachLayer(function (l) { delete l.feature; });
+          band.bindPopup(popup);
+          conditionsGroup.addLayer(band);
+          const dots = L.geoJSON(feature, {
+            pane: 'conditionsPane',
+            style: { color: '#641e16', weight: 2.5, opacity: 0.9, dashArray: '1 7', lineCap: 'round' }
+          });
+          dots.eachLayer(function (l) { delete l.feature; });
+          dots.bindPopup(popup);
+          conditionsGroup.addLayer(dots);
+          const mid = conditionMidpoint(feature.geometry);
+          if (mid) {
+            const icon = L.divIcon({
+              className: 'condition-warn-icon',
+              html: '<div class="condition-warn-triangle"><span>!</span></div>',
+              iconSize: [20, 17],
+              iconAnchor: [10, 9]
+            });
+            const marker = L.marker(mid, { icon: icon });
+            marker.bindPopup(popup);
+            conditionsGroup.addLayer(marker);
+          }
+        } catch (_e) { /* skip malformed external feature */ }
+      });
+      if (!map.hasLayer(conditionsGroup)) conditionsGroup.addTo(map);
+    }
+
+    function fetchConditions() {
+      if (conditionsFetchInFlight || destroyed) return;
+      conditionsFetchInFlight = true;
+      const params = new URLSearchParams({
+        where: "CNSTRNT_TYPE_CD IN ('C','Z','F','D')",
+        geometry: '-100.3,29.2,-96.4,31.7',
+        geometryType: 'esriGeometryEnvelope',
+        inSR: '4326',
+        spatialRel: 'esriSpatialRelIntersects',
+        outFields: 'CNSTRNT_TYPE_CD,RTE_NM,COND_LMT_FROM_DSCR,COND_LMT_TO_DSCR,COND_DSCR,CNSTRNT_DETOUR_FLAG',
+        outSR: '4326',
+        f: 'geojson',
+        resultRecordCount: '2000'
+      });
+      fetchJsonWithTimeout(CONDITIONS_URL + '?' + params.toString(), 10000)
+        .then(function (data) {
+          conditionsFetchInFlight = false;
+          if (destroyed) return;
+          if (data && data.error) {
+            throw new Error(data.error.message || 'TxDOT service error');
+          }
+          if (!data || !Array.isArray(data.features)) {
+            throw new Error('Invalid TxDOT response');
+          }
+          conditionsFeatures = data.features.filter(function (f) { return f && f.geometry; });
+          publishConditions(conditionsFeatures.map(normalizeCondition), null);
+          renderConditions();
+        })
+        .catch(function (err) {
+          conditionsFetchInFlight = false;
+          if (destroyed) return;
+          const msg = (err && err.name === 'AbortError')
+            ? 'Request timed out'
+            : String(err && err.message ? err.message : err);
+          publishConditions(null, msg);
+        });
+    }
+
+    function setConditions(visible, filter, force) {
+      conditionsVisible = !!visible;
+      if (typeof filter === 'string' && filter) conditionsFilter = filter;
+      if (!conditionsVisible) {
+        if (map.hasLayer(conditionsGroup)) map.removeLayer(conditionsGroup);
+        return;
+      }
+      if (conditionsFeatures === null || force) {
+        fetchConditions();
+      } else {
+        renderConditions();
+      }
+      if (!conditionsTimer) {
+        conditionsTimer = setInterval(function () {
+          if (conditionsVisible && !destroyed) fetchConditions();
+        }, 15 * 60 * 1000);
+      }
+    }
 
     const initialOverviewBounds = config.initialBounds || DEFAULT_OVERVIEW_BOUNDS;
     let lastOverviewBounds = initialOverviewBounds;
@@ -510,6 +747,11 @@
         });
       },
 
+      setConditions: function (visible, filter, force) {
+        if (destroyed) return;
+        setConditions(visible, filter, force);
+      },
+
       setSelection: function (key, feature) {
         if (destroyed) return;
         this.clearSelection();
@@ -735,6 +977,17 @@
       destroy: function () {
         if (destroyed) return;
         destroyed = true;
+
+        if (conditionsTimer) {
+          clearInterval(conditionsTimer);
+          conditionsTimer = null;
+        }
+        if (radarTimer) {
+          clearInterval(radarTimer);
+          radarTimer = null;
+        }
+        conditionsGroup.clearLayers();
+        if (map.hasLayer(conditionsGroup)) map.removeLayer(conditionsGroup);
 
         if (overviewFitTimer) {
           clearTimeout(overviewFitTimer);

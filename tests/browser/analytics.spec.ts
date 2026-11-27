@@ -27,6 +27,7 @@ test.describe('catalog analytics', () => {
     await expect(panel.locator('.detail-title')).toBeVisible();
     await panel.locator('.btn-close-detail').click();
 
+    await panel.locator('.btn-toggle-filters').click();
     const twistiesPill = panel.locator('.cat-pill', { hasText: 'Twisties & Canyons' });
     if (await twistiesPill.isVisible()) {
       await twistiesPill.click();
@@ -333,9 +334,7 @@ test.describe('catalog analytics', () => {
 
     // 4. catalog_filter_apply event
     await page.evaluate(() => { window['__gtag_calls'] = []; });
-    if (isMobile) {
-      await panel.locator('.btn-toggle-filters').click();
-    }
+    await panel.locator('.btn-toggle-filters').click();
     const twistiesPill = panel.locator('.cat-pill', { hasText: 'Twisties & Canyons' });
     await twistiesPill.click();
 

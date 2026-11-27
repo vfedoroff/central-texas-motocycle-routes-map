@@ -5,13 +5,11 @@ function getPanel(page: Page, isMobile: boolean) {
   return page.locator(isMobile ? '.bottom-panel' : '.sidebar');
 }
 
-async function openFiltersIfMobile(panel: ReturnType<typeof getPanel>, isMobile: boolean) {
-  if (isMobile) {
-    const filtersBtn = panel.locator('.btn-toggle-filters');
-    const isExpanded = await filtersBtn.getAttribute('aria-expanded');
-    if (isExpanded !== 'true') {
-      await filtersBtn.click();
-    }
+async function openFiltersIfMobile(panel: ReturnType<typeof getPanel>, _isMobile: boolean) {
+  const filtersBtn = panel.locator('.btn-toggle-filters');
+  const isExpanded = await filtersBtn.getAttribute('aria-expanded');
+  if (isExpanded !== 'true') {
+    await filtersBtn.click();
   }
 }
 
@@ -472,6 +470,7 @@ test.describe('catalog controls', () => {
 
     const savedCheckbox = panel.locator('.checkbox-saved');
     await savedCheckbox.check();
+    await panel.locator('.btn-done-filters').click();
 
     const emptyState = panel.locator('.state-empty');
     await expect(emptyState).toBeVisible();
@@ -659,9 +658,7 @@ test.describe('catalog controls', () => {
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
-    if (isMobile) {
-      await panel.locator('.btn-toggle-filters').click();
-    }
+    await openFiltersIfMobile(panel, isMobile);
 
     const sortSelect = panel.locator('.select-sort');
     await expect(sortSelect).toBeVisible();

@@ -8,6 +8,33 @@ use crate::search::{
 
 pub const PAGE_SIZE: usize = 30;
 
+/// Which top-level panel the sidebar / bottom sheet shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PanelSection {
+    #[default]
+    Catalog,
+    Conditions,
+}
+
+/// Filter for the road-conditions layer and list.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ConditionsFilter {
+    #[default]
+    All,
+    Closures,
+    ChipSeal,
+}
+
+impl ConditionsFilter {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            ConditionsFilter::All => "all",
+            ConditionsFilter::Closures => "closed",
+            ConditionsFilter::ChipSeal => "seal",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct PriorResultsContext {
     pub filter: CatalogFilter,
@@ -28,6 +55,9 @@ pub struct CatalogState {
     pub prior_results_context: Option<PriorResultsContext>,
     pub return_route_key: Option<ObjectKey>,
     pub places_overlay_visible: bool,
+    pub panel: PanelSection,
+    pub conditions_overlay_visible: bool,
+    pub conditions_filter: ConditionsFilter,
     pub nearby_routes_visible: bool,
     pub saved_keys: HashSet<ObjectKey>,
     pub remembered_route_categories: Vec<String>,
@@ -53,6 +83,9 @@ impl Default for CatalogState {
             prior_results_context: None,
             return_route_key: None,
             places_overlay_visible: true,
+            panel: PanelSection::Catalog,
+            conditions_overlay_visible: true,
+            conditions_filter: ConditionsFilter::All,
             nearby_routes_visible: false,
             saved_keys: HashSet::new(),
             remembered_route_categories: Vec::new(),
@@ -292,6 +325,18 @@ impl CatalogState {
 
     pub fn set_places_overlay_visible(&mut self, visible: bool) {
         self.places_overlay_visible = visible;
+    }
+
+    pub fn set_panel(&mut self, panel: PanelSection) {
+        self.panel = panel;
+    }
+
+    pub fn set_conditions_overlay_visible(&mut self, visible: bool) {
+        self.conditions_overlay_visible = visible;
+    }
+
+    pub fn set_conditions_filter(&mut self, filter: ConditionsFilter) {
+        self.conditions_filter = filter;
     }
 
     pub fn visible_place_keys(&self, index: &CatalogIndex) -> Vec<ObjectKey> {

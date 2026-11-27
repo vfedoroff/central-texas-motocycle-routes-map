@@ -100,7 +100,7 @@ test('Places has its own location action and optional nearby road paths', async 
   await page.goto('/');
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await panel.getByRole('tab', { name: 'Places', exact: true }).click();
-  if (isMobile) await panel.getByRole('button', { name: /Filters/ }).click();
+  await panel.getByRole('button', { name: /Filters/ }).click();
   await expect(panel.getByRole('button', { name: 'Find places near me' })).toBeVisible();
   const toggle = panel.getByRole('checkbox', { name: 'Show nearby routes' });
   await expect(toggle).not.toBeChecked();

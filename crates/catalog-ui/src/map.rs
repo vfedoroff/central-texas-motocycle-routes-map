@@ -21,6 +21,9 @@ extern "C" {
     #[wasm_bindgen(method, js_name = setPlaces)]
     pub fn set_places_js(this: &JsMapAdapter, points: &JsValue);
 
+    #[wasm_bindgen(method, js_name = setConditions)]
+    pub fn set_conditions_js(this: &JsMapAdapter, visible: bool, filter: &str, force: bool);
+
     #[wasm_bindgen(method, js_name = setSelection)]
     pub fn set_selection_js(this: &JsMapAdapter, key: &JsValue, feature: &JsValue);
 
@@ -89,6 +92,12 @@ impl LeafletMap {
     pub fn set_places(&self, points: &JsValue) {
         if let Some(ref adapter) = self.adapter {
             adapter.set_places_js(points);
+        }
+    }
+
+    pub fn set_conditions(&self, visible: bool, filter: &str, force: bool) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.set_conditions_js(visible, filter, force);
         }
     }
 

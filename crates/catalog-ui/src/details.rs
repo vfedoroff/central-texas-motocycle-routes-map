@@ -14,6 +14,9 @@ pub fn DetailView(
     on_retry: Callback<()>,
     is_saved: Signal<bool>,
     on_toggle_save: Callback<()>,
+    #[prop(default = Signal::derive(Vec::new))] conditions_alerts: Signal<
+        Vec<crate::conditions::ConditionAlert>,
+    >,
 ) -> impl IntoView {
     Effect::new(move |_| {
         // Move keyboard focus to primary back button when detail view opens
@@ -311,37 +314,90 @@ pub fn DetailView(
                                 </div>
                             </div>
 
-                            // Route stats
-                            {d.distance_mi.map(|dist| {
+                            // Route stats grid
+                            {(d.distance_mi.is_some() || d.route_type.is_some() || d.start_label.is_some()).then(|| {
                                 view! {
-                                    <div class="detail-stat detail-distance">
-                                        <strong>"Distance: "</strong>
-                                        <span>{format!("{:.1} mi", dist)}</span>
+                                    <div class="detail-stats-grid">
+                                        {d.distance_mi.map(|dist| {
+                                            view! {
+                                                <div class="detail-stat detail-distance">
+                                                    <strong>"Distance: "</strong>
+                                                    <span>{format!("{:.1} mi", dist)}</span>
+                                                </div>
+                                            }
+                                        })}
+
+                                        {d.route_type.as_ref().map(|rtype| {
+                                            let rtype_label = match rtype {
+                                                RouteType::Loop => "Loop",
+                                                RouteType::Corridor => "Corridor",
+                                            };
+                                            view! {
+                                                <div class="detail-stat detail-route-type">
+                                                    <strong>"Route type: "</strong>
+                                                    <span>{rtype_label}</span>
+                                                </div>
+                                            }
+                                        })}
+
+                                        {d.start_label.as_ref().map(|start| {
+                                            view! {
+                                                <div class="detail-stat detail-start">
+                                                    <strong>"Starts at: "</strong>
+                                                    <span>{start.clone()}</span>
+                                                </div>
+                                            }
+                                        })}
                                     </div>
                                 }
                             })}
 
-                            {d.route_type.as_ref().map(|rtype| {
-                                let rtype_label = match rtype {
-                                    RouteType::Loop => "Loop",
-                                    RouteType::Corridor => "Corridor",
-                                };
+                            // Conditions along route (matched by road name in via/title)
+                            {if d.key.kind == ObjectKind::Route {
+                                let via_upper = d.via.clone().unwrap_or_default().to_uppercase();
+                                let title_upper = d.title.to_uppercase();
                                 view! {
-                                    <div class="detail-stat detail-route-type">
-                                        <strong>"Route type: "</strong>
-                                        <span>{rtype_label}</span>
-                                    </div>
-                                }
-                            })}
-
-                            {d.start_label.as_ref().map(|start| {
-                                view! {
-                                    <div class="detail-stat detail-start">
-                                        <strong>"Starts at: "</strong>
-                                        <span>{start.clone()}</span>
-                                    </div>
-                                }
-                            })}
+                                    {move || {
+                                        let matching: Vec<_> = conditions_alerts
+                                            .get()
+                                            .into_iter()
+                                            .filter(|a| {
+                                                let road = a.road.trim().to_uppercase();
+                                                !road.is_empty()
+                                                    && (via_upper.contains(&road)
+                                                        || title_upper.contains(&road))
+                                            })
+                                            .take(4)
+                                            .collect();
+                                        if matching.is_empty() {
+                                            ().into_any()
+                                        } else {
+                                            view! {
+                                                <div class="detail-conditions-box" role="region" aria-label="Conditions along route">
+                                                    <div class="detail-conditions-header">
+                                                        <strong>{format!("⚠ {} road condition(s) near this route", matching.len())}</strong>
+                                                    </div>
+                                                    <ul class="detail-conditions-list">
+                                                        {matching.into_iter().map(|a| {
+                                                            view! {
+                                                                <li class="detail-condition-item">
+                                                                    <span class=a.badge_class()>{a.badge_label()}</span>
+                                                                    <span class="detail-condition-road">{a.road.clone()}</span>
+                                                                    {(!a.desc.is_empty()).then(|| view! {
+                                                                        <span class="detail-condition-desc">{format!(" — {}", a.desc)}</span>
+                                                                    })}
+                                                                </li>
+                                                            }
+                                                        }).collect_view()}
+                                                    </ul>
+                                                </div>
+                                            }.into_any()
+                                        }
+                                    }}
+                                }.into_any()
+                            } else {
+                                ().into_any()
+                            }}
 
                             {(d.via.is_some() || d.waypoints.as_ref().map(|w| !w.is_empty()).unwrap_or(false)).then(|| {
                                 view! {

@@ -72,11 +72,10 @@ test.describe('PWA and Offline Capabilities', () => {
     expect(savedKeys.length).toBeGreaterThan(0);
 
     // Filter by "Saved only"
-    if (isMobile) {
-      await panel.locator('.btn-toggle-filters').click();
-    }
+    await panel.locator('.btn-toggle-filters').click();
     const savedOnlyCheckbox = panel.locator('.checkbox-saved');
     await savedOnlyCheckbox.check();
+    await panel.locator('.btn-done-filters').click();
 
     // Ensure only the saved card is displayed in results
     const resultCards = panel.locator('.result-card');
@@ -89,10 +88,9 @@ test.describe('PWA and Offline Capabilities', () => {
     await expect(panelAfterReload.locator('.results-list')).toBeVisible();
 
     // Check "Saved only" again
-    if (isMobile) {
-      await panelAfterReload.locator('.btn-toggle-filters').click();
-    }
+    await panelAfterReload.locator('.btn-toggle-filters').click();
     await panelAfterReload.locator('.checkbox-saved').check();
+    await panelAfterReload.locator('.btn-done-filters').click();
     const persistedCards = panelAfterReload.locator('.result-card');
     await expect(persistedCards).toHaveCount(1);
     await expect(persistedCards.first().locator('.card-title')).toHaveText(firstTitle || '');
@@ -149,15 +147,10 @@ test.describe('PWA and Offline Capabilities', () => {
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
-    if (isMobile) {
-      await panel.locator('.btn-toggle-filters').click();
-      const savedCheckbox = panel.locator('.checkbox-saved');
-      await savedCheckbox.check();
-      await panel.locator('.btn-done-filters').click();
-    } else {
-      const savedCheckbox = panel.locator('.checkbox-saved');
-      await savedCheckbox.check();
-    }
+    await panel.locator('.btn-toggle-filters').click();
+    const savedCheckbox = panel.locator('.checkbox-saved');
+    await savedCheckbox.check();
+    await panel.locator('.btn-done-filters').click();
 
     // Verify unavailable item card appears
     const unavailItem = panel.locator('.result-item-unavailable');

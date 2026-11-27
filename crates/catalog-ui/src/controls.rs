@@ -51,11 +51,14 @@ pub fn Controls(
     on_toggle_near_me: Callback<()>,
     sort: Signal<crate::search::CatalogSort>,
     on_sort_change: Callback<crate::search::CatalogSort>,
+    conditions_active: Signal<bool>,
+    on_conditions_change: Callback<bool>,
     #[prop(default = false)] compact: bool,
     #[prop(optional)] on_expand: Option<Callback<()>>,
-    #[prop(default = true)] has_places: bool,
+    #[prop(default = Signal::derive(|| true))] has_places: Signal<bool>,
     #[prop(default = "desktop")] id_prefix: &'static str,
 ) -> impl IntoView {
+    let _ = compact;
     let (mileage_error, set_mileage_error) = signal(Option::<String>::None);
     let (filters_open, set_filters_open) = signal(false);
     let debounce_timer = Rc::new(RefCell::new(Option::<gloo_timers::callback::Timeout>::None));
@@ -63,6 +66,7 @@ pub fn Controls(
     let search_input_id = format!("{}-search-input", id_prefix);
     let tab_routes_id = format!("{}-tab-routes", id_prefix);
     let tab_places_id = format!("{}-tab-places", id_prefix);
+    let tab_conditions_id = format!("{}-tab-conditions", id_prefix);
     let results_panel_id = format!("{}-catalog-results-panel", id_prefix);
     let filters_btn_id = format!("{}-filters-btn", id_prefix);
     let filters_disclosure_id = format!("{}-filters-disclosure", id_prefix);
@@ -105,26 +109,46 @@ pub fn Controls(
 
     let tab_routes_id_focus = tab_routes_id.clone();
     let tab_places_id_focus = tab_places_id.clone();
+    let tab_conditions_id_focus = tab_conditions_id.clone();
     let on_tabs_keydown = {
         let on_kind_change = on_kind_change.clone();
+        let on_conditions_change = on_conditions_change.clone();
         move |ev: web_sys::KeyboardEvent| {
             let k = ev.key();
             if k == "ArrowRight" || k == "ArrowLeft" {
                 ev.prevent_default();
-                let next_kind = if kind.get() == ObjectKind::Route {
-                    ObjectKind::Place
+                // Tab order: Routes (0), Places (1), Conditions (2)
+                let current: i32 = if conditions_active.get() {
+                    2
+                } else if kind.get() == ObjectKind::Route {
+                    0
                 } else {
-                    ObjectKind::Route
+                    1
                 };
-                on_kind_change.run(next_kind);
-                if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                    let id = if next_kind == ObjectKind::Route {
+                let next = if k == "ArrowRight" {
+                    (current + 1) % 3
+                } else {
+                    (current + 2) % 3
+                };
+                let focus_id = match next {
+                    0 => {
+                        on_conditions_change.run(false);
+                        on_kind_change.run(ObjectKind::Route);
                         tab_routes_id_focus.as_str()
-                    } else {
+                    }
+                    1 => {
+                        on_conditions_change.run(false);
+                        on_kind_change.run(ObjectKind::Place);
                         tab_places_id_focus.as_str()
-                    };
+                    }
+                    _ => {
+                        on_conditions_change.run(true);
+                        tab_conditions_id_focus.as_str()
+                    }
+                };
+                if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
                     if let Some(el) = doc
-                        .get_element_by_id(id)
+                        .get_element_by_id(focus_id)
                         .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
                     {
                         let _ = el.focus();
@@ -215,8 +239,11 @@ pub fn Controls(
             </header>
 
             <div class="search-and-tabs">
-                // Search input
-                <div class="search-bar">
+                // Search input (catalog only; hidden in Conditions mode)
+                <div
+                    class="search-bar"
+                    style=move || if conditions_active.get() { "display: none;" } else { "display: block;" }
+                >
                     <label for=search_input_id.clone() class="sr-only">"Search catalog"</label>
                     <input
                         id=search_input_id
@@ -234,11 +261,14 @@ pub fn Controls(
                         type="button"
                         role="tab"
                         id=tab_routes_id
-                        aria-selected=move || if kind.get() == ObjectKind::Route { "true" } else { "false" }
+                        aria-selected=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "true" } else { "false" }
                         aria-controls=results_panel_id.clone()
-                        tabindex=move || if kind.get() == ObjectKind::Route { "0" } else { "-1" }
-                        class=move || if kind.get() == ObjectKind::Route { "tab-btn tab-active" } else { "tab-btn" }
-                        on:click=move |_| on_kind_change.run(ObjectKind::Route)
+                        tabindex=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "0" } else { "-1" }
+                        class=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "tab-btn tab-active" } else { "tab-btn" }
+                        on:click=move |_| {
+                            on_conditions_change.run(false);
+                            on_kind_change.run(ObjectKind::Route);
+                        }
                     >
                         "Routes"
                     </button>
@@ -246,16 +276,31 @@ pub fn Controls(
                         type="button"
                         role="tab"
                         id=tab_places_id
-                        aria-selected=move || if kind.get() == ObjectKind::Place { "true" } else { "false" }
-                        aria-controls=results_panel_id
-                        tabindex=move || if kind.get() == ObjectKind::Place { "0" } else { "-1" }
-                        class=move || if kind.get() == ObjectKind::Place { "tab-btn tab-active" } else { "tab-btn" }
-                        on:click=move |_| on_kind_change.run(ObjectKind::Place)
+                        aria-selected=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "true" } else { "false" }
+                        aria-controls=results_panel_id.clone()
+                        tabindex=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "0" } else { "-1" }
+                        class=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "tab-btn tab-active" } else { "tab-btn" }
+                        on:click=move |_| {
+                            on_conditions_change.run(false);
+                            on_kind_change.run(ObjectKind::Place);
+                        }
                     >
                         "Places"
                     </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        id=tab_conditions_id
+                        aria-selected=move || if conditions_active.get() { "true" } else { "false" }
+                        aria-controls=results_panel_id
+                        tabindex=move || if conditions_active.get() { "0" } else { "-1" }
+                        class=move || if conditions_active.get() { "tab-btn tab-active" } else { "tab-btn" }
+                        on:click=move |_| on_conditions_change.run(true)
+                    >
+                        "Conditions"
+                    </button>
                 </nav>
-                {if compact {
+                {
                     let filters_btn_id_for_btn = filters_btn_id.clone();
                     let filters_btn_id_for_close = filters_btn_id.clone();
                     let disclosure_id = filters_disclosure_id.clone();
@@ -264,6 +309,7 @@ pub fn Controls(
                         <button
                             type="button"
                             class=move || if filters_open.get() { "btn-toggle-filters is-open" } else { "btn-toggle-filters" }
+                            style=move || if conditions_active.get() { "display: none;" } else { "" }
                             id=filters_btn_id_for_btn
                             aria-expanded=move || if filters_open.get() { "true" } else { "false" }
                             aria-controls=disclosure_id
@@ -294,17 +340,15 @@ pub fn Controls(
                                 }
                             }}
                         </button>
-                    }.into_any()
-                } else {
-                    ().into_any()
-                }}
+                    }
+                }
             </div>
 
-            // Compact Search this area button if pending bounds
-            {if compact {
+            // Search this area button if pending bounds
+            {
                 let on_apply = on_apply_bounds.clone();
                 view! {
-                    {move || if has_pending_bounds.get() {
+                    {move || if has_pending_bounds.get() && !conditions_active.get() {
                         let on_apply_click = on_apply.clone();
                         view! {
                             <div class="compact-search-area-row">
@@ -320,19 +364,19 @@ pub fn Controls(
                     } else {
                         ().into_any()
                     }}
-                }.into_any()
-            } else {
-                ().into_any()
-            }}
+                }
+            }
 
-            // Compact active-filter indicators
-            {if compact {
+            // Active-filter indicators
+            {
                 let on_category_toggle_indicators = on_category_toggle.clone();
                 view! {
                     <div
                         class="active-filter-indicators"
                         style=move || {
-                            if !filters_open.get() && active_filters_count.get() > 0 {
+                            if conditions_active.get() {
+                                "display: none;"
+                            } else if !filters_open.get() && active_filters_count.get() > 0 {
                                 "display: flex;"
                             } else {
                                 "display: none;"
@@ -391,22 +435,16 @@ pub fn Controls(
                             ().into_any()
                         }}
                     </div>
-                }.into_any()
-            } else {
-                ().into_any()
-            }}
+                }
+            }
 
             <div
                 id=filters_disclosure_id.clone()
                 class=move || {
-                    if compact {
-                        if filters_open.get() { "filters-disclosure is-open" } else { "filters-disclosure is-collapsed" }
-                    } else {
-                        "filters-disclosure"
-                    }
+                    if filters_open.get() { "filters-disclosure is-open" } else { "filters-disclosure is-collapsed" }
                 }
                 style=move || {
-                    if compact && !filters_open.get() {
+                    if conditions_active.get() || !filters_open.get() {
                         "display: none;"
                     } else {
                         "display: block;"
@@ -540,7 +578,7 @@ pub fn Controls(
 
                 // Places overlay toggle & actions
                 <div class="overlay-and-actions">
-                    {move || if has_places && kind.get() == ObjectKind::Route {
+                    {move || if has_places.get() && kind.get() == ObjectKind::Route {
                         view! {
                             <label class="checkbox-label">
                                 <input
@@ -620,28 +658,6 @@ pub fn Controls(
                             }}
                         </button>
 
-                        {if !compact {
-                            let on_apply = on_apply_bounds.clone();
-                            view! {
-                                {move || if has_pending_bounds.get() {
-                                    let on_apply_c = on_apply.clone();
-                                    view! {
-                                        <button
-                                            type="button"
-                                            class="btn-action btn-search-area"
-                                            on:click=move |_| on_apply_c.run(())
-                                        >
-                                            "Search this area"
-                                        </button>
-                                    }.into_any()
-                                } else {
-                                    ().into_any()
-                                }}
-                            }.into_any()
-                        } else {
-                            ().into_any()
-                        }}
-
                         <button
                             type="button"
                             class="btn-action btn-clear-filters"
@@ -652,7 +668,7 @@ pub fn Controls(
                     </div>
                 </div>
 
-                {if compact {
+                {
                     let filters_btn_id_for_done = filters_btn_id.clone();
                     view! {
                         <div class="filters-disclosure-footer">
@@ -673,10 +689,8 @@ pub fn Controls(
                                 "Done"
                             </button>
                         </div>
-                    }.into_any()
-                } else {
-                    ().into_any()
-                }}
+                    }
+                }
             </div>
         </div>
     }

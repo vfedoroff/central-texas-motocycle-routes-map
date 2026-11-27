@@ -2618,3 +2618,426 @@ body:has(.app-layout) #startup-status { display: none; }
 .leaflet-control-hill-country:not(.is-active) .hill-country-swatch {
   opacity: 0.45;
 }
+
+/* ---- Road conditions (TxDOT DriveTexas) ---- */
+.conditions-panel {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.conditions-live-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.conditions-live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #16a34a;
+  flex-shrink: 0;
+}
+
+.conditions-live-dot.is-loading {
+  background-color: #d97706;
+}
+
+.conditions-live-dot.is-error {
+  background-color: var(--color-error);
+}
+
+.conditions-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cond-chip {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cond-chip:hover {
+  border-color: var(--color-text-muted);
+}
+
+.cond-chip-active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+}
+
+.conditions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.condition-card {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background-color: var(--color-surface);
+}
+
+.condition-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.condition-road {
+  font-size: 14px;
+}
+
+.cond-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.cond-badge-closed { background-color: #c0392b; }
+.cond-badge-seal { background-color: #7d3c98; }
+.cond-badge-work { background-color: #e67e22; }
+.cond-badge-flood { background-color: #2471a3; }
+
+.condition-limits {
+  margin: 0 0 2px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.condition-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--color-text-primary);
+}
+
+.condition-detour {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.conditions-empty {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.conditions-more {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.conditions-error {
+  border: 1px solid var(--color-error);
+  background-color: var(--color-error-bg);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 13.5px;
+}
+
+.conditions-toggle-row {
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+
+.conditions-sources {
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+
+.conditions-sources-heading {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.conditions-sources-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.conditions-sources-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 13.5px;
+}
+
+.conditions-sources-list a {
+  color: var(--color-focus);
+  font-weight: 600;
+  font-size: 12.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.conditions-attribution {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* Map warning signs: deliberately unlike route lines */
+.condition-warn-icon {
+  background: none;
+  border: none;
+}
+
+.condition-warn-triangle {
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-bottom: 17px solid #f39c12;
+  position: relative;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+.condition-warn-triangle span {
+  position: absolute;
+  left: -3px;
+  top: 5px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #1a1a1a;
+  line-height: 1;
+}
+
+.condition-popup-source {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+
+/* ---- UI Polish: Desktop collapsible filters, map controls, DetailView grid & conditions, Dark theme ---- */
+.sidebar .btn-toggle-filters {
+  margin-top: 8px;
+  align-self: flex-start;
+}
+
+.map-key {
+  font-size: 11px;
+  line-height: 1.3;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(6px);
+}
+
+.leaflet-control-layers,
+.leaflet-bar {
+  border: 1px solid var(--color-border) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* DetailView compact stats grid */
+.detail-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.detail-stats-grid .detail-stat {
+  margin: 0;
+  padding: 8px 10px;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.detail-stats-grid .detail-stat strong {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-muted);
+}
+
+/* DetailView road conditions along route */
+.detail-conditions-box {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #78350f;
+}
+
+.detail-conditions-header {
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.detail-conditions-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.detail-condition-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+
+.detail-condition-road {
+  font-weight: 700;
+}
+
+.detail-condition-desc {
+  color: #92400e;
+}
+
+/* Dark theme (system preference or Dark basemap selection) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: #0f172a;
+    --color-bg: #1e293b;
+    --color-text-primary: #f1f5f9;
+    --color-text-muted: #94a3b8;
+    --color-border: #334155;
+    --color-primary: #f8fafc;
+    --color-primary-hover: #e2e8f0;
+    --color-focus: #60a5fa;
+    --color-error: #f87171;
+    --color-error-bg: #450a0a;
+  }
+
+  .tab-btn.tab-active {
+    color: var(--color-focus);
+    border-bottom-color: var(--color-focus);
+  }
+
+  .btn-toggle-filters.is-open,
+  .cond-chip-active,
+  .cat-pill.cat-active {
+    background-color: #334155;
+    color: #f8fafc;
+    border-color: #60a5fa;
+  }
+
+  .result-card,
+  .condition-card,
+  .bottom-panel,
+  .privacy-dialog,
+  .leaflet-control-layers,
+  .leaflet-control-locate,
+  .leaflet-bar a {
+    background-color: var(--color-surface) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+  }
+
+  .map-key {
+    background-color: rgba(15, 23, 42, 0.9);
+    color: var(--color-text-muted);
+  }
+
+  .detail-conditions-box {
+    background-color: rgba(120, 53, 15, 0.25);
+    border-color: #92400e;
+    color: #fef3c7;
+  }
+
+  .detail-condition-desc {
+    color: #fde68a;
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-surface: #0f172a;
+  --color-bg: #1e293b;
+  --color-text-primary: #f1f5f9;
+  --color-text-muted: #94a3b8;
+  --color-border: #334155;
+  --color-primary: #f8fafc;
+  --color-primary-hover: #e2e8f0;
+  --color-focus: #60a5fa;
+  --color-error: #f87171;
+  --color-error-bg: #450a0a;
+}
+
+:root[data-theme="dark"] .tab-btn.tab-active {
+  color: var(--color-focus);
+  border-bottom-color: var(--color-focus);
+}
+
+:root[data-theme="dark"] .btn-toggle-filters.is-open,
+:root[data-theme="dark"] .cond-chip-active,
+:root[data-theme="dark"] .cat-pill.cat-active {
+  background-color: #334155;
+  color: #f8fafc;
+  border-color: #60a5fa;
+}
+
+:root[data-theme="dark"] .result-card,
+:root[data-theme="dark"] .condition-card,
+:root[data-theme="dark"] .bottom-panel,
+:root[data-theme="dark"] .privacy-dialog,
+:root[data-theme="dark"] .leaflet-control-layers,
+:root[data-theme="dark"] .leaflet-control-locate,
+:root[data-theme="dark"] .leaflet-bar a {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text-primary) !important;
+  border-color: var(--color-border) !important;
+}
+
+:root[data-theme="dark"] .map-key {
+  background-color: rgba(15, 23, 42, 0.9);
+  color: var(--color-text-muted);
+}
+
+:root[data-theme="dark"] .detail-conditions-box {
+  background-color: rgba(120, 53, 15, 0.25);
+  border-color: #92400e;
+  color: #fef3c7;
+}
+
+:root[data-theme="dark"] .detail-condition-desc {
+  color: #fde68a;
+}

@@ -10,13 +10,15 @@ use wasm_bindgen::JsCast;
 use web_sys::{UrlSearchParams, window};
 
 #[cfg(target_arch = "wasm32")]
+use crate::conditions::{ConditionAlert, ConditionsPanel, ConditionsStatus, ConditionsUpdate};
+#[cfg(target_arch = "wasm32")]
 use crate::controls::Controls;
 #[cfg(target_arch = "wasm32")]
 use crate::details::DetailView;
 #[cfg(target_arch = "wasm32")]
 use crate::results::Results;
 #[cfg(target_arch = "wasm32")]
-use crate::state::{CatalogState, PAGE_SIZE};
+use crate::state::{CatalogState, ConditionsFilter, PAGE_SIZE, PanelSection};
 
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -592,6 +594,43 @@ pub fn App() -> impl IntoView {
     let on_places_overlay_toggle = Callback::new(move |v| {
         set_state.update(|s| s.set_places_overlay_visible(v));
     });
+
+    // ---- Road conditions (TxDOT DriveTexas) ----
+    let (conditions_alerts, set_conditions_alerts) = signal(Vec::<ConditionAlert>::new());
+    let (conditions_status, set_conditions_status) = signal(ConditionsStatus::Loading);
+    let conditions_active_memo = Memo::new(move |_| state.get().panel == PanelSection::Conditions);
+    let conditions_active_sig = Signal::from(conditions_active_memo);
+    let on_conditions_change = Callback::new(move |active: bool| {
+        set_state.update(|s| {
+            s.set_panel(if active {
+                PanelSection::Conditions
+            } else {
+                PanelSection::Catalog
+            })
+        });
+    });
+    let conditions_overlay_sig = Signal::derive(move || state.get().conditions_overlay_visible);
+    let on_conditions_overlay_toggle = Callback::new(move |v| {
+        set_state.update(|s| s.set_conditions_overlay_visible(v));
+    });
+    let conditions_filter_sig = Signal::derive(move || state.get().conditions_filter);
+    let on_conditions_filter_change = Callback::new(move |f: ConditionsFilter| {
+        set_state.update(|s| s.set_conditions_filter(f));
+    });
+    let map_cell_conditions = map_cell.clone();
+    let on_conditions_retry = Callback::new(move |_| {
+        set_conditions_status.set(ConditionsStatus::Loading);
+        let st = state.get_untracked();
+        if let Ok(lock) = map_cell_conditions.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_conditions(
+                    st.conditions_overlay_visible,
+                    st.conditions_filter.as_str(),
+                    true,
+                );
+            }
+        }
+    });
     let pending_bounds_sig = Signal::derive(move || {
         state.get().pending_bounds.is_some()
             && state.get().pending_bounds != state.get().filter.applied_bounds
@@ -827,6 +866,33 @@ pub fn App() -> impl IntoView {
         );
         loc_err_cb.forget();
 
+        // onConditionsUpdate callback (TxDOT DriveTexas feed, via the adapter)
+        let cond_cb = wasm_bindgen::closure::Closure::<dyn Fn(wasm_bindgen::JsValue)>::wrap(
+            Box::new(move |val| {
+                if let Ok(json_str) = js_sys::JSON::stringify(&val) {
+                    if let Some(s) = json_str.as_string() {
+                        if let Ok(update) = serde_json::from_str::<ConditionsUpdate>(&s) {
+                            if let Some(err) = update.error {
+                                set_conditions_status.set(ConditionsStatus::Error(err));
+                            } else {
+                                set_conditions_alerts.set(update.alerts);
+                                set_conditions_status.set(ConditionsStatus::Ready {
+                                    updated: update.updated,
+                                    total: update.total,
+                                });
+                            }
+                        }
+                    }
+                }
+            }),
+        );
+        let _ = js_sys::Reflect::set(
+            &config,
+            &wasm_bindgen::JsValue::from_str("onConditionsUpdate"),
+            cond_cb.as_ref().unchecked_ref(),
+        );
+        cond_cb.forget();
+
         match crate::map::LeafletMap::new("map-canvas", &config) {
             Ok(m) => {
                 if let Ok(mut lock) = map_cell_mount.lock() {
@@ -835,6 +901,19 @@ pub fn App() -> impl IntoView {
             }
             Err(e) => {
                 web_sys::console::error_1(&e);
+            }
+        }
+    });
+
+    // Synchronize the road-conditions overlay with state
+    let map_cell_cond_sync = map_cell.clone();
+    Effect::new(move |_| {
+        let st = state.get();
+        let visible = st.conditions_overlay_visible;
+        let filter = st.conditions_filter.as_str();
+        if let Ok(lock) = map_cell_cond_sync.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_conditions(visible, filter, false);
             }
         }
     });
@@ -1328,66 +1407,6 @@ pub fn App() -> impl IntoView {
                 ().into_any()
             }}
 
-            // URL warning notification
-            {move || url_error.get().map(|err| {
-                view! {
-                    <div class="url-error-banner" role="alert">
-                        <span class="url-error-text">{"Warning: "}{err}</span>
-                        <button
-                            type="button"
-                            class="url-error-close"
-                            on:click=move |_| set_url_error.set(None)
-                        >
-                            "✕"
-                        </button>
-                    </div>
-                }
-            })}
-
-            // Geometry warning banner
-            {move || geometry_error.get().map(|err| {
-                view! {
-                    <div class="geometry-warning-banner" role="alert">
-                        <span class="warning-text">{err}</span>
-                        <button
-                            type="button"
-                            class="btn-retry-geometry"
-                            on:click=move |_| on_retry_geometry.run(())
-                        >
-                            "Retry"
-                        </button>
-                    </div>
-                }
-            })}
-
-            // Location notice banner
-            {move || location_notice.get().map(|msg| {
-                view! {
-                    <div class="location-notice-banner" role="status">
-                        <span class="location-notice-text">{"Location: "}{msg}</span>
-                        <button
-                            type="button"
-                            class="location-notice-close"
-                            aria-label="Dismiss location notice"
-                            on:click=move |_| set_location_notice.set(None)
-                        >
-                            "✕"
-                        </button>
-                    </div>
-                }
-            })}
-
-            // Roads limit notice
-            {move || if roads_limit_exceeded.get() {
-                view! {
-                    <div class="roads-limit-notice" role="status">
-                        <span>"Showing 200 roads; zoom in for more"</span>
-                    </div>
-                }.into_any()
-            } else {
-                ().into_any()
-            }}
-
             // Desktop sidebar (>= 768px)
             <aside class="sidebar" aria-label="Catalog Navigation">
                 {move || {
@@ -1404,6 +1423,7 @@ pub fn App() -> impl IntoView {
                                 on_retry=on_retry_detail
                                 is_saved=is_selected_saved_sig
                                 on_toggle_save=on_toggle_save_selected
+                                conditions_alerts=Signal::derive(move || conditions_alerts.get())
                             />
                         }.into_any()
                     } else {
@@ -1435,9 +1455,26 @@ pub fn App() -> impl IntoView {
                                 on_toggle_near_me=on_toggle_near_me
                                 sort=sort_sig
                                 on_sort_change=on_sort_change
-                                has_places=has_places.get()
+                                conditions_active=conditions_active_sig
+                                on_conditions_change=on_conditions_change
+                                has_places=Signal::from(has_places)
                                 id_prefix="desktop"
                             />
+                            {move || if conditions_active_sig.get() {
+                                view! {
+                                    <ConditionsPanel
+                                        alerts=Signal::derive(move || conditions_alerts.get())
+                                        status=Signal::derive(move || conditions_status.get())
+                                        overlay_visible=conditions_overlay_sig
+                                        on_overlay_toggle=on_conditions_overlay_toggle
+                                        filter=conditions_filter_sig
+                                        on_filter_change=on_conditions_filter_change
+                                        on_retry=on_conditions_retry
+                                        id_prefix="desktop"
+                                    />
+                                }.into_any()
+                            } else {
+                                view! {
                             <Results
                                 loading=Signal::from(loading)
                                 error=Signal::from(load_error)
@@ -1462,6 +1499,8 @@ pub fn App() -> impl IntoView {
                                 on_disable_saved_only=on_disable_saved_only
                                 id_prefix="desktop"
                             />
+                                }.into_any()
+                            }}
                         }.into_any()
                     }
                 }}
@@ -1480,6 +1519,66 @@ pub fn App() -> impl IntoView {
             // Map canvas area
             <main class="map-container" id="map-root">
                 <div id="map-canvas" class="map-canvas"></div>
+
+                // URL warning notification
+                {move || url_error.get().map(|err| {
+                    view! {
+                        <div class="url-error-banner" role="alert">
+                            <span class="url-error-text">{"Warning: "}{err}</span>
+                            <button
+                                type="button"
+                                class="url-error-close"
+                                on:click=move |_| set_url_error.set(None)
+                            >
+                                "✕"
+                            </button>
+                        </div>
+                    }
+                })}
+
+                // Geometry warning banner
+                {move || geometry_error.get().map(|err| {
+                    view! {
+                        <div class="geometry-warning-banner" role="alert">
+                            <span class="warning-text">{err}</span>
+                            <button
+                                type="button"
+                                class="btn-retry-geometry"
+                                on:click=move |_| on_retry_geometry.run(())
+                            >
+                                "Retry"
+                            </button>
+                        </div>
+                    }
+                })}
+
+                // Location notice banner
+                {move || location_notice.get().map(|msg| {
+                    view! {
+                        <div class="location-notice-banner" role="status">
+                            <span class="location-notice-text">{"Location: "}{msg}</span>
+                            <button
+                                type="button"
+                                class="location-notice-close"
+                                aria-label="Dismiss location notice"
+                                on:click=move |_| set_location_notice.set(None)
+                            >
+                                "✕"
+                            </button>
+                        </div>
+                    }
+                })}
+
+                // Roads limit notice
+                {move || if roads_limit_exceeded.get() {
+                    view! {
+                        <div class="roads-limit-notice" role="status">
+                            <span>"Showing 200 roads; zoom in for more"</span>
+                        </div>
+                    }.into_any()
+                } else {
+                    ().into_any()
+                }}
             </main>
 
             // Mobile bottom sheet (< 768px)
@@ -1562,11 +1661,28 @@ pub fn App() -> impl IntoView {
                                     on_toggle_near_me=on_toggle_near_me
                                     sort=sort_sig
                                     on_sort_change=on_sort_change
-                                    has_places=has_places.get()
+                                    conditions_active=conditions_active_sig
+                                    on_conditions_change=on_conditions_change
+                                    has_places=Signal::from(has_places)
                                     compact=true
                                     on_expand=Callback::new(move |_| set_mobile_snap.set(MobileSnapState::Expanded))
                                     id_prefix="mobile"
                                 />
+                                {move || if conditions_active_sig.get() {
+                                    view! {
+                                        <ConditionsPanel
+                                            alerts=Signal::derive(move || conditions_alerts.get())
+                                            status=Signal::derive(move || conditions_status.get())
+                                            overlay_visible=conditions_overlay_sig
+                                            on_overlay_toggle=on_conditions_overlay_toggle
+                                            filter=conditions_filter_sig
+                                            on_filter_change=on_conditions_filter_change
+                                            on_retry=on_conditions_retry
+                                            id_prefix="mobile"
+                                        />
+                                    }.into_any()
+                                } else {
+                                    view! {
                                 <Results
                                     loading=Signal::from(loading)
                                     error=Signal::from(load_error)
@@ -1591,6 +1707,8 @@ pub fn App() -> impl IntoView {
                                     on_disable_saved_only=on_disable_saved_only
                                     id_prefix="mobile"
                                 />
+                                    }.into_any()
+                                }}
                             }.into_any()
                         }
                     }}

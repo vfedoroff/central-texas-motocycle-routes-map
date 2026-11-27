@@ -12,14 +12,14 @@ test('route under the location marker remains selectable after clearing filters'
   await page.goto('/');
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await expect(panel.locator('.results-list')).toBeVisible();
-  if (isMobile) await panel.locator('.btn-toggle-filters').click();
+  await panel.locator('.btn-toggle-filters').click();
   await panel.locator('.btn-near-me').click();
   await expect(panel.locator('.btn-near-me')).toHaveClass(/is-active/);
   await panel.locator('.cat-pill', { hasText: 'Twisties & Canyons' }).click();
   await panel.locator('.btn-clear-filters').first().click();
   await expect(panel.locator('.btn-near-me')).not.toHaveClass(/is-active/);
+  await panel.locator('.btn-toggle-filters').click();
   if (isMobile) {
-    await panel.locator('.btn-toggle-filters').click();
     await page.getByRole('button', { name: 'Show map', exact: true }).click();
     // The sheet schedules map resizing through 500ms after its transition.
     await page.waitForTimeout(550);
@@ -101,10 +101,10 @@ test('selecting a nearby route from Places hides other route lines', async ({ pa
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await panel.getByRole('tab', { name: 'Places', exact: true }).click();
   await panel.getByRole('searchbox', { name: 'Search catalog' }).fill('spur');
-  if (isMobile) await panel.getByRole('button', { name: /Filters/ }).click();
+  await panel.getByRole('button', { name: /Filters/ }).click();
   await panel.getByRole('checkbox', { name: 'Show nearby routes' }).check();
+  await panel.getByRole('button', { name: /Filters/ }).click();
   if (isMobile) {
-    await panel.getByRole('button', { name: /Filters/ }).click();
     await page.getByRole('button', { name: 'Show map', exact: true }).click();
   }
   // Initial framing is scheduled through 320ms; mobile sheet resizing through 500ms.
