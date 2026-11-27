@@ -1,6 +1,6 @@
 # Netlify Configuration for Ride Atlas (redirect-only after migration to ride.v79tx.com)
 [build]
-  command = "mkdir -p dist"
+  command = "mkdir -p dist && printf '/* https://ride.v79tx.com/:splat 301!\\n' > dist/_redirects && printf '<!doctype html><meta http-equiv=\"refresh\" content=\"0;url=https://ride.v79tx.com/\"><title>Moved</title>\\n' > dist/index.html"
   publish = "dist"
 
 [[headers]]
