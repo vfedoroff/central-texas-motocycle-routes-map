@@ -17,3 +17,10 @@ test-results/
 /docs/
 /qa/
 /plans/
+
+# Secrets and Firebase CLI local cache
+.env*
+.firebase/
+*service-account*.json
+*.pem
+*.key

@@ -1,0 +1,72 @@
+name: Deploy to Firebase Hosting
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-live
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.0"
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo and Trunk
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/trunk
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-trunk-0.21.14-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-trunk-0.21.14-
+
+      - name: Install Trunk
+        run: |
+          if ! command -v trunk >/dev/null 2>&1; then
+            cargo install trunk --version 0.21.14 --locked
+          fi
+
+      - name: Cache social map previews
+        uses: actions/cache@v4
+        with:
+          path: .cache/social-maps
+          key: ${{ runner.os }}-social-maps-${{ hashFiles('content/routes/**', 'content/geometry/routes/**') }}
+          restore-keys: |
+            ${{ runner.os }}-social-maps-
+
+      - name: Validate catalog and build production site
+        run: |
+          cargo xtask validate
+          cargo xtask build
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RIDE_ATLAS_511200 }}
+          channelId: live
+          projectId: ride-atlas-511200
