@@ -1,10 +1,7 @@
-# Netlify Configuration for Ride Atlas
+# Netlify Configuration for Ride Atlas (redirect-only after migration to ride.v79tx.com)
 [build]
-  command = "rustup target add wasm32-unknown-unknown && cargo install trunk --version 0.21.14 --locked && cargo xtask build"
+  command = "mkdir -p dist"
   publish = "dist"
-
-[build.environment]
-  NODE_VERSION = "24.21.0"
 
 [[headers]]
   for = "/*"
@@ -29,5 +26,8 @@
     Cache-Control = "public, max-age=2592000, stale-while-revalidate=5184000"
     Access-Control-Allow-Origin = "*"
 
-[[plugins]]
-  package = "./plugins/netlify-plugin-social-map-cache"
+[[redirects]]
+  from = "/*"
+  to = "https://ride.v79tx.com/:splat"
+  status = 301
+  force = true
