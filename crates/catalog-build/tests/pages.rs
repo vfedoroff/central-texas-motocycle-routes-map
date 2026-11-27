@@ -131,12 +131,17 @@ fn test_route_without_optional_content() {
             .contains("unverified route")
     );
 
-    // Title, description, canonical
+    // Title, description, canonical, JSON-LD
     assert!(html.contains("<title>Minimal Route - Ride Atlas</title>"));
-    assert!(html.contains(
-        "<link rel=\"canonical\" href=\"https://rideatlas.org/routes/minimal-route/index.html\">"
-    ));
+    assert!(
+        html.contains(
+            "<link rel=\"canonical\" href=\"https://rideatlas.org/routes/minimal-route/\">"
+        )
+    );
     assert!(html.contains("<meta name=\"description\" content=\"Just a plain route\">"));
+    assert!(html.contains("application/ld+json"));
+    assert!(html.contains("TouristAttraction"));
+    assert!(html.contains("BreadcrumbList"));
 
     // Working map/GPX download links
     assert!(html.contains("href=\"/downloads/routes/minimal-route.gpx\""));
@@ -298,6 +303,9 @@ fn test_place_without_photos_rendered_cleanly() {
             .contains("unverified route")
     );
     assert!(html.contains("<title>Peaceful Park - Ride Atlas</title>"));
+    assert!(html.contains("property=\"og:title\" content=\"Peaceful Park\""));
+    assert!(html.contains("name=\"twitter:card\" content=\"summary\""));
+    assert!(html.contains("application/ld+json"));
     assert!(html.contains("123 Country Rd, TX"));
     assert!(html.contains("landmark"));
     assert!(!html.contains("<img"));
@@ -365,11 +373,11 @@ fn test_sitemap_generation_authored_dates_only() {
     let sitemap = generate_sitemap("https://rideatlas.org", &objects);
 
     assert!(sitemap.contains("<loc>https://rideatlas.org/</loc>"));
-    assert!(sitemap.contains("<loc>https://rideatlas.org/routes/route-a/index.html</loc>"));
+    assert!(sitemap.contains("<loc>https://rideatlas.org/routes/route-a/</loc>"));
     assert!(sitemap.contains("<lastmod>2026-09-01</lastmod>"));
 
-    assert!(sitemap.contains("<loc>https://rideatlas.org/places/place-b/index.html</loc>"));
-    assert!(sitemap.contains("<loc>https://rideatlas.org/privacy/index.html</loc>"));
+    assert!(sitemap.contains("<loc>https://rideatlas.org/places/place-b/</loc>"));
+    assert!(sitemap.contains("<loc>https://rideatlas.org/privacy/</loc>"));
     // Route A has lastmod, Place B does NOT have lastmod
     let place_b_entry = sitemap
         .split("<url>")
@@ -395,6 +403,17 @@ fn test_privacy_page_rendering() {
     assert!(html.contains("catalog_analytics_consent"));
     assert!(html.contains("btn-allow-consent"));
     assert!(html.contains("btn-decline-consent"));
+}
+
+#[test]
+fn test_robots_txt_generation() {
+    let prod = catalog_build::generate_robots_txt("https://rideatlas.org/", true);
+    assert!(prod.contains("Allow: /"));
+    assert!(prod.contains("Sitemap: https://rideatlas.org/sitemap.xml"));
+
+    let dev = catalog_build::generate_robots_txt("https://rideatlas.org/", false);
+    assert!(dev.contains("Disallow: /"));
+    assert!(!dev.contains("Sitemap:"));
 }
 
 #[test]

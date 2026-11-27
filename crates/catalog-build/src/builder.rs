@@ -498,9 +498,11 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         }
     }
 
-    // 7. Generate sitemap.xml
+    // 7. Generate sitemap.xml and robots.txt
     let sitemap = crate::pages::generate_sitemap(production_url, &catalog.objects);
     fs::write(staging_root.join("sitemap.xml"), sitemap)?;
+    let robots_txt = crate::pages::generate_robots_txt(production_url, is_production);
+    fs::write(staging_root.join("robots.txt"), robots_txt)?;
 
     // 8. Generate privacy/index.html
     let privacy_dir = staging_root.join("privacy");
@@ -539,6 +541,8 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 staging_root,
                 build_config.environment == "development",
                 &config_json,
+                production_url,
+                &catalog.objects,
             )?;
         } else {
             bail!("Provided ui_dir does not exist: '{}'", ui_dir.display());
@@ -663,6 +667,8 @@ fn compose_ui(
     staging_root: &Path,
     development_preview: bool,
     config_json: &str,
+    production_url: &str,
+    catalog_objects: &[catalog_model::CatalogObject],
 ) -> Result<()> {
     let index_file = ui_dir.join("index.html");
     if !index_file.is_file() || index_file.is_symlink() {
@@ -741,7 +747,13 @@ fn compose_ui(
     )?;
 
     // Render the root map template into staging_root/index.html
-    let root_html = crate::pages::render_root_map(&head_assets, development_preview, config_json)?;
+    let root_html = crate::pages::render_root_map(
+        &head_assets,
+        development_preview,
+        config_json,
+        production_url,
+        catalog_objects,
+    )?;
     fs::write(staging_root.join("index.html"), root_html)?;
 
     Ok(())

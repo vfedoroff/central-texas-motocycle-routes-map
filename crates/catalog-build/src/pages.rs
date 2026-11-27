@@ -1,7 +1,46 @@
 use askama::Template;
 use catalog_model::{CatalogObject, NavigationMode, ObjectDetail, ObjectKind, RouteType};
 use pulldown_cmark::{Event, Parser, Tag, TagEnd, html};
+use serde_json::{Value, json};
 use url::Url;
+
+fn serialize_json_ld(value: &Value) -> String {
+    serde_json::to_string(value)
+        .unwrap_or_else(|_| "{}".to_string())
+        .replace("</", "<\\/")
+}
+
+fn breadcrumb_list_json_ld(
+    base_url: &str,
+    section_label: &str,
+    item_title: &str,
+    item_url: &str,
+) -> Value {
+    let trimmed_base = base_url.trim_end_matches('/');
+    json!({
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Ride Atlas",
+                "item": format!("{trimmed_base}/")
+            },
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": section_label,
+                "item": format!("{trimmed_base}/")
+            },
+            {
+                "@type": "ListItem",
+                "position": 3,
+                "name": item_title,
+                "item": item_url
+            }
+        ]
+    })
+}
 
 /// Check if a link destination is safe.
 ///
@@ -104,6 +143,13 @@ pub fn render_markdown(input: &str) -> String {
     html_output
 }
 
+#[derive(Clone, Debug)]
+pub struct RootCatalogLink {
+    pub title: String,
+    pub summary: String,
+    pub url: String,
+}
+
 #[derive(Template)]
 #[template(path = "route.html")]
 pub struct RoutePageTemplate<'a> {
@@ -111,6 +157,7 @@ pub struct RoutePageTemplate<'a> {
     pub description: &'a str,
     pub canonical_url: &'a str,
     pub social_image_url: String,
+    pub json_ld: String,
     pub detail: &'a ObjectDetail,
     pub note_html: String,
     pub development_preview: bool,
@@ -122,6 +169,7 @@ pub struct RoadPageTemplate<'a> {
     pub title: &'a str,
     pub description: &'a str,
     pub canonical_url: &'a str,
+    pub json_ld: String,
     pub detail: &'a ObjectDetail,
     pub development_preview: bool,
 }
@@ -132,6 +180,7 @@ pub struct PlacePageTemplate<'a> {
     pub title: &'a str,
     pub description: &'a str,
     pub canonical_url: &'a str,
+    pub json_ld: String,
     pub detail: &'a ObjectDetail,
     pub note_html: String,
     pub development_preview: bool,
@@ -153,13 +202,45 @@ pub fn render_route_page_with_preview(
     };
 
     let trimmed_base = base_url.trim_end_matches('/');
-    let canonical_url = format!("{}/routes/{}/index.html", trimmed_base, detail.key.id);
+    let canonical_url = format!("{}/routes/{}/", trimmed_base, detail.key.id);
+    let social_image_url = format!("{trimmed_base}/social/routes/{}.png", detail.key.id);
+
+    let mut attraction = serde_json::Map::new();
+    attraction.insert("@type".into(), json!("TouristAttraction"));
+    attraction.insert("name".into(), json!(&detail.title));
+    attraction.insert("description".into(), json!(&detail.summary));
+    attraction.insert("url".into(), json!(&canonical_url));
+    attraction.insert("image".into(), json!(&social_image_url));
+    attraction.insert("touristType".into(), json!("Motorcyclists"));
+    if let Some(cat) = &detail.category {
+        attraction.insert("additionalType".into(), json!(cat));
+    }
+    if let Some(dist) = detail.distance_mi {
+        attraction.insert(
+            "additionalProperty".into(),
+            json!({
+                "@type": "PropertyValue",
+                "name": "Distance",
+                "value": dist,
+                "unitText": "miles"
+            }),
+        );
+    }
+
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            Value::Object(attraction),
+            breadcrumb_list_json_ld(trimmed_base, "Routes", &detail.title, &canonical_url)
+        ]
+    }));
 
     let template = RoutePageTemplate {
         title: &detail.title,
         description: &detail.summary,
         canonical_url: &canonical_url,
-        social_image_url: format!("{trimmed_base}/social/routes/{}.png", detail.key.id),
+        social_image_url,
+        json_ld,
         detail,
         note_html,
         development_preview,
@@ -178,12 +259,26 @@ pub fn render_road_page_with_preview(
     development_preview: bool,
 ) -> Result<String, askama::Error> {
     let trimmed_base = base_url.trim_end_matches('/');
-    let canonical_url = format!("{}/roads/{}/index.html", trimmed_base, detail.key.id);
+    let canonical_url = format!("{}/roads/{}/", trimmed_base, detail.key.id);
+
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "Place",
+                "name": &detail.title,
+                "description": &detail.summary,
+                "url": &canonical_url
+            },
+            breadcrumb_list_json_ld(trimmed_base, "Roads", &detail.title, &canonical_url)
+        ]
+    }));
 
     let template = RoadPageTemplate {
         title: &detail.title,
         description: &detail.summary,
         canonical_url: &canonical_url,
+        json_ld,
         detail,
         development_preview,
     };
@@ -207,12 +302,46 @@ pub fn render_place_page_with_preview(
     };
 
     let trimmed_base = base_url.trim_end_matches('/');
-    let canonical_url = format!("{}/places/{}/index.html", trimmed_base, detail.key.id);
+    let canonical_url = format!("{}/places/{}/", trimmed_base, detail.key.id);
+
+    let mut place = serde_json::Map::new();
+    place.insert("@type".into(), json!("TouristAttraction"));
+    place.insert("name".into(), json!(&detail.title));
+    place.insert("description".into(), json!(&detail.summary));
+    place.insert("url".into(), json!(&canonical_url));
+    if let Some([lon, lat]) = detail.coordinates {
+        place.insert(
+            "geo".into(),
+            json!({
+                "@type": "GeoCoordinates",
+                "latitude": lat,
+                "longitude": lon
+            }),
+        );
+    }
+    if let Some(addr) = &detail.address {
+        place.insert(
+            "address".into(),
+            json!({
+                "@type": "PostalAddress",
+                "streetAddress": addr
+            }),
+        );
+    }
+
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            Value::Object(place),
+            breadcrumb_list_json_ld(trimmed_base, "Places", &detail.title, &canonical_url)
+        ]
+    }));
 
     let template = PlacePageTemplate {
         title: &detail.title,
         description: &detail.summary,
         canonical_url: &canonical_url,
+        json_ld,
         detail,
         note_html,
         development_preview,
@@ -227,17 +356,72 @@ pub struct RootMapTemplate<'a> {
     pub head_assets: &'a str,
     pub development_preview: bool,
     pub config_json: &'a str,
+    pub canonical_url: String,
+    pub json_ld: String,
+    pub routes: Vec<RootCatalogLink>,
+    pub roads: Vec<RootCatalogLink>,
+    pub places: Vec<RootCatalogLink>,
 }
 
 pub fn render_root_map(
     head_assets: &str,
     development_preview: bool,
     config_json: &str,
+    production_url: &str,
+    objects: &[CatalogObject],
 ) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/");
+
+    let mut routes = Vec::new();
+    let mut roads = Vec::new();
+    let mut places = Vec::new();
+
+    for obj in objects {
+        let kind_dir = match obj.key.kind {
+            ObjectKind::Route => "routes",
+            ObjectKind::Road => "roads",
+            ObjectKind::Place => "places",
+        };
+        let link = RootCatalogLink {
+            title: obj.title.clone(),
+            summary: obj.summary.clone(),
+            url: format!("/{}/{}/", kind_dir, obj.key.id),
+        };
+        match obj.key.kind {
+            ObjectKind::Route => routes.push(link),
+            ObjectKind::Road => roads.push(link),
+            ObjectKind::Place => places.push(link),
+        }
+    }
+
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebSite",
+                "name": "Ride Atlas",
+                "url": &canonical_url,
+                "description": "Curated scenic motorcycle routes, paved roads, and destinations in Central Texas and Hill Country."
+            },
+            {
+                "@type": "CollectionPage",
+                "name": "Ride Atlas — Central Texas Motorcycle Routes",
+                "url": &canonical_url,
+                "about": "Central Texas and Hill Country motorcycle routes, scenic roads, and riding destinations."
+            }
+        ]
+    }));
+
     let template = RootMapTemplate {
         head_assets,
         development_preview,
         config_json,
+        canonical_url,
+        json_ld,
+        routes,
+        roads,
+        places,
     };
     template.render()
 }
@@ -257,7 +441,7 @@ pub fn render_privacy_page(
     development_preview: bool,
 ) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
-    let canonical_url = format!("{}/privacy/index.html", trimmed_base);
+    let canonical_url = format!("{}/privacy/", trimmed_base);
     let template = PrivacyPageTemplate {
         title: "Privacy Policy",
         description: "Privacy policy and analytics disclosure for Ride Atlas.",
@@ -278,7 +462,7 @@ pub fn generate_sitemap(base_url: &str, objects: &[CatalogObject]) -> String {
 
     out.push_str(&format!("  <url><loc>{}/</loc></url>\n", trimmed_base));
     out.push_str(&format!(
-        "  <url><loc>{}/privacy/index.html</loc></url>\n",
+        "  <url><loc>{}/privacy/</loc></url>\n",
         trimmed_base
     ));
 
@@ -288,7 +472,7 @@ pub fn generate_sitemap(base_url: &str, objects: &[CatalogObject]) -> String {
             ObjectKind::Road => "roads",
             ObjectKind::Place => "places",
         };
-        let page_url = format!("{}/{}/{}/index.html", trimmed_base, kind_dir, obj.key.id);
+        let page_url = format!("{}/{}/{}/", trimmed_base, kind_dir, obj.key.id);
         out.push_str("  <url>\n");
         out.push_str(&format!("    <loc>{}</loc>\n", page_url));
         if let Some(updated_on) = &obj.updated_on {
@@ -298,4 +482,14 @@ pub fn generate_sitemap(base_url: &str, objects: &[CatalogObject]) -> String {
     }
     out.push_str("</urlset>\n");
     out
+}
+
+/// Generate robots.txt for the static site.
+pub fn generate_robots_txt(base_url: &str, is_production: bool) -> String {
+    if is_production {
+        let trimmed_base = base_url.trim_end_matches('/');
+        format!("User-agent: *\nAllow: /\n\nSitemap: {trimmed_base}/sitemap.xml\n")
+    } else {
+        "User-agent: *\nDisallow: /\n".to_string()
+    }
 }

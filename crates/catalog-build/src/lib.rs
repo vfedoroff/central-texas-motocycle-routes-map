@@ -19,8 +19,8 @@ pub use index::{build_index, build_summary, compute_bounds};
 pub use maps_links::{build_stage_links, google_maps_links};
 pub use media::{MAX_INPUT_BYTES, MAX_PIXELS, ProcessedMedia, process_image};
 pub use pages::{
-    generate_sitemap, is_safe_link, render_markdown, render_place_page, render_road_page,
-    render_route_page,
+    RootCatalogLink, generate_robots_txt, generate_sitemap, is_safe_link, render_markdown,
+    render_place_page, render_road_page, render_route_page,
 };
 pub use places_along_route::{RoutePlaces, route_places};
 pub use staging::{StagingDirectory, validate_build_paths};

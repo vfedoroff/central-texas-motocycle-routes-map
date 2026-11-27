@@ -5,13 +5,64 @@
     <title>Ride Atlas — Central Texas Motorcycle Routes</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Curated scenic motorcycle routes, paved roads, and destinations in Central Texas and Hill Country.">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ride Atlas">
+    <meta property="og:title" content="Ride Atlas — Central Texas Motorcycle Routes">
+    <meta property="og:description" content="Curated scenic motorcycle routes, paved roads, and destinations in Central Texas and Hill Country.">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Ride Atlas — Central Texas Motorcycle Routes">
+    <meta name="twitter:description" content="Curated scenic motorcycle routes, paved roads, and destinations in Central Texas and Hill Country.">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#1e293b">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <script id="catalog-config" type="application/json">{{ config_json|safe }}</script>
+    <script type="application/ld+json">{{ json_ld|safe }}</script>
     {{ head_assets|safe }}
 </head>
 <body>
+    <noscript>
+        <main style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 1.5rem; color: #222;">
+            <header>
+                <h1>Ride Atlas — Central Texas Motorcycle Routes</h1>
+                <p>Curated scenic motorcycle routes, paved roads, and destinations in Central Texas and Hill Country. Enable JavaScript to explore the interactive map.</p>
+            </header>
+            {% if !routes.is_empty() %}
+            <section>
+                <h2>Motorcycle Routes</h2>
+                <ul>
+                    {% for item in &routes %}
+                    <li><a href="{{ item.url }}">{{ item.title }}</a> — {{ item.summary }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endif %}
+            {% if !roads.is_empty() %}
+            <section>
+                <h2>Scenic Roads</h2>
+                <ul>
+                    {% for item in &roads %}
+                    <li><a href="{{ item.url }}">{{ item.title }}</a> — {{ item.summary }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endif %}
+            {% if !places.is_empty() %}
+            <section>
+                <h2>Destinations &amp; Stops</h2>
+                <ul>
+                    {% for item in &places %}
+                    <li><a href="{{ item.url }}">{{ item.title }}</a> — {{ item.summary }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endif %}
+            <footer style="margin-top: 2rem; border-top: 1px solid #eee; padding-top: 1rem;">
+                <a href="/privacy/">Privacy Policy</a>
+            </footer>
+        </main>
+    </noscript>
 </body>
 </html>

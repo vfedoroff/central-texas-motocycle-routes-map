@@ -238,8 +238,12 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     assert!(out.join("index.html").exists());
     let index_html = fs::read_to_string(out.join("index.html"))?;
     assert!(index_html.contains("Ride Atlas — Central Texas Motorcycle Routes"));
+    assert!(index_html.contains("<noscript>"));
+    assert!(index_html.contains("/routes/test-route/"));
+    assert!(index_html.contains("application/ld+json"));
     assert!(index_html.contains("/app/catalog-ui-mock123.js"));
     assert!(index_html.contains("/app/style-mock123.css"));
+    assert!(out.join("robots.txt").exists());
 
     // UI assets copied into dist/app
     assert!(out.join("app/catalog-ui-mock123.js").exists());
@@ -264,9 +268,7 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     assert!(!index_html.contains("unverified route"));
     let page = fs::read_to_string(out.join("routes/test-route/index.html"))?;
     assert!(!page.contains("unverified route"));
-    assert!(
-        page.contains("https://central-texas-routes-map.netlify.app/routes/test-route/index.html")
-    );
+    assert!(page.contains("https://central-texas-routes-map.netlify.app/routes/test-route/"));
 
     // Static route pages intact
     assert!(out.join("routes/test-route/index.html").exists());
