@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "liberty-hill-lampasas-killeen-loop",
+  "title": "Liberty Hill, Lampasas & Killeen Loop",
+  "summary": "A 102.8-mile highway and country-road loop from Liberty Hill north to Lampasas, east through Killeen, and back via Florence and Briggs.",
+  "body_markdown": "",
+  "tags": [
+    "highway-loop",
+    "liberty-hill",
+    "lampasas",
+    "killeen",
+    "florence",
+    "us-183",
+    "us-190",
+    "tx-201",
+    "tx-195",
+    "tx-138"
+  ],
+  "sources": [
+    {
+      "title": "Google Maps waypoints supplied by the rider",
+      "url": "https://www.google.com/maps/dir/30.6533894,-97.8761589/31.0554044,-98.1786584/31.1202975,-97.7979865/31.0591904,-97.8132614/31.0564032,-97.765087/30.8365126,-97.9009263/30.6533894,-97.8761589/",
+      "accessed_on": "2026-11-27"
+    },
+    {
+      "title": "OpenStreetMap road geometry via OSRM",
+      "url": "https://router.project-osrm.org/route/v1/driving/-97.878156,30.659982;-98.178554,31.055435;-97.7979865,31.1202975;-97.817803,31.063172;-97.764447,31.053412;-97.901956,30.835809;-97.878156,30.659982?overview=full&geometries=geojson&steps=true",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": null,
+  "category": "Plains & Ranchlands",
+  "color": "#1D4E89",
+  "distance_mi": 102.8,
+  "waypoints": [
+    "US 183 / 183A junction, Liberty Hill",
+    "US 183 / US 281 at US 190, Lampasas",
+    "US 190 at TX-201 (Clear Creek Rd), Killeen",
+    "TX-201 (S Clear Creek Rd), southwest Killeen",
+    "TX-201 at TX-195, Killeen",
+    "TX-138 at US 183, Briggs",
+    "US 183 / 183A junction, Liberty Hill"
+  ],
+  "via": "US 183 North -> US 190 East -> TX-201 South/East -> TX-195 South -> TX-138 West -> US 183 South",
+  "geometry_path": "content/geometry/routes/liberty-hill-lampasas-killeen-loop.geojson",
+  "route_type": "loop",
+  "navigation_junctions": [],
+  "stops": []
+}

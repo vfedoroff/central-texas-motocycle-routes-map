@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "hill-country-motorheads-motorcycle-museum",
+  "title": "Hill Country Motorheads Motorcycle Museum",
+  "summary": "Vintage motorcycle museum on TX-29 just west of Burnet.",
+  "body_markdown": "Located on West Highway 29 (TX-29) just west of Burnet, Hill Country Motorheads Motorcycle Museum showcases classic and vintage motorcycles.",
+  "tags": [
+    "museum",
+    "motorcycles",
+    "burnet",
+    "tx-29"
+  ],
+  "sources": [
+    {
+      "title": "Hill Country Motorheads Motorcycle Museum on Google Maps",
+      "url": "https://maps.app.goo.gl/zZxdScRzhVo2B6Et9",
+      "accessed_on": "2026-11-27"
+    },
+    {
+      "title": "Hill Country Motorheads Motorcycle Museum",
+      "url": "https://www.hillcountrymotorheads.com",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "bluffton-buchanan-lake-loop"
+    },
+    {
+      "kind": "route",
+      "id": "highland-lakes-circuit"
+    }
+  ],
+  "updated_on": "2026-11-27",
+  "author_note": null,
+  "place_category": "landmark",
+  "coordinates": [
+    -98.2540334,
+    30.760202
+  ],
+  "address": "2001 W Highway 29, Burnet, TX 78611",
+  "google_place_id": null
+}
