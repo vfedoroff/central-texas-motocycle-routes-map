@@ -7,7 +7,7 @@ test.describe('composed UI and static pages', () => {
     await expect(page).toHaveTitle(/Ride Atlas/);
     const mapCanvas = page.locator('#map-canvas');
     await expect(mapCanvas).toBeVisible();
-    await expect(mapCanvas).toHaveClass(/leaflet-container/);
+    await expect(mapCanvas).toHaveClass(/maplibregl-map/);
 
     // Verify /app/ hashed asset requests succeeded
     const scripts = await page.locator('script[type="module"]').all();

@@ -7,12 +7,12 @@ test.describe('map adapter', () => {
     const mapCanvas = page.locator('#map-canvas');
     await expect(mapCanvas).toBeVisible();
 
-    // Leaflet adds leaflet-container class
-    await expect(mapCanvas).toHaveClass(/leaflet-container/);
+    // MapLibre adds maplibregl-map class
+    await expect(mapCanvas).toHaveClass(/maplibregl-map/);
 
     // Zoom and layer controls present
-    await expect(page.locator('.leaflet-control-zoom')).toBeVisible();
-    await expect(page.locator('.leaflet-control-layers')).toBeVisible();
+    await expect(page.locator('.maplibregl-ctrl-zoom-in')).toBeVisible();
+    await expect(page.locator('.maplibre-layers-ctrl')).toBeVisible();
 
     // Verify RideAtlasMap is exposed globally
     const hasAdapter = await page.evaluate(() => typeof window.RideAtlasMap?.createMap === 'function');
@@ -55,8 +55,7 @@ test.describe('map adapter', () => {
 
       // Verify popup content element textContent
       const popupText = adapter.getSelectionPopupContent();
-      const popupEl = adapter.map._layers ? null : null;
-      const hasScriptTag = typeof popupText === 'string' && popupText.includes('<script>') && !document.body.querySelector('script[src*="xss"]');
+      const hasScriptTag = typeof popupText === 'string' && popupText.includes('<script>') && !!document.body.querySelector('script[src*="xss"]');
 
       // Clean up test adapter
       adapter.destroy();
@@ -158,6 +157,7 @@ test.describe('map adapter', () => {
 
   test('boundsChanged event fires with GeoJSON [lon, lat] ordering', async ({ page }) => {
     await page.goto('/');
+    await page.waitForFunction(() => !!(window as any).maplibregl);
 
     const boundsResult = await page.evaluate(async () => {
       return new Promise((resolve) => {
@@ -178,7 +178,7 @@ test.describe('map adapter', () => {
         });
 
         // Pan map slightly to trigger moveend
-        adapter.map.panTo([30.6, -98.4], { animate: false });
+        adapter.map.setView([30.6, -98.4], 9);
       });
     });
 
@@ -237,6 +237,7 @@ test.describe('map adapter', () => {
 
   test('teardown removes map and repeat mount succeeds without error', async ({ page }) => {
     await page.goto('/');
+    await page.waitForFunction(() => !!(window as any).maplibregl);
 
     const result = await page.evaluate(async () => {
       const testContainer = document.createElement('div');
@@ -247,11 +248,11 @@ test.describe('map adapter', () => {
 
       // First mount
       const adapter1 = window.RideAtlasMap.createMap(testContainer);
-      const wasLeafletContainer = testContainer.classList.contains('leaflet-container');
+      const wasLeafletContainer = testContainer.classList.contains('maplibregl-map');
 
       // Teardown
       adapter1.destroy();
-      const hadLeafletIdAfter = testContainer._leaflet_id;
+      const hadLeafletIdAfter = testContainer._rideAtlasAdapter;
 
       // Second mount on same container
       let errorThrown = null;
@@ -278,6 +279,7 @@ test.describe('map adapter', () => {
 
   test('selected route displays start marker matching first coordinate and removes on clear', async ({ page }) => {
     await page.goto('/');
+    await page.waitForFunction(() => !!(window as any).maplibregl);
 
     const result = await page.evaluate(async () => {
       const testContainer = document.createElement('div');

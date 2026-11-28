@@ -253,7 +253,7 @@ test.describe('catalog controls', () => {
       await consentBtn.click();
     }
 
-    const mapLocateBtn = page.locator('.leaflet-control-locate');
+    const mapLocateBtn = page.locator('.maplibre-control-locate');
     await expect(mapLocateBtn).toBeVisible();
 
     await mapLocateBtn.click({ force: true });

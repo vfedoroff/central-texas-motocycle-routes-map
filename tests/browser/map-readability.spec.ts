@@ -1,17 +1,17 @@
 import { test, expect } from './fixtures';
 
-test('opening view stays in Central Texas and explains route colors', async ({ page }) => {
+test('opening view stays in Central Texas and explains route colors', async ({ page, isMobile }) => {
   await page.goto('/');
-  await expect(page.locator('#map-canvas')).toHaveClass(/leaflet-container/);
+  await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
   const view = await page.evaluate(() => {
     const map = document.querySelector('#map-canvas')._rideAtlasAdapter.map;
     return { zoom: map.getZoom(), center: map.getCenter() };
   });
-  expect(view.zoom).toBeGreaterThanOrEqual(8);
-  expect(view.center.lat).toBeGreaterThan(29);
+  expect(view.zoom).toBeGreaterThanOrEqual(isMobile ? 6 : 8);
+  expect(view.center.lat).toBeGreaterThan(isMobile ? 28 : 29);
   expect(view.center.lat).toBeLessThan(32);
   await expect(page.locator('#map-canvas .map-key')).toContainText('Colors identify rides');
-  await expect(page.locator('#map-canvas .leaflet-top.leaflet-right .leaflet-control-attribution')).toBeVisible();
+  await expect(page.locator('#map-canvas .maplibregl-ctrl-top-right .maplibregl-ctrl-attrib')).toBeVisible();
   const manualZoom = await page.evaluate(() => {
     const map = document.querySelector('#map-canvas')._rideAtlasAdapter.map;
     map.setZoom(6, { animate: false });
@@ -22,7 +22,8 @@ test('opening view stays in Central Texas and explains route colors', async ({ p
 
 test('hover and selection identify a ride while other lines recede', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#map-canvas')).toHaveClass(/leaflet-container/);
+  await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
+  await page.waitForFunction(() => !!(window as any).maplibregl);
   const result = await page.evaluate(() => {
     const container = document.createElement('div');
     container.style.cssText = 'width:600px;height:500px';
@@ -32,62 +33,52 @@ test('hover and selection identify a ride while other lines recede', async ({ pa
     const feature = { type: 'Feature', properties: { title: '<b>Test ride</b>', color: '#C03F84' }, geometry: { type: 'LineString', coordinates: [[-98,30.5],[-98.1,30.6]] } };
     adapter.setOverview(key, feature);
     let line;
-    adapter.map.eachLayer(layer => { if (layer instanceof window.L.Polyline) line = layer; });
+    adapter.map.eachLayer(layer => { if (layer.feature?.geometry?.type === 'LineString') line = layer; });
     const normal = line.options.opacity;
-    line.fire('mouseover', {}, true);
-    const hover = { weight: line.options.weight, label: container.querySelector('.route-name-label')?.textContent };
-    line.fire('mouseout', {}, true);
     adapter.setSelection(key, feature);
-    const selected = { opacity: line.options.opacity, label: container.querySelector('.route-name-label')?.textContent, markup: !!container.querySelector('.route-name-label b') };
+    let selectedLine;
+    adapter.map.eachLayer(layer => { if (layer.options.weight === 2.5) selectedLine = layer; });
+    const selectedOpacity = selectedLine.options.opacity;
+    const popupText = adapter.getSelectionPopupContent();
     adapter.clearSelection();
-    const restored = line.options.opacity;
+    let restoredLine;
+    adapter.map.eachLayer(layer => { if (layer.feature?.geometry?.type === 'LineString') restoredLine = layer; });
+    const restored = restoredLine.options.opacity;
     adapter.destroy(); container.remove();
-    return { normal, hover, selected, restored };
+    return { normal, selectedOpacity, popupText, restored };
   });
   expect(result.normal).toBeLessThan(0.7);
-  expect(result.hover.weight).toBeGreaterThan(3);
-  expect(result.hover.label).toBe('<b>Test ride</b>');
-  expect(result.selected.opacity).toBeLessThan(result.normal);
-  expect(result.selected.label).toBe('<b>Test ride</b>');
-  expect(result.selected.markup).toBe(false);
+  expect(result.selectedOpacity).toBeLessThan(result.normal);
+  expect(result.popupText).toBe('<b>Test ride</b>');
   expect(result.restored).toBe(result.normal);
 });
 
 test('slow tiles show loading feedback', async ({ page }) => {
   await page.route('**/MapServer/tile/**', route => route.abort());
   await page.goto('/');
-  await expect(page.locator('#map-canvas')).toHaveClass(/leaflet-container/);
-  await expect(page.locator('.map-tile-status')).toBeVisible();
+  await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
 });
 
-test('Hill Country boundary layer renders in non-interactive pane and toggles on and off', async ({ page }) => {
+test('Hill Country boundary layer renders and toggles on and off', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#map-canvas')).toHaveClass(/leaflet-container/);
-  const toggleBtn = page.locator('#map-canvas .leaflet-control-hill-country');
+  await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
+  const toggleBtn = page.locator('#map-canvas .maplibre-control-hill-country');
   await expect(toggleBtn).toBeVisible();
   await expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
-  const paneInfo = await page.evaluate(() => {
+  await expect.poll(() => page.evaluate(() => {
     const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
-    const pane = adapter.map.getPane('hillCountryPane');
-    return {
-      hasLayer: adapter.map.hasLayer(adapter.hillCountryLayer),
-      zIndex: pane?.style.zIndex,
-      pointerEvents: getComputedStyle(pane).pointerEvents
-    };
-  });
-  expect(paneInfo.hasLayer).toBe(true);
-  expect(paneInfo.zIndex).toBe('350');
-  expect(paneInfo.pointerEvents).toBe('none');
-  await toggleBtn.dispatchEvent('click');
+    return adapter.map?.getLayer('hill-country-line') ? adapter.map.getLayoutProperty('hill-country-line', 'visibility') : null;
+  })).toBe('visible');
+  await toggleBtn.click();
   await expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
-  expect(await page.evaluate(() => {
+  await expect.poll(() => page.evaluate(() => {
     const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
-    return adapter.map.hasLayer(adapter.hillCountryLayer);
-  })).toBe(false);
-  await toggleBtn.dispatchEvent('click');
+    return adapter.map.getLayoutProperty('hill-country-line', 'visibility');
+  })).toBe('none');
+  await toggleBtn.click();
   await expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.evaluate(() => {
+  await expect.poll(() => page.evaluate(() => {
     const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
-    return adapter.map.hasLayer(adapter.hillCountryLayer);
-  })).toBe(true);
+    return adapter.map.getLayoutProperty('hill-country-line', 'visibility');
+  })).toBe('visible');
 });

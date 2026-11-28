@@ -69,7 +69,7 @@ test.describe('object selection and details', () => {
     // Map container remains intact and rendered
     const mapContainer = page.locator('#map-canvas');
     await expect(mapContainer).toBeVisible();
-    await expect(mapContainer).toHaveClass(/leaflet-container/);
+    await expect(mapContainer).toHaveClass(/maplibregl-map/);
 
     // Dismiss returns to results list
     await panel.locator('.btn-back-to-results').click();
