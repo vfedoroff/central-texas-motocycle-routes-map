@@ -27,6 +27,7 @@ fn make_place(id: &str, title: &str, coords: [f64; 2], place_id: Option<&str>) -
             coordinates: coords,
             address: None,
             google_place_id: place_id.map(String::from),
+            photos_url: None,
         },
         geometry: None,
     }

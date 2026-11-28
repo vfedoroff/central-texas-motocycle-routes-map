@@ -257,6 +257,7 @@ fn test_synthetic_1000_object_fixture_index_size() {
                 coordinates: [-98.0 + (i as f64 * 0.001), 30.0 + (i as f64 * 0.001)],
                 address: Some(format!("{} County Rd 100, Burnet, TX", 100 + i)),
                 google_place_id: None,
+                photos_url: None,
             }
         };
 

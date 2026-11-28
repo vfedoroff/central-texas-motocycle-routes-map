@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "sauer-beckmann-living-history-farm",
+  "title": "Sauer-Beckmann Living History Farm",
+  "summary": "A working 1918 German-Texan farm inside LBJ State Park, where costumed interpreters cook, churn and farm the old way — pairs naturally with the LBJ Ranch drive next door.",
+  "body_markdown": "Inside LBJ State Park, the Sauer-Beckmann farm works the year 1918 on purpose: costumed interpreters cook, churn butter and tend the fields the way German-Texan families did a century ago. It is a living-history farm, so what you see depends on the season — canning, planting, harvesting, the year's work done by hand. The farm sits beside the LBJ Ranch tour, and the two together make a full morning of Hill Country heritage. Entry is free; the education is in watching skilled hands do old work.\n\nNearest town: Stonewall.",
+  "tags": [
+    "history",
+    "stonewall",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Sauer-Beckmann Living History Farm — reference",
+      "url": "https://tpwd.texas.gov/state-parks/lyndon-b-johnson/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A working 1918 German-Texan farm inside LBJ State Park, where costumed interpreters cook, churn and farm the old way — pairs naturally with the LBJ Ranch drive next door. Practical notes: Park and farm entry free; farm hours 10 AM–4 PM Oct–May, 9 AM–3 PM Jun–Sep; closed the last Tuesday of every month and major holidays.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.626279,
+    30.237656
+  ],
+  "address": "199 Park Rd 52, Stonewall, TX 78671",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Sauer-Beckmann+Living+History+Farm+Stonewall+Texas"
+}

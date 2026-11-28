@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "twin-sisters-dance-hall",
+  "title": "Twin Sisters Dance Hall",
+  "summary": "German-immigrant dance hall from the 1870s on US 281 south of Blanco, run by a nonprofit club — public dances with live bands on the first Saturday of every month for over 140 years.",
+  "body_markdown": "South of Blanco on US 281, Twin Sisters Dance Hall has been hosting public dances since the 1870s — German immigrant families built it, and a nonprofit club keeps the tradition alive. On the first Saturday of every month, as it has for over 140 years, a live band fills the hall and the floor fills with dancers. It is not a bar that hosts dances; it is a dance hall in the original sense. Time a Blanco run to a dance night and you are not visiting history — you are in it.\n\nNearest town: Blanco.",
+  "tags": [
+    "stop",
+    "blanco",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Twin Sisters Dance Hall — reference",
+      "url": "https://www.twinsistersdancehall.com/calendar",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "German-immigrant dance hall from the 1870s on US 281 south of Blanco, run by a nonprofit club — public dances with live bands on the first Saturday of every month for over 140 years. Practical notes: ONLY open on dance nights and events: first Saturday monthly, ~8 PM–midnight, ~$15 cover (cash at the door); BYOB with set-ups sold; otherwise the hall is closed.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -98.404211,
+    30.004257
+  ],
+  "address": "6720 US Hwy 281 S, Blanco, TX 78606",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Twin+Sisters+Dance+Hall+Blanco+Texas"
+}

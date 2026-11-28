@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "lockhart-state-park-comanche-loop-hilltop-recreation-hall-terrace",
+  "title": "Lockhart State Park — Comanche Loop Hilltop & Recreation Hall Terrace",
+  "summary": "What you see: The park, its golf course and the Plum Creek valley from the park's hilltop.",
+  "body_markdown": "This small CCC-built park southwest of Lockhart is organized around one high hill, and TPWD points you to the top twice: the easy 0.1-mile Comanche Loop — named for a vantage point Comanche once used — \"yields hilltop views of the entire park and surrounding Lockhart area,\" and the terrace of the historic CCC Recreation Hall at the summit overlooks the golf course and the Plum Creek valley. It is a gentle view, not a dramatic one, but it pairs perfectly with a Lockhart barbecue run: ride in, five-minute walk, whole valley below.\n\nNearest town: Lockhart.",
+  "tags": [
+    "viewpoint",
+    "lockhart"
+  ],
+  "sources": [
+    {
+      "title": "Lockhart State Park — Comanche Loop Hilltop & Recreation Hall Terrace — reference",
+      "url": "https://tpwd.texas.gov/state-parks/lockhart/trails-info",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: The park, its golf course and the Plum Creek valley from the park's hilltop Practical notes: State park entry fee; views are modest in height — a valley outlook, not a cliff; Recreation Hall terrace is a group-rental facility, check access at headquarters",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -97.6994,
+    29.8507
+  ],
+  "address": "Lockhart, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Lockhart+State+Park+%E2%80%94+Comanche+Loop+Hilltop+%26+Recreation+Hall+Terrace+Lockhart+Texas"
+}

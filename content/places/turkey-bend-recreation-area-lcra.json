@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "turkey-bend-recreation-area-lcra",
+  "title": "Turkey Bend Recreation Area (LCRA)",
+  "summary": "What you see: A narrow, river-like reach of upper Lake Travis from ridge trails and high picnic spots.",
+  "body_markdown": "At 1,146 acres, Turkey Bend is the big, quiet one of the LCRA parks on upper Lake Travis. The park occupies high ground above a narrow, river-like fold of the lake, and its ridge trails look along the water rather than just at it — long, layered views of shoreline, meadows, and hills. Picnic and camping spots sit on the overlook side above the water. In April the meadows fill with bluebonnets. It feels far more remote than it is: about ten miles of trails and very little traffic.\n\nNearest town: Marble Falls.",
+  "tags": [
+    "viewpoint",
+    "marble-falls"
+  ],
+  "sources": [
+    {
+      "title": "Turkey Bend Recreation Area (LCRA) — reference",
+      "url": "https://lcraparks.com/parks/turkey-bend-recreation-area",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: A narrow, river-like reach of upper Lake Travis from ridge trails and high picnic spots Practical notes: $5 for ages 13+, 12 and under free; sunrise–sunset; no boat ramp (canoe/kayak launch only)",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.105,
+    30.507
+  ],
+  "address": "Marble Falls, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Turkey+Bend+Recreation+Area+%28LCRA%29+Marble+Falls+Texas"
+}

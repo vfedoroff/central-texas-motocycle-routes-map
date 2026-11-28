@@ -61,6 +61,7 @@ pub struct CatalogState {
     pub nearby_routes_visible: bool,
     pub saved_keys: HashSet<ObjectKey>,
     pub remembered_route_categories: Vec<String>,
+    pub remembered_place_categories: Vec<String>,
     pub remembered_min_distance_mi: Option<f64>,
     pub remembered_max_distance_mi: Option<f64>,
     pub prior_viewport_bounds: Option<Bounds>,
@@ -89,6 +90,7 @@ impl Default for CatalogState {
             nearby_routes_visible: false,
             saved_keys: HashSet::new(),
             remembered_route_categories: Vec::new(),
+            remembered_place_categories: Vec::new(),
             remembered_min_distance_mi: None,
             remembered_max_distance_mi: None,
             prior_viewport_bounds: None,
@@ -120,6 +122,8 @@ impl CatalogState {
                 self.remembered_min_distance_mi = self.filter.min_distance_mi;
                 self.remembered_max_distance_mi = self.filter.max_distance_mi;
                 self.remembered_route_sort = self.sort;
+            } else if self.filter.kind == ObjectKind::Place {
+                self.remembered_place_categories = self.filter.categories.clone();
             }
 
             self.filter.kind = kind;
@@ -130,7 +134,7 @@ impl CatalogState {
                 self.filter.max_distance_mi = self.remembered_max_distance_mi;
                 self.sort = self.remembered_route_sort;
             } else {
-                self.filter.categories.clear();
+                self.filter.categories = self.remembered_place_categories.clone();
                 self.filter.min_distance_mi = None;
                 self.filter.max_distance_mi = None;
                 self.sort = CatalogSort::Title;
@@ -146,6 +150,8 @@ impl CatalogState {
             self.filter.categories = categories.clone();
             if self.filter.kind == ObjectKind::Route {
                 self.remembered_route_categories = categories;
+            } else if self.filter.kind == ObjectKind::Place {
+                self.remembered_place_categories = categories;
             }
             self.page = 0;
             self.filter_generation = self.filter_generation.wrapping_add(1);
@@ -249,6 +255,11 @@ impl CatalogState {
     pub fn clear_filters(&mut self) {
         self.filter.query.clear();
         self.filter.categories.clear();
+        if self.filter.kind == ObjectKind::Route {
+            self.remembered_route_categories.clear();
+        } else if self.filter.kind == ObjectKind::Place {
+            self.remembered_place_categories.clear();
+        }
         self.filter.min_distance_mi = None;
         self.filter.max_distance_mi = None;
         self.filter.saved_only = false;
@@ -341,10 +352,16 @@ impl CatalogState {
 
     pub fn visible_place_keys(&self, index: &CatalogIndex) -> Vec<ObjectKey> {
         if self.places_overlay_visible || self.filter.kind == ObjectKind::Place {
+            let place_cats: &[String] = if self.filter.kind == ObjectKind::Place {
+                &self.filter.categories
+            } else {
+                &[]
+            };
             let mut keys = filter_places_overlay(
                 index,
                 &self.filter.query,
                 self.filter.applied_bounds.as_ref(),
+                place_cats,
             );
             if let Some(ref sel) = self.selected_key
                 && sel.kind == ObjectKind::Place

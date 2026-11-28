@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "lbj-ranch",
+  "title": "LBJ Ranch (Lyndon B. Johnson National Historical Park)",
+  "summary": "Drive your own motorcycle through the working ranch of the 36th president on a free self-guided tour — reconstructed birthplace, the Johnson family cemetery where LBJ is buried, and his first schoolhouse on the Pedernales River.",
+  "body_markdown": "You ride your own motorcycle through the working ranch of the 36th president — that is the LBJ Ranch experience, a free self-guided driving tour on the Pedernales. The route passes the reconstructed birthplace, LBJ's first schoolhouse, and the Johnson family cemetery where he is buried under the oaks. It is still a ranch, with cattle and fences, not a theme park. Pick up the free permit and map at the state park visitor center and roll through at ranch pace.\n\nNearest town: Stonewall.",
+  "tags": [
+    "history",
+    "stonewall",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "LBJ Ranch (Lyndon B. Johnson National Historical Park) — reference",
+      "url": "https://www.nps.gov/lyjo/planyourvisit/visitlbjranch.htm",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Drive your own motorcycle through the working ranch of the 36th president on a free self-guided tour — reconstructed birthplace, the Johnson family cemetery where LBJ is buried, and his first schoolhouse on the Pedernales River. Practical notes: Free permit and map required from the LBJ State Park Visitor Center before entering; ranch gates 9:00 AM–4:30 PM, exit by 5:00 PM; the Texas White House complex is CLOSED for rehabilitation until ~2027 — driving tour only.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.626279,
+    30.237656
+  ],
+  "address": "199 Park Rd 52, Stonewall, TX 78671",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=LBJ+Ranch+%28Lyndon+B.+Johnson+National+Historical+Park%29+Stonewall+Texas"
+}

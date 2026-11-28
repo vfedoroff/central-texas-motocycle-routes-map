@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "old-tunnel-state-park",
+  "title": "Old Tunnel State Park (Bat Emergence)",
+  "summary": "Around 3 million Mexican free-tailed bats spiral out of an abandoned railroad tunnel at dusk — one of Texas' great wildlife spectacles, minutes from Alamo Springs Cafe.",
+  "body_markdown": "At dusk in bat season, an abandoned railroad tunnel near Fredericksburg exhales around three million Mexican free-tailed bats, spiralling up into the evening sky in a column that can take the better part of an hour. It is one of the great wildlife spectacles in Texas, watched from a small amphitheatre above the tunnel mouth. By day the little park's trails make a quiet walk. Riders pair it with dinner at Alamo Springs Cafe next door — burger first, bats at sundown.\n\nNearest town: Fredericksburg.",
+  "tags": [
+    "nature",
+    "fredericksburg"
+  ],
+  "sources": [
+    {
+      "title": "Old Tunnel State Park (Bat Emergence) — reference",
+      "url": "https://tpwd.texas.gov/state-parks/old-tunnel/fees-facilities/entrance-fees/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Around 3 million Mexican free-tailed bats spiral out of an abandoned railroad tunnel at dusk — one of Texas' great wildlife spectacles, minutes from Alamo Springs Cafe. Practical notes: SEASONAL: May 1–Oct 31 only; a ticket bought in advance is required to be in the park after 5 PM in bat season (none sold on site); daytime trail use is free, sunrise–5 PM year-round.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -98.821,
+    30.101
+  ],
+  "address": "10619 Old San Antonio Rd, Fredericksburg, TX 78624",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Old+Tunnel+State+Park+%28Bat+Emergence%29+Fredericksburg+Texas"
+}

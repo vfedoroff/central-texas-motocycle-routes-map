@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "alamo-springs-cafe",
+  "title": "Alamo Springs Cafe",
+  "summary": "Legendary back-road burger joint in a converted saddle shop next to Old Tunnel State Park; its Cover Burger was once ranked #3 in Texas.",
+  "body_markdown": "A converted saddle shop on a quiet back road near Fredericksburg, Alamo Springs built a legend on one burger: the Cover Burger, once ranked third in Texas. It sits next to Old Tunnel State Park, so the classic play is a late lunch here and bats at dusk next door. The cafe reopened on December 26 under new leadership cooking the original recipes, and the back-road faithful have returned. Everything is cooked to order — slow food at the end of a slow road, exactly as it should be.\n\nNearest town: Fredericksburg.",
+  "tags": [
+    "food",
+    "fredericksburg"
+  ],
+  "sources": [
+    {
+      "title": "Alamo Springs Cafe — reference",
+      "url": "https://www.visitfredericksburgtx.com/directory/alamo-springs-cafe/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Legendary back-road burger joint in a converted saddle shop next to Old Tunnel State Park; its Cover Burger was once ranked #3 in Texas. Reopened Dec 26 under new leadership with the original recipes. Practical notes: Closed Mon–Tue; cooked to order, not fast — expect a wait at peak times. Pairs with an Old Tunnel bat evening.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -98.8211,
+    30.1015
+  ],
+  "address": "107 Alamo Rd, Fredericksburg, TX 78624",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Alamo+Springs+Cafe+Fredericksburg+Texas"
+}

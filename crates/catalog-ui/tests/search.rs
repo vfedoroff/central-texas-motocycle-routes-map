@@ -36,6 +36,7 @@ fn make_summary(
         } else {
             None
         },
+        address: None,
         page_url: format!("/objects/{id}"),
         detail_url: format!("/data/{id}.json"),
         overview_url: None,
@@ -154,7 +155,7 @@ fn test_query_and_token_matching() {
 #[test]
 fn test_filter_places_overlay_function() {
     let index = sample_index();
-    let places = filter_places_overlay(&index, "enchanted", None);
+    let places = filter_places_overlay(&index, "enchanted", None, &[]);
     assert_eq!(places.len(), 1);
     assert_eq!(places[0].id, "enchanted-rock");
 }
@@ -732,4 +733,68 @@ fn nearby_routes_use_segments_and_one_mile_threshold() {
         &place
     ));
     assert!(!route_near_places(&[], &place));
+}
+
+#[test]
+fn test_place_category_filter() {
+    let mut index = sample_index();
+    let mut nature_place = make_summary(
+        ObjectKind::Place,
+        "krause-springs",
+        "Krause Springs",
+        "Natural spring pool",
+        "krause springs natural spring pool spicewood",
+        [-98.14, 30.48, -98.14, 30.48],
+        None,
+        None,
+    );
+    nature_place.place_category = Some(PlaceCategory::Nature);
+
+    let mut history_place = make_summary(
+        ObjectKind::Place,
+        "fort-mason",
+        "Fort Mason",
+        "Historic frontier fort",
+        "fort mason historic frontier fort",
+        [-99.23, 30.74, -99.23, 30.74],
+        None,
+        None,
+    );
+    history_place.place_category = Some(PlaceCategory::History);
+
+    index.objects.push(nature_place);
+    index.objects.push(history_place);
+
+    let filter = CatalogFilter {
+        kind: ObjectKind::Place,
+        categories: vec!["nature".to_string(), "history".to_string()],
+        ..Default::default()
+    };
+    let res = filter_summaries(&index, &filter);
+    assert_eq!(res.len(), 2);
+    assert_eq!(res[0].id, "fort-mason");
+    assert_eq!(res[1].id, "krause-springs");
+
+    let overlay = filter_places_overlay(&index, "", None, &["history".to_string()]);
+    assert_eq!(overlay.len(), 1);
+    assert_eq!(overlay[0].id, "fort-mason");
+
+    // Switching between Route and Place preserves each tab's categories
+    let mut state = CatalogState::new();
+    state.set_categories(vec!["Twisties & Canyons".to_string()]);
+    state.set_kind(ObjectKind::Place);
+    assert!(state.filter.categories.is_empty());
+    state.set_categories(vec!["nature".to_string()]);
+    assert_eq!(state.visible_place_keys(&index).len(), 1);
+
+    state.set_kind(ObjectKind::Route);
+    assert_eq!(
+        state.filter.categories,
+        vec!["Twisties & Canyons".to_string()]
+    );
+    // Route category filter must not hide places when places overlay is visible
+    assert_eq!(state.visible_place_keys(&index).len(), 4);
+
+    state.set_kind(ObjectKind::Place);
+    assert_eq!(state.filter.categories, vec!["nature".to_string()]);
 }

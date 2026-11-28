@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "sam-bass-grave",
+  "title": "Sam Bass Grave — Round Rock Cemetery",
+  "summary": "Grave of outlaw Sam Bass, mortally wounded in the famous July 19, 1878 shootout with Texas Rangers in downtown Round Rock (a marker stands on Round Rock Ave); he died on his 27th birthday.",
+  "body_markdown": "Sam Bass was the gentleman bandit of Texas legend, and his story ended in Round Rock: mortally wounded in the famous July 19, 1878 shootout with Texas Rangers downtown, he died on his 27th birthday. His grave in Round Rock Cemetery draws outlaw-history pilgrims, and a marker on Round Rock Avenue covers the shootout itself. It is an active cemetery — quiet, shaded, and visited respectfully. Pair the grave and the downtown marker for the full ten-minute version of a Texas legend.\n\nNearest town: Round Rock.",
+  "tags": [
+    "history",
+    "round-rock",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Sam Bass Grave — Round Rock Cemetery — reference",
+      "url": "https://goroundrock.com/a-history-buffs-guide-to-round-rock/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Grave of outlaw Sam Bass, mortally wounded in the famous July 19, 1878 shootout with Texas Rangers in downtown Round Rock (a marker stands on Round Rock Ave); he died on his 27th birthday. Practical notes: Active cemetery — free, daytime only, visit respectfully.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -97.696111,
+    30.5175
+  ],
+  "address": "1400 Sam Bass Rd, Round Rock, TX 78681",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Sam+Bass+Grave+%E2%80%94+Round+Rock+Cemetery+Round+Rock+Texas"
+}

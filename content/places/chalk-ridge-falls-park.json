@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "chalk-ridge-falls-park",
+  "title": "Chalk Ridge Falls Park (Chalk Ridge Falls Nature Area)",
+  "summary": "A natural waterfall spilling over a limestone ledge into wading pools on the Lampasas River, just below Stillhouse Hollow Dam — boardwalk wetland trail and one of the prettiest short walks in Bell County, minutes off I-35.",
+  "body_markdown": "Just below Stillhouse Hollow Dam, the Lampasas River spills over a limestone ledge at Chalk Ridge Falls into clear wading pools — a natural waterfall with a boardwalk wetland trail, and one of the prettiest short walks in Bell County. The falls run best after wet weather, when the ledge carries real water. It sits minutes from the highway yet feels tucked away. Pair it with Dana Peak Park, on the same lake system, for a full Stillhouse Hollow day.\n\nNearest town: Belton.",
+  "tags": [
+    "nature",
+    "belton"
+  ],
+  "sources": [
+    {
+      "title": "Chalk Ridge Falls Park (Chalk Ridge Falls Nature Area) — reference",
+      "url": "https://www.waterfallsamerica.com/waterfalls/chalk-ridge-falls-tx-1385304/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A natural waterfall spilling over a limestone ledge into wading pools on the Lampasas River, just below Stillhouse Hollow Dam — boardwalk wetland trail and one of the prettiest short walks in Bell County, minutes off I-35. Practical notes: Free; the Corps lists it open year-round 8 AM–8 PM; flow depends on dam releases and rain — best after wet weather; the old suspension bridge has been removed; watch for snakes along the river.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -97.5288,
+    31.0202
+  ],
+  "address": "5600 FM 1670, Belton, TX 76513",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Chalk+Ridge+Falls+Park+%28Chalk+Ridge+Falls+Nature+Area%29+Belton+Texas"
+}

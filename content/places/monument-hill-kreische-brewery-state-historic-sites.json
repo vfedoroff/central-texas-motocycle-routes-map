@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "monument-hill-kreische-brewery-state-historic-sites",
+  "title": "Monument Hill & Kreische Brewery State Historic Sites",
+  "summary": "A bluff above the Colorado River holding the tomb of the Dawson Massacre and Mier Expedition \"black bean\" dead, beside the ruins of Heinrich Kreische's 1849 stone brewery and house.",
+  "body_markdown": "On a bluff above the Colorado River at La Grange stands the tomb of the Dawson Massacre and Mier Expedition \"black bean\" dead. Beside it lie the ruins of Heinrich Kreische's 1849 stone brewery and house, where one of Texas' early brewers built in stone above the river. History and grief, industry and beer, share one hilltop. The view over the river alone justifies the stop; the story makes it unforgettable.\n\nNearest town: La Grange.",
+  "tags": [
+    "history",
+    "la-grange",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Monument Hill & Kreische Brewery State Historic Sites — reference",
+      "url": "https://thc.texas.gov/historic-sites/monument-hill",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A bluff above the Colorado River holding the tomb of the Dawson Massacre and Mier Expedition \"black bean\" dead, beside the ruins of Heinrich Kreische's 1849 stone brewery and house. Practical notes: Grounds daily 8 AM–4:30 PM, visitor center 9 AM–4:30 PM; $5/adult; a new visitor center is under construction — a temporary VC operates by the parking lot.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -96.8764,
+    29.888
+  ],
+  "address": "414 State Loop 92, La Grange, TX 78945",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Monument+Hill+%26+Kreische+Brewery+State+Historic+Sites+La+Grange+Texas"
+}

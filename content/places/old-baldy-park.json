@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "old-baldy-park",
+  "title": "Old Baldy Park (Mount Baldy)",
+  "summary": "218 hand-laid stone steps up a bald limestone hill to a 360° panorama over the Wimberley Valley — the town's signature viewpoint and a classic sunset photo stop, 10–15 minutes up.",
+  "body_markdown": "Wimberley's signature viewpoint is earned on foot: 218 hand-laid stone steps climb a bald limestone hill to a full 360-degree panorama over the Wimberley Valley. The climb takes ten to fifteen minutes, and the top is a bare, breezy crown above the town — the classic sunset photograph here. The park is free and open daily from eight to sunset. It is the short, steep exclamation point on a Wimberley day, best in the golden hour when the valley turns amber.\n\nNearest town: Wimberley.",
+  "tags": [
+    "viewpoint",
+    "wimberley"
+  ],
+  "sources": [
+    {
+      "title": "Old Baldy Park (Mount Baldy) — reference",
+      "url": "https://www.cityofwimberley.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "218 hand-laid stone steps up a bald limestone hill to a 360° panorama over the Wimberley Valley — the town's signature viewpoint and a classic sunset photo stop, 10–15 minutes up. Practical notes: Free; open daily 8 AM–sunset; tiny lot (~6 spaces) on a residential street — arrive early or late; no restrooms or water; full sun on the stairs.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.1161,
+    30.0097
+  ],
+  "address": "31 La Toya Trail, Wimberley, TX 78676",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Old+Baldy+Park+%28Mount+Baldy%29+Wimberley+Texas"
+}

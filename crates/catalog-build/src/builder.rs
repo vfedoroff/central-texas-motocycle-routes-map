@@ -318,6 +318,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     start_label,
                     place_category: None,
                     address: None,
+                    photos_url: None,
                     author_note: obj.author_note.clone(),
                     navigation_links: crate::maps_links::google_maps_links(obj),
                     geometry_url: Some(format!("/data/geometry/routes/{}.geojson", obj.key.id)),
@@ -415,6 +416,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     start_label: None,
                     place_category: None,
                     address: None,
+                    photos_url: None,
                     author_note: obj.author_note.clone(),
                     navigation_links: crate::maps_links::google_maps_links(obj),
                     geometry_url: Some(format!("/data/geometry/roads/{}.geojson", obj.key.id)),
@@ -440,6 +442,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 place_category,
                 coordinates,
                 address,
+                photos_url,
                 ..
             } => {
                 let bounds = [
@@ -474,6 +477,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     start_label: None,
                     place_category: Some(*place_category),
                     address: address.clone(),
+                    photos_url: photos_url.clone(),
                     author_note: obj.author_note.clone(),
                     navigation_links: crate::maps_links::google_maps_links(obj),
                     geometry_url: None,

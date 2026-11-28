@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "willow-city-loop-ridge-top-views",
+  "title": "Willow City Loop — Ridge-Top Views",
+  "summary": "What you see: Miles of ranch-country panorama from the loop's ridge-top sections; spring wildflowers.",
+  "body_markdown": "The 13-mile Willow City Loop off SH 16 and RR 1323 is one of the most famous scenic drives in the Hill Country: the road climbs out of Coal Creek Canyon onto ridge tops where the view opens for miles across ranch country, with Bell Mountain on the horizon. In spring (late March–April) the loop is the region's signature wildflower drive. This is a ride-through viewpoint — the panorama is from the road itself along the high northern section — best taken slowly, as a scenic leg between Fredericksburg and Llano rather than a place to park.\n\nNearest town: Willow City.",
+  "tags": [
+    "viewpoint",
+    "willow-city"
+  ],
+  "sources": [
+    {
+      "title": "Willow City Loop — Ridge-Top Views — reference",
+      "url": "https://www.wildflower.org/magazine/landscapes/wildflower-drives",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Miles of ranch-country panorama from the loop's ridge-top sections; spring wildflowers Practical notes: **All land along the loop is private — stay on the road, do not park in fields or cross fences for photos**; no services (no gas, restrooms or food) on the loop — base in Fredericksburg",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.695,
+    30.425
+  ],
+  "address": "Willow City, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Willow+City+Loop+%E2%80%94+Ridge-Top+Views+Willow+City+Texas"
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "devil-s-backbone-tavern",
+  "title": "Devil's Backbone Tavern",
+  "summary": "Claims to be Texas' oldest dive bar — pouring since 1937 in a former stagecoach stop on RM 32, with dollar bills on the ceiling, haunted lore, live music and a restored 1940s dance hall next door.",
+  "body_markdown": "It claims to be Texas' oldest dive bar, pouring since 1937 in a former stagecoach stop on RM 32, and the interior makes the case: dollar bills paper the ceiling and the patina is real. Next door, a restored 1940s dance hall hosts live music, and the haunted lore is part of the house story. The tavern sits right on the Devil's Backbone ridge road, so the ride in is the entertainment before the entertainment. A cold drink at the crest of the Backbone is a Hill Country rite.\n\nNearest town: Fischer.",
+  "tags": [
+    "stop",
+    "fischer",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Devil's Backbone Tavern — reference",
+      "url": "https://devilsbackbonetavern.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Claims to be Texas' oldest dive bar — pouring since 1937 in a former stagecoach stop on RM 32, with dollar bills on the ceiling, haunted lore, live music and a restored 1940s dance hall next door. Practical notes: Hours roughly noon–10 PM (Sun from 11 AM); the ride there on RM 32 is deer country at dusk.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -98.1503,
+    29.8735
+  ],
+  "address": "4041 FM 32, Fischer, TX 78623",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Devil%27s+Backbone+Tavern+Fischer+Texas"
+}

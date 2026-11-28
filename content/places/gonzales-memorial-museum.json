@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "gonzales-memorial-museum",
+  "title": "Gonzales Memorial Museum",
+  "summary": "Holds the actual \"Come and Take It\" cannon from the first battle of the Texas Revolution (Oct 2, 1835), in a WPA-era memorial hall honoring the Immortal 32 who rode from Gonzales to the Alamo.",
+  "body_markdown": "The cannon is small. That is the first surprise at the Gonzales Memorial Museum, which holds the actual \"Come and Take It\" cannon — the little gun Mexico demanded back and Texas refused to surrender, sparking the first battle of the Revolution on October 2, 1835. The WPA-era memorial hall also honours the Immortal 32, the Gonzales men who rode to the Alamo. Gonzales is where the Revolution started, and this modest hall is its reliquary. The ride down from Lockhart makes a fine barbecue-to-history day.\n\nNearest town: Gonzales.",
+  "tags": [
+    "history",
+    "gonzales",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Gonzales Memorial Museum — reference",
+      "url": "https://www.gonzales.texas.gov/p/departments/gonzales-memorial-museum",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Holds the actual \"Come and Take It\" cannon from the first battle of the Texas Revolution (Oct 2, 1835), in a WPA-era memorial hall honoring the Immortal 32 who rode from Gonzales to the Alamo. Practical notes: Mon–Sat 10 AM–12 PM and 1–5 PM (closed for lunch), Sun 1–5 PM; no entry after 4:45 PM; $5/adult, $3/child.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -97.4433,
+    29.504
+  ],
+  "address": "414 Smith St, Gonzales, TX 78629",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Gonzales+Memorial+Museum+Gonzales+Texas"
+}

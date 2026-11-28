@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "jim-hogg-park-north-fork-lake-overlook",
+  "title": "Jim Hogg Park — North Fork Lake Overlook",
+  "summary": "What you see: Lake Georgetown's north fork from a bluff overlook in Jim Hogg Park.",
+  "body_markdown": "On Lake Georgetown's north shore, Jim Hogg Park is a developed Corps of Engineers park — camping, boat ramp, trailheads — whose trails climb to a named North Fork Lake Overlook above rugged bluffs. The Good Water Trail route through the park is listed for its hilltop landscape and scenic viewpoints over the lake's north fork, a quieter, more wooded arm than the main basin. It pairs naturally with the dam overlook on the south side: ride around the lake and take the view from both shores in one outing.\n\nNearest town: Georgetown.",
+  "tags": [
+    "viewpoint",
+    "georgetown"
+  ],
+  "sources": [
+    {
+      "title": "Jim Hogg Park — North Fork Lake Overlook — reference",
+      "url": "https://www.swf-wc.usace.army.mil/georgetown/Recreation/Parks/Corpsparks.shtml",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Lake Georgetown's north fork from a bluff overlook in Jim Hogg Park Practical notes: USACE fee park; the overlook is on trail, a walk from parking",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -97.765,
+    30.688
+  ],
+  "address": "Georgetown, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Jim+Hogg+Park+%E2%80%94+North+Fork+Lake+Overlook+Georgetown+Texas"
+}

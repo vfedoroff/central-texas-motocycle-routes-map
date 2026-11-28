@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "guadalupe-river-state-park-scenic-overlook",
+  "title": "Guadalupe River State Park — Scenic Overlook",
+  "summary": "What you see: The Guadalupe River and Bauer Unit from a limestone bluff.",
+  "body_markdown": "The park's trail system hides a proper viewpoint: the short, level River Overlook Trail (0.3 miles) ends at a cliff above the Guadalupe, and TPWD's point-of-interest list marks the Scenic Overlook itself — a limestone bluff giving a treetop view of the river and the park's Bauer Unit across the valley. It is the elevated counterpart to the park's famous swimming water: same clear river and bald cypress, seen from above instead of from the bank. An easy walk that fits any ride down SH 46 or US 281.\n\nNearest town: Spring Branch.",
+  "tags": [
+    "viewpoint",
+    "spring-branch"
+  ],
+  "sources": [
+    {
+      "title": "Guadalupe River State Park — Scenic Overlook — reference",
+      "url": "https://tpwd.texas.gov/state-parks/guadalupe-river/trails-info",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: The Guadalupe River and Bauer Unit from a limestone bluff Practical notes: State park entry fee; short easy trail (0.3 mi); park can reach capacity on summer weekends",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.4898,
+    29.8729
+  ],
+  "address": "Spring Branch, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Guadalupe+River+State+Park+%E2%80%94+Scenic+Overlook+Spring+Branch+Texas"
+}

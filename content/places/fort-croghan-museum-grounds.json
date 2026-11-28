@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "fort-croghan-museum-grounds",
+  "title": "Fort Croghan Museum & Grounds",
+  "summary": "An 1849 federal frontier post turned open-air museum village — log cabins, a blacksmith shop and period buildings on Hamilton Creek in Burnet.",
+  "body_markdown": "Burnet's Fort Croghan began in 1849 as a federal frontier post and grew into an open-air museum village on Hamilton Creek — log cabins, a blacksmith shop and period buildings gathered on the old grounds. In season, from mid-April to mid-October, the village opens Thursday through Saturday with the feel of a frontier settlement rather than a gallery. It is a gentle, shady stop in the middle of Burnet. Pair it with the Highland Lakes riding all around — Inks Lake and Longhorn Cavern are minutes away.\n\nNearest town: Burnet.",
+  "tags": [
+    "history",
+    "burnet",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Fort Croghan Museum & Grounds — reference",
+      "url": "https://www.fortcroghan.com/about",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "visited",
+    "text": "An 1849 federal frontier post turned open-air museum village — log cabins, a blacksmith shop and period buildings on Hamilton Creek in Burnet. Practical notes: SEASONAL: open only from the 2nd weekend of April to the 2nd weekend of October, Thu–Sat 10 AM–4 PM; free (donations appreciated); off-season visits by arrangement only.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.2375,
+    30.75694
+  ],
+  "address": "703 Buchanan Dr, Burnet, TX 78611",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Fort+Croghan+Museum+%26+Grounds+Burnet+Texas"
+}

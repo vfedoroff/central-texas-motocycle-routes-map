@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "lake-somerville-state-park-trailway",
+  "title": "Lake Somerville State Park & Trailway (Birch Creek Unit)",
+  "summary": "An 11,460-acre reservoir between Brenham and College Station with two state-park units — Birch Creek on the north shore and Nails Creek on the southwest — linked by a 13-mile trailway: swimming, fishing and post-oak shoreline at the east edge of the territory.",
+  "body_markdown": "An 11,460-acre reservoir spread between Brenham and College Station, Lake Somerville is the east territory's big water — post-oak shoreline, swimming and fishing, and two state park units, Birch Creek on the north shore and Nails Creek on the southwest, joined by a 13-mile trailway. It is a different Texas from the Hill Country: flatter, greener, quieter. Riders use it as the water stop on a Washington County loop. Pick a unit, ride the shore, and let the lake set the pace.\n\nNearest town: Somerville.",
+  "tags": [
+    "nature",
+    "somerville"
+  ],
+  "sources": [
+    {
+      "title": "Lake Somerville State Park & Trailway (Birch Creek Unit) — reference",
+      "url": "https://trektexas.com/lake-somerville-state-park/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "An 11,460-acre reservoir between Brenham and College Station with two state-park units — Birch Creek on the north shore and Nails Creek on the southwest — linked by a 13-mile trailway: swimming, fishing and post-oak shoreline at the east edge of the territory. Practical notes: $5/adult day use, gates 6 AM–10 PM; the two units have SEPARATE entrances about 30 minutes apart — pick one before you go; reserve day passes in the busy March–July 4 season; partial hunt closures in Dec–Jan.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -96.63469,
+    30.30858
+  ],
+  "address": "14222 Park Rd 57, Somerville, TX 77879",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Lake+Somerville+State+Park+%26+Trailway+%28Birch+Creek+Unit%29+Somerville+Texas"
+}

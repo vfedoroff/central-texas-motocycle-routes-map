@@ -30,6 +30,7 @@ fn sample_place(id: &str) -> CatalogObject {
             coordinates: [-98.0, 30.0],
             address: None,
             google_place_id: None,
+            photos_url: None,
         },
         geometry: None,
     }

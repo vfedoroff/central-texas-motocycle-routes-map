@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "texas-cotton-gin-museum",
+  "title": "Texas Cotton Gin Museum (Burton Farmers Gin)",
+  "summary": "The 1914 Burton Farmers Gin — the oldest operating cotton gin in America, still run by the 1925 Bessemer diesel engine \"Lady B\" — is the official Cotton Gin Museum of Texas, on Main Street in tiny Burton in the Brenham backroads.",
+  "body_markdown": "The 1914 Burton Farmers Gin is the oldest operating cotton gin in America, still driven by \"Lady B,\" its 1925 Bessemer diesel engine, and it doubles as the official Cotton Gin Museum of Texas. Guided tours walk you through the gin floor while the machinery tells the story of the cotton economy that built these towns. Tiny Burton, on the Brenham backroads, is the setting — Main Street, farmland, and the working past still turning over. The April Cotton Gin Festival is the big weekend to aim for.\n\nNearest town: Burton.",
+  "tags": [
+    "history",
+    "burton",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Texas Cotton Gin Museum (Burton Farmers Gin) — reference",
+      "url": "https://www.texascottonginmuseum.org/tours.html",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "The 1914 Burton Farmers Gin — the oldest operating cotton gin in America, still run by the 1925 Bessemer diesel engine \"Lady B\" — is the official Cotton Gin Museum of Texas, on Main Street in tiny Burton in the Brenham backroads. Practical notes: Open Tue–Sat 10 AM–4 PM only, closed Sun–Mon; the museum is free, guided gin tours run at 10 AM and 2 PM ($8/adult); the April Cotton Gin Festival is the big weekend.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -96.59389,
+    30.17778
+  ],
+  "address": "307 N Main St, Burton, TX 77835",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Texas+Cotton+Gin+Museum+%28Burton+Farmers+Gin%29+Burton+Texas"
+}

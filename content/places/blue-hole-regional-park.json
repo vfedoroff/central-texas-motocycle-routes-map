@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "blue-hole-regional-park",
+  "title": "Blue Hole Regional Park",
+  "summary": "The postcard Cypress Creek swimming hole — spring-fed, cypress-shaded, with rope swings and a grassy swim lawn a mile from Wimberley Square.",
+  "body_markdown": "Cypress Creek slows here into the postcard swimming hole of the Hill Country: spring-fed water under a canopy of cypress, rope swings, and a grassy lawn where half of Wimberley seems to spend summer afternoons. The park sits a mile from the square, so a swim folds easily into a town visit. In season the water is cold, clear and full of happy people. The rest of the year the park's trails and shade are there for the wandering.\n\nNearest town: Wimberley.",
+  "tags": [
+    "nature",
+    "wimberley"
+  ],
+  "sources": [
+    {
+      "title": "Blue Hole Regional Park — reference",
+      "url": "https://trektexas.com/blue-hole/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "The postcard Cypress Creek swimming hole — spring-fed, cypress-shaded, with rope swings and a grassy swim lawn a mile from Wimberley Square. Practical notes: Swim season May 1–Labor Day plus September weekends; half-day pass ($15 adult) must be booked online in advance — most summer days sell out and nothing is sold at the gate; the rest of the park is free year-round.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -98.0874,
+    30.0017
+  ],
+  "address": "333 Blue Hole Ln, Wimberley, TX 78676",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Blue+Hole+Regional+Park+Wimberley+Texas"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "hamilton-pool-preserve",
+  "title": "Hamilton Pool Preserve",
+  "summary": "A 50-ft waterfall pours into an emerald pool inside a collapsed grotto — the most photographed swimming hole in Texas.",
+  "body_markdown": "A collapsed grotto, a 50-foot waterfall, and a pool the colour of emerald glass — Hamilton Pool is the most photographed swimming hole in Texas, and the photo undersells it. The grotto's overhanging ceiling drips with ferns while the falls pour into the basin below. It feels less like a county park than a lost world tucked into the hills west of Austin. The ride out from Dripping Springs is winding Hill Country, and the grotto at the end is the reward.\n\nNearest town: Dripping Springs.",
+  "tags": [
+    "nature",
+    "dripping-springs"
+  ],
+  "sources": [
+    {
+      "title": "Hamilton Pool Preserve — reference",
+      "url": "https://parks.traviscountytx.gov/parks/hamilton-pool-preserve",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A 50-ft waterfall pours into an emerald pool inside a collapsed grotto — the most photographed swimming hole in Texas. Practical notes: Reservations required EVERY day ($12/vehicle, booked online) plus cash-only per-person entry at the gate ($8 adult); two timed slots; each motorcycle needs its own vehicle reservation; swimming is frequently closed for bacteria and the under-overhang trail is closed for rockfall.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -98.1269,
+    30.3423
+  ],
+  "address": "24300 Hamilton Pool Rd, Dripping Springs, TX 78620",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Hamilton+Pool+Preserve+Dripping+Springs+Texas"
+}

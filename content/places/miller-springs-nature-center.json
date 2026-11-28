@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "miller-springs-nature-center",
+  "title": "Miller Springs Nature Center",
+  "summary": "260 free acres below Belton Dam — more than 10 miles of trails threaded between the Leon River and 110-foot bluffs, through canyons cut by the 1991–92 floods; the wilder, quieter twin of the Temple-area lake parks.",
+  "body_markdown": "Below Belton Dam lie 260 free acres of the wilder Texas: more than ten miles of trails threaded between the Leon River and 110-foot bluffs, through canyons the floods of 1991–92 cut fresh. Miller Springs is the quiet twin of the Temple-area lake parks — rugged, lightly marked, and mostly yours alone. It rewards riders who like a walk with some route-finding in it. Photograph the trailhead map, then disappear into the canyons for an hour.\n\nNearest town: Belton.",
+  "tags": [
+    "nature",
+    "belton"
+  ],
+  "sources": [
+    {
+      "title": "Miller Springs Nature Center — reference",
+      "url": "https://www.beltontexas.gov/departments/parks_and_recreation/miller_springs_nature_center.php",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "260 free acres below Belton Dam — more than 10 miles of trails threaded between the Leon River and 110-foot bluffs, through canyons cut by the 1991–92 floods; the wilder, quieter twin of the Temple-area lake parks. Practical notes: Free, open daily 8 AM–dusk; trails are rugged and only patchily marked — photograph the trailhead map before setting off; the gravel lot fills by mid-morning on spring and fall weekends.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -97.468621,
+    31.107122
+  ],
+  "address": "1473 FM 2271, Belton, TX 76513",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Miller+Springs+Nature+Center+Belton+Texas"
+}

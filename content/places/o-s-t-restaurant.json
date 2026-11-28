@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "o-s-t-restaurant",
+  "title": "O.S.T. Restaurant",
+  "summary": "Serving Bandera since 1921 — the oldest continuously operated restaurant in Bandera County; saddle bar stools, a John Wayne room, chicken-fried steak and big cowboy breakfasts on Main Street.",
+  "body_markdown": "Bandera's O.S.T. has been serving since 1921, making it the oldest continuously operated restaurant in Bandera County. The details are pure Cowboy Capital: saddle bar stools, a John Wayne room, big cowboy breakfasts and chicken-fried steak on Main Street. It is the kind of dining room where ranch hands and riders share the counter without ceremony. Park on Main, eat like a local, and let Bandera's storefronts be the after-lunch stroll.\n\nNearest town: Bandera.",
+  "tags": [
+    "food",
+    "bandera"
+  ],
+  "sources": [
+    {
+      "title": "O.S.T. Restaurant — reference",
+      "url": "http://www.ostbandera.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Serving Bandera since 1921 — the oldest continuously operated restaurant in Bandera County; saddle bar stools, a John Wayne room, chicken-fried steak and big cowboy breakfasts on Main Street. Practical notes: Closes early at 2 PM on Tue and Wed; no alcohol served but BYOB is allowed.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -99.0726,
+    29.728
+  ],
+  "address": "311 Main St, Bandera, TX 78003",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=O.S.T.+Restaurant+Bandera+Texas"
+}

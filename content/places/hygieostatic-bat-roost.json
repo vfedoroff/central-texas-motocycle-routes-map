@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "hygieostatic-bat-roost",
+  "title": "Hygieostatic Bat Roost",
+  "summary": "From the FM 473 turnout — the steeple-on-stilts profile against pasture.",
+  "body_markdown": "From the road, it looks like a steeple on stilts that lost its church. This 30-ft shingled pyramid tower was built in 1918 as public-health technology: Dr. Charles Campbell's design housed bats to eat mosquitoes and fight malaria, and the raised base let wagons drive underneath to collect the guano. Only 16 were built in the US and Italy, and this is the last surviving Texas example, now a Recorded Texas Historic Landmark. There is nothing to tour — you read it like a riddle from the FM 473 turnout, its odd profile standing against the pasture. It takes two minutes, and riders remember it for years.\n\nNearest town: Comfort.",
+  "tags": [
+    "landmark",
+    "comfort"
+  ],
+  "sources": [
+    {
+      "title": "Hygieostatic Bat Roost — reference",
+      "url": "https://www.atlasobscura.com/places/hygieostatic-bat-roost",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: From the FM 473 turnout — the steeple-on-stilts profile against pasture Practical notes: **Private property — view and photograph from the road only**, daylight hours; tower stands ~400 ft south of FM 473 about 1.5 mi east of Comfort; no facilities, a 2-minute stop",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "landmark",
+  "coordinates": [
+    -98.8847,
+    29.9703
+  ],
+  "address": "Comfort, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Hygieostatic+Bat+Roost+Comfort+Texas"
+}

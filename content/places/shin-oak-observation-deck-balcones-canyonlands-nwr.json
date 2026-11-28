@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "shin-oak-observation-deck-balcones-canyonlands-nwr",
+  "title": "Shin Oak Observation Deck (Balcones Canyonlands NWR)",
+  "summary": "What you see: Hill Country valley and shin-oak scrub from a roadside deck on RR 1869.",
+  "body_markdown": "This small roadside deck on Ranch Road 1869, about 1.3 miles east of the RR 1174 junction, was built to look over shin-oak scrub in the heart of black-capped vireo country — TPWD calls it the best public viewing area for the bird. The deck itself is the stop: ADA parking right beside it, a railing, and a quiet Hill Country valley view with no hiking required. It pairs naturally with a ride down RR 1174, one of the prettiest ranch roads near Liberty Hill.\n\nNearest town: Bertram.",
+  "tags": [
+    "viewpoint",
+    "bertram"
+  ],
+  "sources": [
+    {
+      "title": "Shin Oak Observation Deck (Balcones Canyonlands NWR) — reference",
+      "url": "https://tpwd.texas.gov/huntwild/wildlife/wildlife-trails/hote/balcones-loop",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Hill Country valley and shin-oak scrub from a roadside deck on RR 1869 Practical notes: Free; no trails or restrooms; **closed several weeks in April (vireo nesting) and several days in Nov–Dec (management deer hunts)**",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.0498,
+    30.6606
+  ],
+  "address": "Bertram, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Shin+Oak+Observation+Deck+%28Balcones+Canyonlands+NWR%29+Bertram+Texas"
+}

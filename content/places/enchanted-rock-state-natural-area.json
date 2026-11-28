@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "enchanted-rock-state-natural-area",
+  "title": "Enchanted Rock State Natural Area (Summit Trail)",
+  "summary": "A 425-ft climb up a giant pink granite dome to a 1,825-ft summit with 360° Hill Country views; also a premier dark-sky stargazing spot.",
+  "body_markdown": "The dome rises out of the Hill Country like the back of some buried giant — a single mass of pink granite that you climb on foot, 425 feet of open rock, to a summit 1,825 feet up. From the top the country unrolls in every direction: ranchland, oak mottes and the Llano basin. It is also a premier dark-sky stargazing spot, so the place rewards riders who stay past sunset. The Summit Trail is the draw, and crossing that bare granite feels like walking on another planet.\n\nNearest town: Fredericksburg.",
+  "tags": [
+    "viewpoint",
+    "fredericksburg"
+  ],
+  "sources": [
+    {
+      "title": "Enchanted Rock State Natural Area (Summit Trail) — reference",
+      "url": "https://tpwd.texas.gov/state-parks/enchanted-rock",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A 425-ft climb up a giant pink granite dome to a 1,825-ft summit with 360° Hill Country views; also a premier dark-sky stargazing spot. Practical notes: Day-pass reservations required Fri–Sun and holidays and strongly recommended in practice — often sell out 1–2 weeks ahead; $8/adult; Summit Trail closes when wet; no dogs on the summit.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.8189,
+    30.5065
+  ],
+  "address": "16710 Ranch Rd 965, Fredericksburg, TX 78624",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Enchanted+Rock+State+Natural+Area+%28Summit+Trail%29+Fredericksburg+Texas"
+}

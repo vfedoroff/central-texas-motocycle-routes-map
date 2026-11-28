@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "natural-bridge-caverns",
+  "title": "Natural Bridge Caverns",
+  "summary": "Texas' largest commercial cave system — two separately ticketed tours (Discovery and Hidden Wonders) descending 180 feet into chambers at a constant 70°F, beneath the natural limestone bridge on the Hill Country's southern edge.",
+  "body_markdown": "Texas' largest commercial cave system hides under a natural limestone bridge on the Hill Country's southern edge. Two tours — Discovery and Hidden Wonders — descend 180 feet into chambers held at a constant 70 degrees, all flowstone and vast underground rooms. It is the polished end of Texas caving: big, dramatic and easy to reach from the Boerne–New Braunfels corridor. On a hot riding day, an hour at cave temperature is its own reward.\n\nNearest town: Garden Ridge (San Antonio).",
+  "tags": [
+    "nature",
+    "garden-ridge"
+  ],
+  "sources": [
+    {
+      "title": "Natural Bridge Caverns — reference",
+      "url": "https://incredibletexas.com/natural-bridge-caverns-visitor-guide/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Texas' largest commercial cave system — two separately ticketed tours (Discovery and Hidden Wonders) descending 180 feet into chambers at a constant 70°F, beneath the natural limestone bridge on the Hill Country's southern edge. Practical notes: Timed tickets with dynamic pricing (roughly $25–36/adult) — book online ahead and download the barcode, as cell signal is weak on site; parking is $10 per vehicle; tours involve steep, wet stairs and take about an hour; arrive 30–45 minutes early.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -98.3429,
+    29.692
+  ],
+  "address": "26495 Natural Bridge Caverns Rd, San Antonio, TX 78266",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Natural+Bridge+Caverns+Garden+Ridge+%28San+Antonio%29+Texas"
+}

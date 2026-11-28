@@ -103,6 +103,9 @@ pub enum PlaceCategory {
     Food,
     Landmark,
     Stop,
+    Nature,
+    History,
+    Film,
     Other,
 }
 
@@ -145,6 +148,9 @@ impl std::fmt::Display for PlaceCategory {
             Self::Food => write!(f, "food"),
             Self::Landmark => write!(f, "landmark"),
             Self::Stop => write!(f, "stop"),
+            Self::Nature => write!(f, "nature"),
+            Self::History => write!(f, "history"),
+            Self::Film => write!(f, "film"),
             Self::Other => write!(f, "other"),
         }
     }
@@ -248,6 +254,8 @@ pub struct AuthoredPlace {
     pub address: Option<String>,
     #[serde(default)]
     pub google_place_id: Option<String>,
+    #[serde(default)]
+    pub photos_url: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -362,6 +370,7 @@ pub enum CatalogPayload {
         coordinates: Coordinate,
         address: Option<String>,
         google_place_id: Option<String>,
+        photos_url: Option<String>,
     },
 }
 
@@ -389,6 +398,7 @@ impl From<AuthoredPlace> for CatalogObject {
                 coordinates: value.coordinates,
                 address: value.address,
                 google_place_id: value.google_place_id,
+                photos_url: value.photos_url,
             },
             geometry: None,
         }
@@ -484,6 +494,8 @@ pub struct CatalogSummary {
     pub distance_mi: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub place_category: Option<PlaceCategory>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub address: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub route_type: Option<RouteType>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -592,6 +604,8 @@ pub struct ObjectDetail {
     pub place_category: Option<PlaceCategory>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photos_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub author_note: Option<AuthorNote>,
     #[serde(default)]

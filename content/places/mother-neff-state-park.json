@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "mother-neff-state-park",
+  "title": "Mother Neff State Park",
+  "summary": "The first state park in Texas (land donated 1921) on the Leon River — CCC-built Rock Tower, the Tonkawa Cave shelter and the open-air Rock Tabernacle, on the rural corridor between Temple and Gatesville.",
+  "body_markdown": "Texas state parks started here: land donated in 1921 made Mother Neff the first state park in Texas, on a bend of the Leon River between Temple and Gatesville. The CCC left its mark in the Rock Tower and the open-air Rock Tabernacle, and the Tonkawa Cave shelter carries the older story. It is a small, shady, unhurried park on a rural corridor most riders pass without knowing. Enter by Park Road 14 and give it an hour of shade and river air.\n\nNearest town: Moody.",
+  "tags": [
+    "nature",
+    "moody"
+  ],
+  "sources": [
+    {
+      "title": "Mother Neff State Park — reference",
+      "url": "https://incredibletexas.com/mother-neff-state-park-visitor-guide/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "The first state park in Texas (land donated 1921) on the Leon River — CCC-built Rock Tower, the Tonkawa Cave shelter and the open-air Rock Tabernacle, on the rural corridor between Temple and Gatesville. Practical notes: Gate 8 AM–8 PM; only $2/adult; the south-end gate is CLOSED indefinitely — enter via Park Road 14; the park often reaches capacity, so reserve a day pass online ahead.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -97.467917,
+    31.334236
+  ],
+  "address": "1921 Park Rd 14, Moody, TX 76557",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Mother+Neff+State+Park+Moody+Texas"
+}

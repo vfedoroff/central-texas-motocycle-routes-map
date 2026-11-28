@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "gruene-hall",
+  "title": "Gruene Hall",
+  "summary": "Texas' oldest continuously operating dance hall (built 1878) — original wood floor, no air conditioning by design, live music nearly every night and much of it free.",
+  "body_markdown": "Built in 1878, Gruene Hall is Texas' oldest continuously operating dance hall — original wood floor, screened windows, and no air conditioning, by design. Live music plays nearly every night, much of it free, in a room where generations of Texans learned to two-step. The hall anchors the Gruene historic district on the Guadalupe, all brick storefronts and river shade. Ride in for an afternoon show, walk the district, and hear the band the way it sounded a hundred years ago.\n\nNearest town: New Braunfels (Gruene).",
+  "tags": [
+    "stop",
+    "new-braunfels",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Gruene Hall — reference",
+      "url": "https://gruenehall.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Texas' oldest continuously operating dance hall (built 1878) — original wood floor, no air conditioning by design, live music nearly every night and much of it free. Practical notes: Open daily from 11 AM; big-name shows are ticketed and sell out; Gruene historic district parking fills on weekends.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -98.10444,
+    29.73833
+  ],
+  "address": "1281 Gruene Rd, New Braunfels, TX 78130",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Gruene+Hall+New+Braunfels+%28Gruene%29+Texas"
+}

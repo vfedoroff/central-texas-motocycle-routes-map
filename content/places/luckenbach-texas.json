@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "luckenbach-texas",
+  "title": "Luckenbach Texas (General Store, Post Office & Dance Hall)",
+  "summary": "The most famous tiny town in Texas music: 1850s general store with a working post-office window, 1887 dance hall and daily picker circles under the oaks — Waylon and Willie's place.",
+  "body_markdown": "Population almost nothing, fame outsized: Luckenbach is the tiny town Waylon Jennings and Willie Nelson sang into legend. The 1850s general store still works a post-office window, picker circles form under the oaks most days, and the 1887 dance hall hosts shows in a room that has held a century of two-steps. Riders roll in off the Fredericksburg back roads and stay longer than planned. Get the photo by the post office and hear a song or two before the road calls.\n\nNearest town: Fredericksburg.",
+  "tags": [
+    "stop",
+    "fredericksburg",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Luckenbach Texas (General Store, Post Office & Dance Hall) — reference",
+      "url": "https://www.luckenbachtexas.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "The most famous tiny town in Texas music: 1850s general store with a working post-office window, 1887 dance hall and daily picker circles under the oaks — Waylon and Willie's place. Practical notes: Grounds free, dance-hall shows ticketed; open daily 9 AM–8 PM (Fri/Sat to 10 PM); road signs are stolen so often that you should navigate by address; tour buses on spring weekends.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -98.7578,
+    30.1791
+  ],
+  "address": "412 Luckenbach Town Loop, Fredericksburg, TX 78624",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Luckenbach+Texas+%28General+Store%2C+Post+Office+%26+Dance+Hall%29+Fredericksburg+Texas"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "warbler-vista-sunset-deck-balcones-canyonlands-nwr",
+  "title": "Warbler Vista — Sunset Deck (Balcones Canyonlands NWR)",
+  "summary": "What you see: Lake Travis headwaters and the Colorado River bend from a refuge deck.",
+  "body_markdown": "A short drive-or-hike path in the Balcones Canyonlands refuge ends at an ADA-accessible wooden deck built purely for the view. Below you, the Colorado River bends into the head of Lake Travis, with Cow Creek joining at the top of the bend and layered limestone hills stepping away on both shores. It is one of the closest real overlooks to Leander, sits inside golden-cheeked warbler habitat, and at dusk the deck earns its name — the whole lake bend catches the last light.\n\nNearest town: Lago Vista.",
+  "tags": [
+    "viewpoint",
+    "lago-vista"
+  ],
+  "sources": [
+    {
+      "title": "Warbler Vista — Sunset Deck (Balcones Canyonlands NWR) — reference",
+      "url": "https://www.fws.gov/refuge/balcones-canyonlands",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Lake Travis headwaters and the Colorado River bend from a refuge deck Practical notes: Free; refuge open daily dawn–dusk; short trail from parking; no facilities at the deck",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -97.9868,
+    30.5052
+  ],
+  "address": "Lago Vista, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Warbler+Vista+%E2%80%94+Sunset+Deck+%28Balcones+Canyonlands+NWR%29+Lago+Vista+Texas"
+}

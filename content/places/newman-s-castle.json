@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "newman-s-castle",
+  "title": "Newman's Castle",
+  "summary": "Across the moat with the drawbridge down and towers behind — full storybook frame.",
+  "body_markdown": "The town baker built himself a castle, with a working drawbridge. Over a decade, Mike Newman raised a medieval home in the Austin County pastureland — moat, five towers, chapel, and a 3,000-lb drawbridge that actually works — as his own home. Tours still begin at Newman's Bakery in Bellville, wind out to the castle, and end with a bakery lunch served in the great hall; his family runs them now. It is a storybook that somebody actually lives in. Photograph it across the moat with the drawbridge down and the towers behind. At about two hours from Leander, it is a full morning's quest with lunch at the end.\n\nNearest town: Bellville.",
+  "tags": [
+    "landmark",
+    "bellville"
+  ],
+  "sources": [
+    {
+      "title": "Newman's Castle — reference",
+      "url": "https://incredibletexas.com/things-to-do-in-austin-county/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: Across the moat with the drawbridge down and towers behind — full storybook frame Practical notes: Tours Mon–Sat only (closed Sundays), check-in 10:30 AM at Newman's Bakery, 504 E Main St, Bellville; **reservations required** — call 979-865-9804; $20/person including lunch; castle is ~5 miles from the bakery, directions given at check-in; ≈2 h ride from Leander",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "landmark",
+  "coordinates": [
+    -96.3042,
+    29.9803
+  ],
+  "address": "Bellville, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Newman%27s+Castle+Bellville+Texas"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "grelle-recreation-area-overlook-trail-hawkeye-point-lcra",
+  "title": "Grelle Recreation Area — Overlook Trail & Hawkeye Point (LCRA)",
+  "summary": "What you see: Lake Travis / Colorado River from a peninsula overlook; a second viewpoint at Hawkeye Point.",
+  "body_markdown": "Grelle is the LCRA park that actually names its viewpoints. The 0.7-mile Overlook Trail climbs to a scenic point on a peninsula — the northernmost tip of the park — with the Colorado River arm of Lake Travis spread out on full display, and the short Hawkeye Point spur is a second named viewpoint and a prime birding spot. Between them, trails run along limestone cliffs above a quiet cove, and you can see Turkey Bend across the river. Small, uncrowded, and made for a short leg-stretch stop.\n\nNearest town: Spicewood.",
+  "tags": [
+    "viewpoint",
+    "spicewood"
+  ],
+  "sources": [
+    {
+      "title": "Grelle Recreation Area — Overlook Trail & Hawkeye Point (LCRA) — reference",
+      "url": "https://lcraparks.com/parks/grelle-recreation-area",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Lake Travis / Colorado River from a peninsula overlook; a second viewpoint at Hawkeye Point Practical notes: $5/person; no flush toilets; Overlook Trail is a real (if short) hike in riding boots",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.135,
+    30.505
+  ],
+  "address": "Spicewood, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Grelle+Recreation+Area+%E2%80%94+Overlook+Trail+%26+Hawkeye+Point+%28LCRA%29+Spicewood+Texas"
+}

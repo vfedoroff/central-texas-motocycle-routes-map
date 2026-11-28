@@ -159,7 +159,7 @@ pub fn filter_summaries_with_location(
                 return false;
             }
 
-            // 5. Category and Mileage (apply to routes only)
+            // 5. Category and Mileage
             if summary.key.kind == ObjectKind::Route {
                 if !filter.categories.is_empty() {
                     match &summary.category {
@@ -196,6 +196,20 @@ pub fn filter_summaries_with_location(
                         }
                         None => return false,
                     }
+                }
+            } else if summary.key.kind == ObjectKind::Place && !filter.categories.is_empty() {
+                match summary.place_category {
+                    Some(place_cat) => {
+                        let cat_str = place_cat.to_string();
+                        if !filter
+                            .categories
+                            .iter()
+                            .any(|c| c.eq_ignore_ascii_case(&cat_str))
+                        {
+                            return false;
+                        }
+                    }
+                    None => return false,
                 }
             }
 
@@ -307,6 +321,7 @@ pub fn filter_places_overlay(
     index: &CatalogIndex,
     query: &str,
     applied_bounds: Option<&Bounds>,
+    categories: &[String],
 ) -> Vec<ObjectKey> {
     let tokens: Vec<String> = query.split_whitespace().map(|t| t.to_lowercase()).collect();
 
@@ -316,6 +331,18 @@ pub fn filter_places_overlay(
         .filter(|summary| {
             if summary.key.kind != ObjectKind::Place {
                 return false;
+            }
+
+            if !categories.is_empty() {
+                match summary.place_category {
+                    Some(place_cat) => {
+                        let cat_str = place_cat.to_string();
+                        if !categories.iter().any(|c| c.eq_ignore_ascii_case(&cat_str)) {
+                            return false;
+                        }
+                    }
+                    None => return false,
+                }
             }
 
             if !tokens.is_empty() {

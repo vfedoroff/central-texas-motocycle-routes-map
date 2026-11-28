@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "homestead-heritage-craft-village-cafe-homestead",
+  "title": "Homestead Heritage Craft Village & Cafe Homestead",
+  "summary": "An 18-acre working craft village on a 510-acre farm north of Waco — blacksmith, woodworking and pottery shops, a working 1760s gristmill and a general store, anchored by Cafe Homestead, the farm-to-table café locals rank as Waco's best restaurant.",
+  "body_markdown": "North of Waco, an 18-acre craft village works the old skills daily — blacksmith, woodworking and pottery shops, a general store, and a 1760s gristmill still grinding on a 510-acre farm. The anchor is Cafe Homestead, the farm-to-table café locals rank as Waco's best restaurant, fed by the farm around it. The village grounds are free to walk, and the pace is set by handwork, not clocks. It is the gentlest stop on the north arc — lunch, craft shops, and shade.\n\nNearest town: Waco.",
+  "tags": [
+    "stop",
+    "waco",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Homestead Heritage Craft Village & Cafe Homestead — reference",
+      "url": "https://www.homesteadheritage.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "An 18-acre working craft village on a 510-acre farm north of Waco — blacksmith, woodworking and pottery shops, a working 1760s gristmill and a general store, anchored by Cafe Homestead, the farm-to-table café locals rank as Waco's best restaurant. Practical notes: CLOSED Sundays (it is a church community); village shops roughly Mon–Sat 10 AM–5 PM; the café serves lunch 11 AM–3 PM and dinner Thu–Sat 5–8 PM — expect a ~30-minute wait on Saturdays; village grounds are free to walk.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -97.15229,
+    31.66722
+  ],
+  "address": "608 Dry Creek Rd, Waco, TX 76705",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Homestead+Heritage+Craft+Village+%26+Cafe+Homestead+Waco+Texas"
+}

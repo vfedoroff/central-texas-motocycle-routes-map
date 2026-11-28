@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "canyon-lake-overlook-park-dam",
+  "title": "Canyon Lake Overlook Park & Dam",
+  "summary": "Free USACE park on top of Canyon Dam — walk the dam crest for panoramic views of the 8,230-acre lake on one side and the Guadalupe River valley on the other.",
+  "body_markdown": "The park sits on top of Canyon Dam, and the walkway along the crest gives you two landscapes at once: the 8,230 acres of Canyon Lake spread out on one side, the Guadalupe River valley falling away on the other. It is a USACE park, free to enter, and the dam-top walk is an easy leg-stretch rather than a hike. Riders crossing between Wimberley and New Braunfels use it as the scenic midpoint — water, wind and a long view in every direction.\n\nNearest town: Canyon Lake.",
+  "tags": [
+    "viewpoint",
+    "canyon-lake"
+  ],
+  "sources": [
+    {
+      "title": "Canyon Lake Overlook Park & Dam — reference",
+      "url": "https://incredibletexas.com/canyon-lake-parks-hours-entry-fee-camping/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Free USACE park on top of Canyon Dam — walk the dam crest for panoramic views of the 8,230-acre lake on one side and the Guadalupe River valley on the other. Practical notes: Hours 8 AM–sunset in summer, winter weekdays only to 4:30 PM; 2-hour parking limit enforced; no vehicles or bicycles on the dam crest walkway.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.1977,
+    29.8732
+  ],
+  "address": "601 Corps of Engineers Rd, Canyon Lake, TX 78133",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Canyon+Lake+Overlook+Park+%26+Dam+Canyon+Lake+Texas"
+}

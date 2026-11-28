@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "pioneer-museum-vereins-kirche",
+  "title": "Pioneer Museum & Vereins Kirche",
+  "summary": "A 3.5-acre complex of ten German pioneer structures on Main Street, plus the 1935 replica Vereins Kirche — Fredericksburg's first public building — on Marktplatz.",
+  "body_markdown": "Fredericksburg's German founders built to last, and the Pioneer Museum gathers ten of their structures on 3.5 acres just off Main Street. Across on Marktplatz stands the Vereins Kirche, the 1935 replica of the town's first public building — part church, part meeting hall, wholly Fredericksburg. Together they explain the town better than any single exhibit. It is the heritage core of the Main Street corridor, an easy walk from where you park the bike.\n\nNearest town: Fredericksburg.",
+  "tags": [
+    "history",
+    "fredericksburg",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Pioneer Museum & Vereins Kirche — reference",
+      "url": "https://www.pioneermuseum.org/plan-your-visit",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A 3.5-acre complex of ten German pioneer structures on Main Street, plus the 1935 replica Vereins Kirche — Fredericksburg's first public building — on Marktplatz. Practical notes: Mon–Sat 10 AM–5 PM, closed Sundays and major holidays; day pass $12/adult (Vereins Kirche alone $5, cashless); the Historic Jail opens only on the first Saturday of the month.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.87744,
+    30.27842
+  ],
+  "address": "325 W Main St, Fredericksburg, TX 78624",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Pioneer+Museum+%26+Vereins+Kirche+Fredericksburg+Texas"
+}

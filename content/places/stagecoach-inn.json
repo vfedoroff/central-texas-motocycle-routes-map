@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "stagecoach-inn",
+  "title": "Stagecoach Inn (Shady Villa Hotel)",
+  "summary": "Billed as Texas' oldest continuously operating inn — an 1852/1860s Chisholm Trail stage stop whose guest lore includes Sam Houston, Robert E.",
+  "body_markdown": "Billed as Texas' oldest continuously operating inn, Salado's Stagecoach Inn began as an 1852 stage stop on the Chisholm Trail, and its guest lore runs to Sam Houston, Robert E. Lee and Custer. The inn anchors Salado's historic village — the restaurant, reopened in March 2025 after a two-year renovation, serves non-guests too, so riders can lunch where stage passengers once did. The grounds carry the old-travel atmosphere: porches, shade and a slow clock. Salado itself, all galleries and creek walks, is the after-lunch stroll.\n\nNearest town: Salado.",
+  "tags": [
+    "history",
+    "salado",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Stagecoach Inn (Shady Villa Hotel) — reference",
+      "url": "https://en.wikipedia.org/wiki/Stagecoach_Inn_(Salado,_Texas)",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Billed as Texas' oldest continuously operating inn — an 1852/1860s Chisholm Trail stage stop whose guest lore includes Sam Houston, Robert E. Lee and Custer, in the middle of Salado's historic village. Practical notes: A working hotel — the grounds and restaurant (reopened March 2025 after a two-year renovation) are open to non-guests; guest rooms are not tourable.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -97.53889,
+    30.94278
+  ],
+  "address": "416 S Main St, Salado, TX 76571",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Stagecoach+Inn+%28Shady+Villa+Hotel%29+Salado+Texas"
+}

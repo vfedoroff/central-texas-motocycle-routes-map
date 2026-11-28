@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "san-felipe-de-austin-state-historic-site",
+  "title": "San Felipe de Austin State Historic Site",
+  "summary": "Stephen F. Austin's 1823 colonial capital on the Brazos — a modern 10,000-sq-ft museum holding Austin's own field desk and an 1830s printing press, plus the outdoor Villa de Austin replica village; the far-east anchor of the territory.",
+  "body_markdown": "Before Texas was Texas, San Felipe de Austin was its colonial capital — Stephen F. Austin's 1823 headquarters on the Brazos. The modern museum, 10,000 square feet, holds Austin's own field desk and an 1830s printing press, while outside, the Villa de Austin replica village rebuilds the colony street by street. It is the far-east anchor of this territory and pairs with the state park nearby for a picnic. History riders rate it with Washington-on-the-Brazos as the essential pair.\n\nNearest town: San Felipe.",
+  "tags": [
+    "history",
+    "san-felipe",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "San Felipe de Austin State Historic Site — reference",
+      "url": "https://thc.texas.gov/historic-sites/san-felipe-de-austin",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Stephen F. Austin's 1823 colonial capital on the Brazos — a modern 10,000-sq-ft museum holding Austin's own field desk and an 1830s printing press, plus the outdoor Villa de Austin replica village; the far-east anchor of the territory. Practical notes: Open Tue–Sun 9 AM–5 PM, CLOSED Mondays; $10/adult; nearby Stephen F. Austin State Park makes a natural picnic pairing.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -96.0975,
+    29.806944
+  ],
+  "address": "15945 FM 1458, San Felipe, TX 77473",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=San+Felipe+de+Austin+State+Historic+Site+San+Felipe+Texas"
+}

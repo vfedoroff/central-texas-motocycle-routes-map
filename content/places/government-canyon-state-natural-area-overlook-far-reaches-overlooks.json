@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "government-canyon-state-natural-area-overlook-far-reaches-overlooks",
+  "title": "Government Canyon State Natural Area — Overlook & Far Reaches Overlooks",
+  "summary": "What you see: Hill Country edge panorama; dinosaur tracks visible below the Overlook Trail bluff.",
+  "body_markdown": "This 12,000-acre natural area protects the Edwards Aquifer recharge zone where the Hill Country falls toward San Antonio, and it has several named overlooks: the Overlook Trail spur tops a bluff clearing with a panorama of the Hill Country edge — and a bird's-eye view of the park's dinosaur tracks below — while the Far Reaches Trail adds the Chula Vista and Sotol overlooks. It is a San Antonio address, but the feel is wild backcountry reached by Galm Road through Helotes, with no need to cross the city or use I-35.\n\nNearest town: San Antonio (NW edge).",
+  "tags": [
+    "viewpoint",
+    "san-antonio-nw-edge"
+  ],
+  "sources": [
+    {
+      "title": "Government Canyon State Natural Area — Overlook & Far Reaches Overlooks — reference",
+      "url": "https://tpwd.texas.gov/state-parks/government-canyon/trails-info",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Hill Country edge panorama; dinosaur tracks visible below the Overlook Trail bluff Practical notes: Admission $6 (ages 13+); **open Friday–Monday only (7 AM–10 PM) plus some holidays, with weather closures — verify days before riding out**; overlook is ~3 miles of trail from the visitor center",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.7614,
+    29.5647
+  ],
+  "address": "San Antonio (NW edge), TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Government+Canyon+State+Natural+Area+%E2%80%94+Overlook+%26+Far+Reaches+Overlooks+San+Antonio+%28NW+edge%29+Texas"
+}

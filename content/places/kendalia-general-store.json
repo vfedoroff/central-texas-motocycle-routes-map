@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "kendalia-general-store",
+  "title": "Kendalia General Store",
+  "summary": "Old-school general store, grill and in-store post office on Hwy 473 between Boerne and Blanco; famous for the \"Kuhn Burger\" — a bacon cheeseburger with peanut butter.",
+  "body_markdown": "Kendalia's general store is the real article — store, grill and the town's post office under one roof on Highway 473 between Boerne and Blanco. Its claim to fame is the Kuhn Burger, a bacon cheeseburger with peanut butter, which sounds like a dare and eats like a discovery. The store serves the ranch country around it, so the counter talk is local and unhurried. It is exactly the kind of stop that makes a Blanco–Boerne back-road day feel complete.\n\nNearest town: Kendalia.",
+  "tags": [
+    "stop",
+    "kendalia",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Kendalia General Store — reference",
+      "url": "https://www.facebook.com/KendaliaGeneralStore/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Old-school general store, grill and in-store post office on Hwy 473 between Boerne and Blanco; famous for the \"Kuhn Burger\" — a bacon cheeseburger with peanut butter. Practical notes: Closed Sundays; some listings report cash only — carry cash; hours roughly Mon–Fri 7 AM–7 PM, Sat 8 AM–7 PM.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -98.52539,
+    29.96445
+  ],
+  "address": "2545 FM 473, Kendalia, TX 78027",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Kendalia+General+Store+Kendalia+Texas"
+}

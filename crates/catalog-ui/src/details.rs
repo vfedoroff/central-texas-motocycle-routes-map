@@ -266,6 +266,11 @@ pub fn DetailView(
                                 })}
 
                                 <p class="detail-summary">{d.summary.clone()}</p>
+                                {d.address.as_ref().filter(|a| !a.trim().is_empty()).map(|addr| {
+                                    view! {
+                                        <p class="detail-address"><strong>"Address: "</strong>{addr.clone()}</p>
+                                    }
+                                })}
                                 <div class="detail-share-actions">
                                 {if d.key.kind == ObjectKind::Route {
                                     let rid = d.key.id.clone();
@@ -437,18 +442,33 @@ pub fn DetailView(
                                     <div class=if d.key.kind == ObjectKind::Place { "detail-nav-links place-actions" } else { "detail-nav-links" }>
                                         <span class="nav-links-label"><strong>"Navigation:"</strong></span>
                                         {if d.key.kind == ObjectKind::Place {
-                                            d.coordinates.map(|point| view! {
-                                                <a
-                                                    href=format!("https://www.google.com/maps/search/?api=1&query={},{}", point[1], point[0])
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    class="detail-link detail-place-maps-link"
-                                                    aria-label="Open in Google Maps"
-                                                >
-                                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3h7v7M21 3l-9 9M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>
-                                                    "Google Maps"
-                                                </a>
-                                            }).into_any()
+                                            let maps_href = crate::place_google_maps_url(&d.title, d.address.as_deref(), None);
+                                            let photos_link = d.photos_url.clone();
+                                            view! {
+                                                {d.coordinates.map(|_| view! {
+                                                    <a
+                                                        href=maps_href
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        class="detail-link detail-place-maps-link"
+                                                        aria-label="Open in Google Maps"
+                                                    >
+                                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3h7v7M21 3l-9 9M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>
+                                                        "Google Maps"
+                                                    </a>
+                                                })}
+                                                {photos_link.map(|purl| view! {
+                                                    <a
+                                                        href=purl
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        class="detail-link detail-place-photos-link"
+                                                        aria-label="View photos on Google Images"
+                                                    >
+                                                        "Photos ↗"
+                                                    </a>
+                                                })}
+                                            }.into_any()
                                         } else {
                                             ().into_any()
                                         }}

@@ -593,6 +593,8 @@
           geometry: { type: 'Point', coordinates: [pt.coordinates[0], pt.coordinates[1]] },
           properties: {
             title: pt.title || '',
+            place_category: pt.place_category || '',
+            summary: pt.summary || '',
             _keyKind: pt.key ? pt.key.kind : 'place',
             _keyId: pt.key ? pt.key.id : ''
           }
@@ -1232,7 +1234,17 @@
           source: 'places-src',
           filter: ['!', ['has', 'point_count']],
           paint: {
-            'circle-color': '#2563eb',
+            'circle-color': [
+              'match', ['get', 'place_category'],
+              'viewpoint', '#0284c7',
+              'nature', '#16a34a',
+              'food', '#ea580c',
+              'stop', '#d97706',
+              'history', '#7c3aed',
+              'landmark', '#db2777',
+              'film', '#dc2626',
+              '#2563eb'
+            ],
             'circle-radius': 7,
             'circle-stroke-width': 2,
             'circle-stroke-color': '#ffffff'
@@ -1272,8 +1284,47 @@
           }
         });
 
-        map.on('mouseenter', 'places-unclustered', function () { map.getCanvas().style.cursor = 'pointer'; });
-        map.on('mouseleave', 'places-unclustered', function () { map.getCanvas().style.cursor = ''; });
+        map.on('mousemove', 'places-unclustered', function (e) {
+          map.getCanvas().style.cursor = 'pointer';
+          if (e.features && e.features.length > 0) {
+            const f = e.features[0];
+            const props = f.properties || {};
+            if (props.title) {
+              if (!hoverPopup) {
+                hoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+              }
+              const wrap = document.createElement('div');
+              wrap.className = 'place-hover-popup';
+              const header = document.createElement('div');
+              header.className = 'place-hover-header';
+              const titleEl = document.createElement('span');
+              titleEl.className = 'place-hover-title';
+              titleEl.textContent = props.title;
+              header.appendChild(titleEl);
+              if (props.place_category) {
+                const catEl = document.createElement('span');
+                catEl.className = 'place-hover-category';
+                catEl.textContent = props.place_category;
+                header.appendChild(catEl);
+              }
+              wrap.appendChild(header);
+              if (props.summary) {
+                const sumEl = document.createElement('p');
+                sumEl.className = 'place-hover-summary';
+                sumEl.textContent = props.summary;
+                wrap.appendChild(sumEl);
+              }
+              const coords = f.geometry && f.geometry.coordinates ? f.geometry.coordinates : e.lngLat;
+              hoverPopup.setLngLat(coords).setDOMContent(wrap).addTo(map);
+            }
+          }
+        });
+        map.on('mouseleave', 'places-unclustered', function () {
+          map.getCanvas().style.cursor = '';
+          if (hoverPopup) {
+            hoverPopup.remove();
+          }
+        });
         map.on('mouseenter', 'places-clusters', function () { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', 'places-clusters', function () { map.getCanvas().style.cursor = ''; });
 

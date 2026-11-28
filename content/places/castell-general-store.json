@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "castell-general-store",
+  "title": "Castell General Store",
+  "summary": "1927 blacksmith-built general store on RR 152 between Llano and Mason — famous burgers, weekend BBQ, cold beer and kayak rentals, steps from the Llano River.",
+  "body_markdown": "Castell is barely a wide spot on RR 152 between Llano and Mason, and its 1927 general store — built by a blacksmith — is the whole show. Riders come for the famous burgers, weekend barbecue and cold beer, with the Llano River a few steps away and kayak rentals if the day turns lazy. The store is a working piece of ranch country, not a museum piece. The run out here along the river is some of the prettiest low-traffic riding in the Llano basin.\n\nNearest town: Castell.",
+  "tags": [
+    "stop",
+    "castell",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Castell General Store — reference",
+      "url": "https://www.facebook.com/pages/Castell-General-Store/151697621724",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "1927 blacksmith-built general store on RR 152 between Llano and Mason — famous burgers, weekend BBQ, cold beer and kayak rentals, steps from the Llano River. Practical notes: Closed Mon–Tue; kitchen hours are shorter than store hours (food roughly until 3–4 PM).",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -98.9564,
+    30.7011
+  ],
+  "address": "19522 W Ranch Rd 152, Castell, TX 76831",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Castell+General+Store+Castell+Texas"
+}

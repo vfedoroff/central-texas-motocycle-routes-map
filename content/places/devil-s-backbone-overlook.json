@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "devil-s-backbone-overlook",
+  "title": "Devil's Backbone Overlook (RM 32)",
+  "summary": "Official TxDOT roadside park on the crest of the famous Devil's Backbone ridge road — shaded picnic tables and layered valley views toward Wimberley.",
+  "body_markdown": "This small TxDOT roadside park sits on the crest of the Devil's Backbone, the ridge road riders cross Texas to ride. From the shaded picnic tables the Wimberley valley layers away below in ridge after blue ridge. It is less a destination than the natural pause on RM 32 — a place to stop the bike, take off the helmet and let the view catch up with the road. Pack a coffee or a sandwich; the tables and the shade do the rest.\n\nNearest town: Wimberley / Canyon Lake.",
+  "tags": [
+    "viewpoint",
+    "wimberley-canyon-lake"
+  ],
+  "sources": [
+    {
+      "title": "Devil's Backbone Overlook (RM 32) — reference",
+      "url": "https://incredibletexas.com/devils-backbone-scenic-drive-rm-32-guide/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Official TxDOT roadside park on the crest of the famous Devil's Backbone ridge road — shaded picnic tables and layered valley views toward Wimberley. Practical notes: Free; small lot (~12 vehicles); heavy deer movement on RM 32 at dawn and dusk; narrow shoulders and blind crests on the approach.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.1667,
+    29.9333
+  ],
+  "address": "RM 32, Wimberley, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Devil%27s+Backbone+Overlook+%28RM+32%29+Wimberley+%2F+Canyon+Lake+Texas"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "frontier-times-museum",
+  "title": "Frontier Times Museum",
+  "summary": "The two-faced goat under glass — the museum's signature weird portrait.",
+  "body_markdown": "Most museums decide what to collect; J. Marvin Hunter collected whatever arrived. The historian founded this Bandera museum in 1933 and never refused a donation, and the result is more than 40,000 objects: a shrunken head, a two-faced goat, dressed fleas, a Texas map made of rattlesnake rattles and a fossil-encrusted fireplace, all mixed in with genuine frontier relics. The fun is in the density — every case holds something you did not expect. The two-faced goat under glass is the signature portrait, and the one photo to get. Small, strange and sincere, it is the purest cabinet of curiosities in Texas.\n\nNearest town: Bandera.",
+  "tags": [
+    "landmark",
+    "bandera"
+  ],
+  "sources": [
+    {
+      "title": "Frontier Times Museum — reference",
+      "url": "http://www.frontiertimesmuseum.org/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: The two-faced goat under glass — the museum's signature weird portrait Practical notes: Mon–Sat 10 AM–4:30 PM, closed Sundays; ~$8 adult admission; small and dense — allow about an hour",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "landmark",
+  "coordinates": [
+    -99.0714,
+    29.7281
+  ],
+  "address": "Bandera, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Frontier+Times+Museum+Bandera+Texas"
+}

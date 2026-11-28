@@ -26,6 +26,7 @@ fn make_place(id: &str, title: &str, coords: Coordinate) -> CatalogObject {
             coordinates: coords,
             address: None,
             google_place_id: None,
+            photos_url: None,
         },
         geometry: None,
     }

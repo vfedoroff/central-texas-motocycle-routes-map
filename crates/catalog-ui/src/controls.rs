@@ -23,6 +23,26 @@ pub const ROUTE_CATEGORIES: &[(&str, &str)] = &[
 ];
 
 #[cfg(target_arch = "wasm32")]
+pub const PLACE_CATEGORIES: &[(&str, &str, &str)] = &[
+    ("viewpoint", "Viewpoint", "#0284c7"),
+    ("nature", "Nature", "#16a34a"),
+    ("food", "Food", "#ea580c"),
+    ("stop", "Stop", "#d97706"),
+    ("history", "History", "#7c3aed"),
+    ("landmark", "Landmark", "#db2777"),
+    ("film", "Film", "#dc2626"),
+];
+
+#[cfg(target_arch = "wasm32")]
+fn category_display_label(cat: &str) -> &str {
+    PLACE_CATEGORIES
+        .iter()
+        .find(|&&(key, _, _)| key.eq_ignore_ascii_case(cat))
+        .map(|&(_, label, _)| label)
+        .unwrap_or(cat)
+}
+
+#[cfg(target_arch = "wasm32")]
 #[component]
 pub fn Controls(
     kind: Signal<ObjectKind>,
@@ -385,15 +405,17 @@ pub fn Controls(
                     >
                         {move || categories.get().into_iter().map(|cat| {
                             let cat_clone = cat.clone();
+                            let cat_label = category_display_label(&cat).to_string();
+                            let aria_label = format!("Remove category {}", cat_label);
                             let on_cat = on_category_toggle_indicators.clone();
                             view! {
                                 <button
                                     type="button"
                                     class="chip-active-category"
                                     on:click=move |_| on_cat.run(cat_clone.clone())
-                                    aria-label=format!("Remove category {}", cat)
+                                    aria-label=aria_label
                                 >
-                                    <span>{cat.clone()}</span>
+                                    <span>{cat_label}</span>
                                     <span class="chip-remove" aria-hidden="true">" ✕"</span>
                                 </button>
                             }
@@ -573,6 +595,46 @@ pub fn Controls(
                                 <div class="inline-error" role="alert">{err}</div>
                             }
                         })}
+                    </div>
+                </div>
+
+                // Place-specific filters (Category)
+                <div
+                    class="place-filters"
+                    style=move || if kind.get() == ObjectKind::Place { "display: block;" } else { "display: none;" }
+                >
+                    <div class="filter-section">
+                        <span class="filter-heading">"Categories"</span>
+                        <div class="category-pills">
+                            {PLACE_CATEGORIES.iter().map(|&(cat_key, cat_label, cat_color)| {
+                                let key_str = cat_key.to_string();
+                                let is_selected_class = {
+                                    let name = key_str.clone();
+                                    move || categories.get().contains(&name)
+                                };
+                                let is_selected_aria = {
+                                    let name = key_str.clone();
+                                    move || categories.get().contains(&name)
+                                };
+                                let cat_toggle = {
+                                    let name = key_str.clone();
+                                    move |_| on_category_toggle.run(name.clone())
+                                };
+
+                                view! {
+                                    <button
+                                        type="button"
+                                        class=move || if is_selected_class() { "cat-pill cat-active" } else { "cat-pill" }
+                                        aria-pressed=move || if is_selected_aria() { "true" } else { "false" }
+                                        style=move || format!("--cat-color: {};", cat_color)
+                                        on:click=cat_toggle
+                                    >
+                                        <span class="cat-dot" style=format!("background-color: {};", cat_color)></span>
+                                        {cat_label}
+                                    </button>
+                                }
+                            }).collect_view()}
+                        </div>
                     </div>
                 </div>
 

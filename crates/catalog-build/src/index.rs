@@ -71,6 +71,7 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
         color,
         distance_mi,
         place_cat,
+        place_address,
         route_type,
         start_label,
         extra_search,
@@ -102,6 +103,7 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
                 Some(color.clone()),
                 Some(*distance_mi),
                 None,
+                None,
                 Some(*route_type),
                 start,
                 search_parts.join(" "),
@@ -121,12 +123,14 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
                 None,
                 None,
                 None,
+                None,
                 String::new(),
             )
         }
         CatalogPayload::Place {
             place_category,
             coordinates,
+            address,
             ..
         } => {
             let b = [
@@ -144,6 +148,7 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
                 None,
                 None,
                 Some(*place_category),
+                address.clone(),
                 None,
                 None,
                 String::new(),
@@ -178,6 +183,7 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
         color,
         distance_mi,
         place_category: place_cat,
+        address: place_address,
         route_type,
         start_label,
         page_url,

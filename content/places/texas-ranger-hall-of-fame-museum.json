@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "texas-ranger-hall-of-fame-museum",
+  "title": "Texas Ranger Hall of Fame & Museum",
+  "summary": "The official state museum of the Texas Rangers on the Brazos riverfront — 14,000+ artifacts from 1823 to today, the Bonnie & Clyde exhibits and the Hall of Fame itself; it sits directly off I-35, outside Waco's downtown grid.",
+  "body_markdown": "The official state museum of the Texas Rangers stands on the Brazos riverfront in Waco, holding more than 14,000 artifacts spanning 1823 to today. The galleries run from frontier firearms to the Bonnie and Clyde exhibits, and the Hall of Fame itself honours the Rangers whose names became legend. It sits just off the highway at the river, outside the downtown grid — an easy roll-in stop. Budget an hour; the artifact density rewards anyone who slows down.\n\nNearest town: Waco.",
+  "tags": [
+    "history",
+    "waco",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Texas Ranger Hall of Fame & Museum — reference",
+      "url": "http://www.texasranger.org/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "The official state museum of the Texas Rangers on the Brazos riverfront — 14,000+ artifacts from 1823 to today, the Bonnie & Clyde exhibits and the Hall of Fame itself; it sits directly off I-35, outside Waco's downtown grid. Practical notes: Open daily 9 AM–5 PM, last admission 4:30 PM; $10.50/adult; closed Easter Sunday, Thanksgiving, Christmas Eve/Day and New Year's Day; Baylor home-game days can snarl riverfront access.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -97.118718,
+    31.555547
+  ],
+  "address": "100 Texas Ranger Trail, Waco, TX 76706",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Texas+Ranger+Hall+of+Fame+%26+Museum+Waco+Texas"
+}

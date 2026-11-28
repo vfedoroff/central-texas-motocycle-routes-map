@@ -976,6 +976,7 @@ pub fn App() -> impl IntoView {
                                     "coordinates": coords,
                                     "title": obj.title,
                                     "place_category": obj.place_category,
+                                    "summary": obj.summary,
                                 }));
                             }
                         }
@@ -1387,6 +1388,29 @@ pub fn App() -> impl IntoView {
         }
     });
 
+    let report_bug_href = Signal::derive(move || {
+        let s = state.get();
+        let ctx = if let Some(ref key) = s.selected_key {
+            let kind_str = match key.kind {
+                ObjectKind::Route => "route",
+                ObjectKind::Road => "road",
+                ObjectKind::Place => "place",
+            };
+            format!("{}:{}", kind_str, key.id)
+        } else if s.panel == PanelSection::Conditions {
+            "tab:conditions".to_string()
+        } else if s.filter.kind == ObjectKind::Place {
+            "tab:places".to_string()
+        } else {
+            "tab:routes".to_string()
+        };
+        let encoded_ctx: String = js_sys::encode_uri_component(&ctx).into();
+        format!(
+            "https://github.com/vfedoroff/central-texas-motocycle-routes-map/issues/new?template=bug_report.yml&context={}",
+            encoded_ctx
+        )
+    });
+
     view! {
         <div class="app-layout" id="app">
             // SW update banner
@@ -1505,7 +1529,10 @@ pub fn App() -> impl IntoView {
                     }
                 }}
                 <footer class="sidebar-footer">
-                    <a class="project-github-link" href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer" aria-label="GitHub">"GitHub"<span aria-hidden="true">" ↗"</span></a>
+                    <div class="sidebar-footer-links">
+                        <a class="project-github-link" href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer" aria-label="GitHub">"GitHub"<span aria-hidden="true">" ↗"</span></a>
+                        <a class="project-report-bug-link" href=move || report_bug_href.get() target="_blank" rel="noopener noreferrer" aria-label="Report bug">"Report bug"<span aria-hidden="true">" ↗"</span></a>
+                    </div>
                     <button
                         type="button"
                         class="btn-privacy-settings"
@@ -1587,6 +1614,7 @@ pub fn App() -> impl IntoView {
                     <div class="panel-handle" aria-hidden="true"></div>
                     <div class="panel-snap-controls">
                         <a class="project-github-link" href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer" aria-label="GitHub">"GitHub"<span aria-hidden="true">" ↗"</span></a>
+                        <a class="project-report-bug-link" href=move || report_bug_href.get() target="_blank" rel="noopener noreferrer" aria-label="Report bug">"Report bug"<span aria-hidden="true">" ↗"</span></a>
                         <button
                             type="button"
                             class="snap-btn btn-toggle-view"

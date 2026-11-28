@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "temple-railroad-heritage-museum",
+  "title": "Temple Railroad & Heritage Museum",
+  "summary": "Temple's restored 1911 Santa Fe depot — still an Amtrak stop — with railroad galleries upstairs and locomotives and rolling stock displayed beside the active BNSF yard; Temple quite literally exists because of this railroad.",
+  "body_markdown": "Temple exists because of this railroad, and its restored 1911 Santa Fe depot — still an Amtrak stop — tells the story in galleries upstairs, with locomotives and rolling stock displayed beside the active BNSF yard. Trains still work outside while you browse inside. It is a compact museum in a genuine railroad town, free to park at and easy to fold into a north-arc ride. Temple's back-road approaches make it a natural stop between Belton and Salado.\n\nNearest town: Temple.",
+  "tags": [
+    "history",
+    "temple",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Temple Railroad & Heritage Museum — reference",
+      "url": "http://www.templerrhm.org/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Temple's restored 1911 Santa Fe depot — still an Amtrak stop — with railroad galleries upstairs and locomotives and rolling stock displayed beside the active BNSF yard; Temple quite literally exists because of this railroad. Practical notes: Open Tue–Sat 10 AM–4 PM, closed Sun–Mon; $4/adult, active-duty military free; free on-site parking.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -97.3452,
+    31.0957
+  ],
+  "address": "315 W Ave B, Temple, TX 76501",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Temple+Railroad+%26+Heritage+Museum+Temple+Texas"
+}

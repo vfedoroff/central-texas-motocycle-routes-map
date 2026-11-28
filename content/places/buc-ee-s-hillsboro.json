@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "buc-ee-s-hillsboro",
+  "title": "Buc-ee's — Hillsboro",
+  "summary": "The tall HILLSBORO name sign under the beaver logo; the bronze beaver by the door.",
+  "body_markdown": "The newest giant on the northern run opened in April 2024 at the I-35 and Highway 77 interchange. Hillsboro's travel center covers about 74,000 sq ft with 120 fueling positions, ethanol-free fuel and a Tesla Supercharger bank, all of it lit up around the clock. It fills the long I-35 gap between Waco and Fort Worth, which makes it the turnaround point, or the last stop, on a northern loop out of Leander. The beaver statue photo by the entrance is tradition, and the full brisket-and-jerky spread waits inside.\n\nNearest town: Hillsboro.",
+  "tags": [
+    "landmark",
+    "hillsboro"
+  ],
+  "sources": [
+    {
+      "title": "Buc-ee's — Hillsboro — reference",
+      "url": "https://api.roadtripbeaver.com/upcoming-bucees-locations/hillsboro-texas",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: The tall HILLSBORO name sign under the beaver logo; the bronze beaver by the door Practical notes: **Northern edge of the territory — ≈2 h ride from Leander, essentially all of it I-35**, which the owner avoids; I-35 frontage at SH 77 (exit 370); no 18-wheelers allowed in the lot; expect heavy weekend crowds",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "landmark",
+  "coordinates": [
+    -97.0924,
+    32.047
+  ],
+  "address": "Hillsboro, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Buc-ee%27s+%E2%80%94+Hillsboro+Hillsboro+Texas"
+}

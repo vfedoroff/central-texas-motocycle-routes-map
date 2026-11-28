@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "bankersmith-ghost-town-saloon",
+  "title": "Bankersmith — Ghost Town & Saloon",
+  "summary": "The weathered 1870s storefront/saloon porch — a working ghost town that pours drinks.",
+  "body_markdown": "This ghost town has a population of zero, and the saloon is open. Bankersmith was a real railroad town, and its 1870s post office and general store now run as a dance hall and saloon, with live music most days, farm animals roaming the grounds, and a resident ghost named \"CW\" the owners will happily tell you about. Seven miles from Fredericksburg on Old San Antonio Road and minutes from Luckenbach, it feels lost in time without being a museum. Order a drink on the weathered porch and photograph the old storefront as the light goes. Just watch the animals — per the owners, some of the locals bite.\n\nNearest town: Fredericksburg.",
+  "tags": [
+    "history",
+    "fredericksburg"
+  ],
+  "sources": [
+    {
+      "title": "Bankersmith — Ghost Town & Saloon — reference",
+      "url": "http://www.bankersmithtexas.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: The weathered 1870s storefront/saloon porch — a working ghost town that pours drinks Practical notes: Saloon hours vary by day (roughly Thu–Sun from noon, Mon–Wed evenings; check bankersmithtexas.com); arrive well before close; gravel and livestock — watch the animals, some \"locals\" bite per the owners",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.8191,
+    30.1397
+  ],
+  "address": "Fredericksburg, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Bankersmith+%E2%80%94+Ghost+Town+%26+Saloon+Fredericksburg+Texas"
+}

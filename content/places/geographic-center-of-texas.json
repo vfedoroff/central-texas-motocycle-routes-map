@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "geographic-center-of-texas",
+  "title": "Geographic Center of Texas",
+  "summary": "Photo appeal: **High** — a famous roadside-oddity photo stop (Texas Highways calls it exactly that); everyone photographs this marker | Why stop: The classic Texas selfie stop on US 377, with a roadside park and small observation tower a quarter-mile south.",
+  "body_markdown": "Five miles northwest of this marker sits a point that exists mostly on paper — the geographic center of Texas, “an imaginary point whose coordinates divide the state into four equal areas.” The marker measures the state out for you: 437 miles west to the far side of El Paso, 412 to the Panhandle's northern corner, 401 south to the Rio Grande below Brownsville, 341 east to the Sabine River. Texas Highways has called this the classic Texas roadside-oddity photo stop, and everyone who passes photographs the marker. A roadside park with a small observation tower stands a quarter-mile south on US 377. It is a selfie with the whole state as the caption.\n\nNearest town: Brady vicinity / McCulloch.",
+  "tags": [
+    "history",
+    "brady-vicinity-mcculloch"
+  ],
+  "sources": [
+    {
+      "title": "Geographic Center of Texas — reference",
+      "url": "https://atlas.thc.texas.gov/Details/5307002146",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo appeal: **High** — a famous roadside-oddity photo stop (Texas Highways calls it exactly that); everyone photographs this marker | Why stop: The classic Texas selfie stop on US 377, with a roadside park and small observation tower a quarter-mile south.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -99.1708,
+    31.3886
+  ],
+  "address": "Brady vicinity / McCulloch, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Geographic+Center+of+Texas+Brady+vicinity+%2F+McCulloch+Texas+historical+marker"
+}

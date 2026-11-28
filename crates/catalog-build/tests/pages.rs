@@ -117,6 +117,7 @@ fn test_route_without_optional_content() {
         start_label: None,
         place_category: None,
         address: None,
+        photos_url: None,
         author_note: None,
         navigation_links: vec![],
         geometry_url: Some("/data/geometry/routes/minimal-route.geojson".into()),
@@ -213,6 +214,7 @@ fn test_route_with_optional_content_and_places() {
         start_label: None,
         place_category: None,
         address: None,
+        photos_url: None,
         author_note: Some(AuthorNote {
             visit_status: VisitStatus::Visited,
             visited_on: Some("2026-05-15".into()),
@@ -277,6 +279,7 @@ fn test_place_without_photos_rendered_cleanly() {
         start_label: None,
         place_category: Some(PlaceCategory::Landmark),
         address: Some("123 Country Rd, TX".into()),
+        photos_url: None,
         author_note: None,
         navigation_links: vec![],
         geometry_url: None,
@@ -364,6 +367,7 @@ fn test_sitemap_generation_authored_dates_only() {
                 place_category: PlaceCategory::Viewpoint,
                 coordinates: [-98.0, 30.0],
                 address: None,
+                photos_url: None,
                 google_place_id: None,
             },
             geometry: None,
@@ -444,6 +448,7 @@ fn test_route_page_navigation_and_export_disclosure() {
         start_label: Some("Oatmeal Community Center".into()),
         place_category: None,
         address: None,
+        photos_url: None,
         author_note: None,
         navigation_links: vec![
             catalog_model::NavigationLink {

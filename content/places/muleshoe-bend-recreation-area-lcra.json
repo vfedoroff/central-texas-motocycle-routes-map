@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "muleshoe-bend-recreation-area-lcra",
+  "title": "Muleshoe Bend Recreation Area (LCRA)",
+  "summary": "What you see: Upper Lake Travis shoreline and meadows; spring bluebonnet fields to the water's edge.",
+  "body_markdown": "Muleshoe Bend is 654 acres of gently sloping meadow and oak shore on the upper, river-like reach of Lake Travis. The land rolls down to the water rather than dropping off cliffs, so the view is a wide, calm one — grassland, shoreline, and the slow river-lake in front of you. In spring the park is famous for bluebonnet fields that sweep right down to the bank, usually peaking late March to early April. Trails, including the 6.5-mile Great Escape loop, keep finding new angles on the water.\n\nNearest town: Spicewood.",
+  "tags": [
+    "viewpoint",
+    "spicewood"
+  ],
+  "sources": [
+    {
+      "title": "Muleshoe Bend Recreation Area (LCRA) — reference",
+      "url": "https://lcraparks.com/parks/muleshoe-bend-recreation-area",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Upper Lake Travis shoreline and meadows; spring bluebonnet fields to the water's edge Practical notes: $5/adult, under 12 free; open sunrise–sunset; views are shore-level, not high bluffs",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.0962,
+    30.488
+  ],
+  "address": "Spicewood, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Muleshoe+Bend+Recreation+Area+%28LCRA%29+Spicewood+Texas"
+}

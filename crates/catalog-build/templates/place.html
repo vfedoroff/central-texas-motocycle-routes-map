@@ -49,8 +49,11 @@
     {% if !detail.navigation_links.is_empty() %}
       <div class="nav-links">
         <strong>Navigation:</strong>
-        {% if let Some(point) = &detail.coordinates %}
-          <a href="https://www.google.com/maps/search/?api=1&amp;query={{ point[1] }},{{ point[0] }}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+        {% if detail.coordinates.is_some() %}
+          <a href="https://www.google.com/maps/search/?api=1&amp;query={{ detail.title|urlencode }}{% if let Some(addr) = &detail.address %},%20{{ addr|urlencode }}{% else %},%20Texas{% endif %}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+        {% endif %}
+        {% if let Some(purl) = &detail.photos_url %}
+          <a href="{{ purl }}" target="_blank" rel="noopener noreferrer">Photos</a>
         {% endif %}
         {% for link in &detail.navigation_links %}
           <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>

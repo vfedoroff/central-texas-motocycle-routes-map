@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "dinosaur-valley-state-park",
+  "title": "Dinosaur Valley State Park",
+  "summary": "Your boot inside a three-toed theropod track in the riverbed.",
+  "body_markdown": "These are not statues — mostly. In the limestone bed of the Paluxy River lie real tracks made 113 million years ago: three-toed Acrocanthosaurus prints with claw marks, and dinner-plate Sauroposeidon tracks, preserved where the dinosaurs walked. When the river runs low you can wade in and stand inside them, your boot in a predator's footprint. The statues do exist, though: two giant fiberglass dinosaurs from the 1964 New York World's Fair Sinclair exhibit lineage guard the park store. Photograph your boot inside a three-toed track — the picture puts you inside the evidence.\n\nNearest town: Glen Rose.",
+  "tags": [
+    "nature",
+    "glen-rose"
+  ],
+  "sources": [
+    {
+      "title": "Dinosaur Valley State Park — reference",
+      "url": "https://tpwd.texas.gov/state-parks/dinosaur-valley",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: Your boot inside a three-toed theropod track in the riverbed Practical notes: **⚠ Drive time ≈2 h 15 min from Leander — just over the 2-hour radius, flagged per owner rule.** $8/adult day use (12 & under free); **tracks are visible only when the river is low — check the park's track-status updates before riding**; day passes often sell out on spring/fall weekends, reserve ahead",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -97.8134,
+    32.2462
+  ],
+  "address": "Glen Rose, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Dinosaur+Valley+State+Park+Glen+Rose+Texas"
+}

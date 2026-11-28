@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "snow-s-bbq",
+  "title": "Snow's BBQ",
+  "summary": "Texas Monthly's former #1 BBQ joint in Texas, run by legendary pitmaster Tootsie Tomanetz — a bucket-list Saturday ride east of Austin.",
+  "body_markdown": "Snow's opens one morning a week, and by the time the doors open at eight the line has usually been forming since five. The draw is pitmaster Tootsie Tomanetz, a legend of Texas barbecue who still works the pits at this small Lexington joint that Texas Monthly once ranked number one in the state. Brisket, sausage and ribs come off the fire until they sell out, often well before the posted closing time. For riders it is a Saturday-morning mission east of Austin — plan the route around it, not the other way around.\n\nNearest town: Lexington.",
+  "tags": [
+    "food",
+    "lexington"
+  ],
+  "sources": [
+    {
+      "title": "Snow's BBQ — reference",
+      "url": "https://snowsbbq.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Texas Monthly's former #1 BBQ joint in Texas, run by legendary pitmaster Tootsie Tomanetz — a bucket-list Saturday ride east of Austin. Practical notes: Saturdays ONLY, 8:00 AM–1:30 PM or until sellout; lines form around 5 AM; no reservations.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -97.009857,
+    30.413317
+  ],
+  "address": "516 Main St, Lexington, TX 78947",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Snow%27s+BBQ+Lexington+Texas"
+}

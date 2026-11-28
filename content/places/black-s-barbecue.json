@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "black-s-barbecue",
+  "title": "Black's Barbecue (Original)",
+  "summary": "Texas' oldest BBQ joint continuously owned by the same family (since 1932) in the state's BBQ capital — giant beef ribs and ring sausage.",
+  "body_markdown": "Lockhart is the barbecue capital of Texas, and Black's is its founding family — the oldest barbecue joint in the state continuously owned by the same family, since 1932. The giant beef ribs and ring sausage are the signatures, served in a room that has fed generations of Texans. Riding into Lockhart you can build a whole day around its pits, but Black's is where the story starts. Order at the counter, carry the tray, and eat where the locals have eaten for ninety years.\n\nNearest town: Lockhart.",
+  "tags": [
+    "food",
+    "lockhart"
+  ],
+  "sources": [
+    {
+      "title": "Black's Barbecue (Original) — reference",
+      "url": "https://www.blacksbbq.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Texas' oldest BBQ joint continuously owned by the same family (since 1932) in the state's BBQ capital — giant beef ribs and ring sausage. Practical notes: Open daily 10 AM–8/8:30 PM; Lockhart's other famous pits compete for the same lunch hour.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -97.6712,
+    29.8839
+  ],
+  "address": "215 N Main St, Lockhart, TX 78644",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Black%27s+Barbecue+%28Original%29+Lockhart+Texas"
+}

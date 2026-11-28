@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "albert-ice-house-dance-hall",
+  "title": "Albert Ice House & Dance Hall",
+  "summary": "A 1922 dance hall and ice-house beer garden under a giant oak in a near-ghost town founded by Albert Luckenbach — live music Wed–Sun and a food truck Thu–Sun.",
+  "body_markdown": "Albert is a near-ghost town founded by Albert Luckenbach, and its 1922 dance hall and ice house are the town's living room. A giant oak shades the beer garden, live music runs Wednesday through Sunday, and a food truck feeds the crowd late in the week. There is not much else in Albert — that is the charm. From Stonewall it is a short hop, and the hall pairs naturally with a Luckenbach run for a full dance-hall double.\n\nNearest town: Albert (Stonewall).",
+  "tags": [
+    "stop",
+    "albert",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Albert Ice House & Dance Hall — reference",
+      "url": "https://alberttexas.com/pages/icehouse",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A 1922 dance hall and ice-house beer garden under a giant oak in a near-ghost town founded by Albert Luckenbach — live music Wed–Sun and a food truck Thu–Sun. Practical notes: Closed Mon–Tue; the rest of the \"town\" is private land — stay in the venue grounds.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -98.6017,
+    30.1939
+  ],
+  "address": "5435 S Ranch Rd 1623, Stonewall, TX 78671",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Albert+Ice+House+%26+Dance+Hall+Albert+%28Stonewall%29+Texas"
+}

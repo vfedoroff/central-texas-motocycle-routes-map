@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "riley-s-tavern",
+  "title": "Riley's Tavern",
+  "summary": "Holder of Texas liquor license No. 1 — the first issued after Prohibition in 1933 — still pouring daily in an 1800s building by the railroad tracks, with live music most nights, pool and a beer garden.",
+  "body_markdown": "Riley's holds Texas liquor license No. 1 — the first issued after Prohibition ended in 1933 — and it has been pouring in this 1800s building by the railroad tracks in Hunter ever since. Inside: pool tables, live music most nights and a beer garden out back. It is a working-class Texas honky-tonk that never had to pretend. The short ride from New Braunfels or San Marcos makes it an easy evening destination with a genuine piece of history at the bar.\n\nNearest town: Hunter (New Braunfels).",
+  "tags": [
+    "stop",
+    "hunter",
+    "ice-house-or-store"
+  ],
+  "sources": [
+    {
+      "title": "Riley's Tavern — reference",
+      "url": "https://texasmusicmap.com/item/hunter-rileys-tavern-open-since-1933/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Holder of Texas liquor license No. 1 — the first issued after Prohibition in 1933 — still pouring daily in an 1800s building by the railroad tracks, with live music most nights, pool and a beer garden. Practical notes: Opens 1 PM daily (to midnight, Sat 1 AM); band schedule Wed–Sun varies — check before a special trip.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -98.0236,
+    29.8064
+  ],
+  "address": "8894 FM 1102, New Braunfels, TX 78132",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Riley%27s+Tavern+Hunter+%28New+Braunfels%29+Texas"
+}

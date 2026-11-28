@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "buc-ee-s-giddings",
+  "title": "Buc-ee's — Giddings",
+  "summary": "The beaver sign and storefront on Austin Street — a human-scale Buc-ee's portrait.",
+  "body_markdown": "Not every Buc-ee's is a mega-store, and Giddings is the proof. This classic location on US 290 — Austin Street, right through town — is one of the chain's older, smaller stops, but it keeps the essentials: fuel, brisket, jerky and restrooms clean enough to plan a route around. It serves the US 290 corridor between Austin and Houston, a natural pause on the ride out toward Brenham and Washington-on-the-Brazos. No car wash and no hundred-pump fuel field — just the beaver, done at human scale.\n\nNearest town: Giddings.",
+  "tags": [
+    "landmark",
+    "giddings"
+  ],
+  "sources": [
+    {
+      "title": "Buc-ee's — Giddings — reference",
+      "url": "https://buceefood.com/locations/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: The beaver sign and storefront on Austin Street — a human-scale Buc-ee's portrait Practical notes: Open 24/7; on US 290 (Austin St) through town — back-road friendly, ≈1 h 20 min from Leander; smaller-format store with no car wash; street-side small-town setting rather than an interstate interchange",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "landmark",
+  "coordinates": [
+    -96.9139,
+    30.1797
+  ],
+  "address": "Giddings, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Buc-ee%27s+%E2%80%94+Giddings+Giddings+Texas"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "colorado-bend-state-park",
+  "title": "Colorado Bend State Park — Gorman Falls",
+  "summary": "A 70-ft living travertine waterfall pouring over a fern-covered wall into the Colorado River canyon — arguably the most spectacular falls in Texas.",
+  "body_markdown": "Gorman Falls does not look like Texas. A 70-foot living travertine waterfall pours over a fern-covered wall into the Colorado River canyon at Colorado Bend — mineral water building its own stone curtain, drip by drip, while ferns crowd the wet rock. The hike in is three miles round trip over rocky ground, ending in a steep descent to the grotto. Arguably the most spectacular falls in the state, hidden at the end of a quiet road northwest of Lampasas. The walk earns the view.\n\nNearest town: Bend.",
+  "tags": [
+    "nature",
+    "bend"
+  ],
+  "sources": [
+    {
+      "title": "Colorado Bend State Park — Gorman Falls — reference",
+      "url": "https://tpwd.texas.gov/state-parks/colorado-bend/trails-info/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A 70-ft living travertine waterfall pouring over a fern-covered wall into the Colorado River canyon — arguably the most spectacular falls in Texas. Practical notes: $5 day pass — reserve ahead, the park fills and turns people away; 3-mile round-trip rocky hike with a steep slippery descent; NO swimming at the falls; essentially no cell signal in the park; periodic full-park closures for hunts in fall/winter.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -98.4821,
+    31.0584
+  ],
+  "address": "1201 Colorado Park Rd, Bend, TX 76824",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Colorado+Bend+State+Park+%E2%80%94+Gorman+Falls+Bend+Texas"
+}

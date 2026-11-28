@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "eisenhower-park-observation-tower",
+  "title": "Eisenhower Park — Observation Tower",
+  "summary": "What you see: 360° from a tower: San Antonio skyline south, Hill Country north and west.",
+  "body_markdown": "The payoff here is a proper observation tower: at the high point of this 420-acre park (about 1,280 feet), the tower — replaced in 2020 — gives a true 360-degree view, downtown San Antonio's skyline to the south and rolling Hill Country to the north and west. A paved trail (Cedar Flats) makes it an easy walk from parking, and there are about six miles of trails if you want more. It sits on NW Military Highway by Camp Bullis, so it works as a quick stop on the Hill Country's edge rather than a city excursion.\n\nNearest town: San Antonio (NW) ⚑.",
+  "tags": [
+    "viewpoint",
+    "san-antonio-nw"
+  ],
+  "sources": [
+    {
+      "title": "Eisenhower Park — Observation Tower — reference",
+      "url": "https://www.sa.gov/Directory/Departments/Parks/Parks-Facilities/Parks/Directory/Eisenhower-Park",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: 360° from a tower: San Antonio skyline south, Hill Country north and west Practical notes: **Urban flag: San Antonio NW edge (Camp Bullis / NW Military corridor)**; free; open early morning to sunset; no bikes on trails",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.5864,
+    29.6223
+  ],
+  "address": "San Antonio (NW) ⚑, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Eisenhower+Park+%E2%80%94+Observation+Tower+San+Antonio+%28NW%29+%E2%9A%91+Texas"
+}

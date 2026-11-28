@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "blue-bonnet-cafe",
+  "title": "Blue Bonnet Cafe",
+  "summary": "Serving since 1929: all-day breakfast, chicken-fried steak and famous mile-high meringue pies — the classic Marble Falls fuel stop.",
+  "body_markdown": "Marble Falls has been eating here since 1929, and the menu reads like a Texas diner time capsule: breakfast all day, chicken-fried steak, and pies under meringue piled improbably high. It is the classic fuel stop on the US 281 corridor — the kind of place where the coffee gets refilled before you ask. The mile-high pies are the signature, rotating through the case by the slice. Come hungry at lunch and expect company; the whole town seems to.\n\nNearest town: Marble Falls.",
+  "tags": [
+    "food",
+    "marble-falls"
+  ],
+  "sources": [
+    {
+      "title": "Blue Bonnet Cafe — reference",
+      "url": "http://bluebonnetcafe.net/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Serving since 1929: all-day breakfast, chicken-fried steak and famous mile-high meringue pies — the classic Marble Falls fuel stop. Practical notes: Sunday closes 1:45 PM; expect a wait at lunch; weekday pie happy hour 3–5 PM.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -98.2725,
+    30.5759
+  ],
+  "address": "211 N US Hwy 281, Marble Falls, TX 78654",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Blue+Bonnet+Cafe+Marble+Falls+Texas"
+}

@@ -268,12 +268,17 @@ pub fn Results(
                                 });
 
                                 let maps_link = if summary.key.kind == catalog_model::ObjectKind::Place {
-                                    summary.point.map(|point| {
+                                    let maps_href = crate::place_google_maps_url(
+                                        &summary.title,
+                                        summary.address.as_deref(),
+                                        None,
+                                    );
+                                    summary.point.map(|_| {
                                         view! {
                                             <a
                                                 class="btn-card-maps"
                                                 aria-label="Open in Google Maps"
-                                                href=format!("https://www.google.com/maps/search/?api=1&query={},{}", point[1], point[0])
+                                                href=maps_href
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 on:click=move |ev: web_sys::MouseEvent| ev.stop_propagation()
@@ -348,6 +353,11 @@ pub fn Results(
                                                 {proximity_badge}
                                             </div>
                                             <p class="card-summary">{summary.summary.clone()}</p>
+                                            {summary.address.as_ref().filter(|a| !a.trim().is_empty()).map(|addr| {
+                                                view! {
+                                                    <p class="card-address">{addr.clone()}</p>
+                                                }
+                                            })}
                                             {maps_link}
                                         </article>
                                     </li>

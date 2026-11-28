@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "waco-mammoth-national-monument",
+  "title": "Waco Mammoth National Monument",
+  "summary": "A National Park Service site protecting the only known nursery herd of Ice Age Columbian mammoths — 24 mammoths preserved in place along the Bosque River, viewed from a walkway inside the climate-controlled dig shelter on Waco's north edge.",
+  "body_markdown": "Twenty-four Columbian mammoths died here in the Ice Age, and they are still here — the only known nursery herd of its kind, preserved in place along the Bosque River. A walkway inside the climate-controlled dig shelter lets you look down on the bones where they were found, on Waco's north edge. Guided tours leave through the day and give the herd its story. It is a National Park Service site with a small footprint and an outsized effect — ancient Texas, literally under your boots.\n\nNearest town: Waco.",
+  "tags": [
+    "nature",
+    "waco"
+  ],
+  "sources": [
+    {
+      "title": "Waco Mammoth National Monument — reference",
+      "url": "https://destinationwaco.org/listing/waco-mammoth-national-monument/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A National Park Service site protecting the only known nursery herd of Ice Age Columbian mammoths — 24 mammoths preserved in place along the Bosque River, viewed from a walkway inside the climate-controlled dig shelter on Waco's north edge. Practical notes: Grounds and welcome center are free, daily 9 AM–5 PM; the dig shelter is GUIDED-TOUR ONLY — tours leave every 30 minutes and run 45–60 minutes ($6/adult in 2026, and park passes do not cover the tour fee); closed Thanksgiving, Christmas and New Year's Day.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -97.165278,
+    31.611111
+  ],
+  "address": "6220 Steinbeck Bend Dr, Waco, TX 76708",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Waco+Mammoth+National+Monument+Waco+Texas"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "messina-hof-estate-winery",
+  "title": "Messina Hof Estate Winery",
+  "summary": "Texas' most-awarded winery (est. 1977) on a leafy Bryan estate — tasting room and wine bar, vineyard and cellar tours, and a bed & breakfast; the natural anchor stop for the Bryan–College Station arc.",
+  "body_markdown": "Texas' most-awarded winery began in 1977 and now spreads across a leafy Bryan estate — tasting room and wine bar, vineyard and cellar tours, even a bed and breakfast among the vines. For riders it is a measured stop: the estate and its food carry the visit as much as the glass. It anchors the Bryan–College Station arc the way the barbecue joints anchor Lockhart. Come for lunch on the estate and let the afternoon slow down.\n\nNearest town: Bryan.",
+  "tags": [
+    "food",
+    "bryan"
+  ],
+  "sources": [
+    {
+      "title": "Messina Hof Estate Winery — reference",
+      "url": "https://messinahof.com/bryan/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Texas' most-awarded winery (est. 1977) on a leafy Bryan estate — tasting room and wine bar, vineyard and cellar tours, and a bed & breakfast; the natural anchor stop for the Bryan–College Station arc. Practical notes: Tasting room Mon–Tue 3–8 PM, Wed–Sat 11 AM–9 PM, Sun 11 AM–6 PM; estate tour & tasting is $35 and booked online ahead; for riders it is a one-glass stop — the food and grounds carry the visit.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -96.323333,
+    30.7025
+  ],
+  "address": "4545 Old Reliance Rd, Bryan, TX 77808",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Messina+Hof+Estate+Winery+Bryan+Texas"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "western-trail",
+  "title": "Western Trail",
+  "summary": "Photo appeal: Medium — gap-in-the-hills setting; pairs with the Geographic Center stop (#5) on the same ride | Why stop: A cattle-trail crossing you can still read in the landscape, on US 283 north of Brady.",
+  "body_markdown": "Stand in this gap in the hills and you are standing in a cattle highway. The marker calls the Western Trail “the last of the old-time Texas cattle trails,” running from 1876 to 1886, and the numbers are staggering: in 1881 alone, over 200,000 head of cattle passed up this route. The herds were bound first for Dodge City, Kansas, and in later years for Wyoming and Montana. The trail crossed exactly here, through a gap in the hills north of Brady on US 283, and you can still read the crossing in the landscape. Pair it with the Geographic Center marker for an easy two-stop Brady ride.\n\nNearest town: Brady vicinity / McCulloch.",
+  "tags": [
+    "history",
+    "brady-vicinity-mcculloch"
+  ],
+  "sources": [
+    {
+      "title": "Western Trail — reference",
+      "url": "https://www.hmdb.org/m.asp?m=290766",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo appeal: Medium — gap-in-the-hills setting; pairs with the Geographic Center stop (#5) on the same ride | Why stop: A cattle-trail crossing you can still read in the landscape, on US 283 north of Brady.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -99.3795,
+    31.2587
+  ],
+  "address": "Brady vicinity / McCulloch, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Western+Trail+Brady+vicinity+%2F+McCulloch+Texas+historical+marker"
+}

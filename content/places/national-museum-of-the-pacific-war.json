@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "national-museum-of-the-pacific-war",
+  "title": "National Museum of the Pacific War",
+  "summary": "Smithsonian-affiliated museum in Admiral Chester Nimitz's hometown — 55,000+ sq ft of galleries plus the outdoor Pacific Combat Zone, right on Fredericksburg's Main Street ride corridor.",
+  "body_markdown": "Fredericksburg was Admiral Chester Nimitz's hometown, and it built him a museum worthy of the fact — a Smithsonian-affiliated complex with more than 55,000 square feet of galleries on the Pacific War. The outdoor Pacific Combat Zone stages the war's hardware in a battlefield setting, while the Memorial Courtyard and Japanese Garden of Peace offer the quiet counterweight, free to enter. It sits right on Main Street, in the middle of the Fredericksburg ride corridor. Plan real time here; this is a half-day museum wearing a small-town address.\n\nNearest town: Fredericksburg.",
+  "tags": [
+    "history",
+    "fredericksburg",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "National Museum of the Pacific War — reference",
+      "url": "https://www.pacificwarmuseum.org/visit/ticket-prices",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Smithsonian-affiliated museum in Admiral Chester Nimitz's hometown — 55,000+ sq ft of galleries plus the outdoor Pacific Combat Zone, right on Fredericksburg's Main Street ride corridor. Practical notes: Open Wed–Mon 9 AM–5 PM, CLOSED Tuesdays; Combat Zone closes 3 PM; $26/adult — buy dated tickets online ahead; the Memorial Courtyard and Japanese Garden of Peace are free.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.8675,
+    30.2726
+  ],
+  "address": "311 E Austin St, Fredericksburg, TX 78624",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=National+Museum+of+the+Pacific+War+Fredericksburg+Texas"
+}

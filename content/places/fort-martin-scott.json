@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "fort-martin-scott",
+  "title": "Fort Martin Scott",
+  "summary": "The first U.S. Army frontier fort established in Texas (1848), now a Texas Historical Commission site with restored buildings on the east edge of Fredericksburg.",
+  "body_markdown": "The first U.S. Army frontier fort established in Texas rose here in 1848, guarding the road west of Fredericksburg. Restored buildings now stand on the grounds at the town's east edge, run as a Texas Historical Commission site. It is a compact stop — walk the parade ground, take in the post's story, and picture the dragoons riding out toward the frontier. Paired with Fredericksburg's Main Street a few minutes away, it gives the town's German story its military chapter.\n\nNearest town: Fredericksburg.",
+  "tags": [
+    "history",
+    "fredericksburg",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Fort Martin Scott — reference",
+      "url": "https://thc.texas.gov/historic-sites/fort-martin-scott",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "The first U.S. Army frontier fort established in Texas (1848), now a Texas Historical Commission site with restored buildings on the east edge of Fredericksburg. Practical notes: Grounds open daily 8 AM–8 PM; staffed site hours Tue–Sat 9 AM–5 PM; admission since Sept 2025 is $10/adult, $5 senior/youth — older \"free entry\" listings are outdated.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.84639,
+    30.24944
+  ],
+  "address": "1606 E Main St, Fredericksburg, TX 78624",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Fort+Martin+Scott+Fredericksburg+Texas"
+}

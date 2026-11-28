@@ -240,6 +240,7 @@ fn test_poi_workflow_broken_reference_detected() {
         coordinates: [-98.055, 30.745],
         address: None,
         google_place_id: None,
+        photos_url: None,
     };
     std::fs::write(
         root.join("content/places/ghost-poi.json"),

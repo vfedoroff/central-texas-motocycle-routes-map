@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "comanche-lookout-park",
+  "title": "Comanche Lookout Park",
+  "summary": "What you see: San Antonio skyline one way, open country the other, from a historic hilltop tower site.",
+  "body_markdown": "A 96-acre hilltop park built around a four-story medieval-style stone tower that Colonel Edward H. Coppock raised in the 1920s for a castle that was never finished. The hill, at 1,340 feet, is the fourth-highest point in Bexar County and was a lookout for Apache and Comanche long before that. From the tower clearing you look over San Antonio — downtown skyline and the Tower of the Americas on a clear day — and from the south-tip clearing the vista runs the other way over open country. Sunset is the favorite time. Included as a quick in-and-out stop off Nacogdoches Road near Loop 1604, not a cross-city trip.\n\nNearest town: San Antonio (NE) ⚑.",
+  "tags": [
+    "viewpoint",
+    "san-antonio-ne"
+  ],
+  "sources": [
+    {
+      "title": "Comanche Lookout Park — reference",
+      "url": "https://www.sa.gov/Directory/Departments/Parks/Parks-Facilities/Parks/Directory/Comanche-Lookout-Park",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: San Antonio skyline one way, open country the other, from a historic hilltop tower site Practical notes: **Urban flag: inside NE San Antonio** — works as a highway-edge stop off Nacogdoches Rd; free; open sunrise–sunset; tower is fenced and cannot be entered or climbed",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.3667,
+    29.5826
+  ],
+  "address": "San Antonio (NE) ⚑, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Comanche+Lookout+Park+San+Antonio+%28NE%29+%E2%9A%91+Texas"
+}

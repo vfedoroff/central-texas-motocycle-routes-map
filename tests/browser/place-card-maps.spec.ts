@@ -20,7 +20,7 @@ test('place card Maps link opens separately without selecting the card', async (
   const card = panel.locator('.result-card[data-id="test-lakeside-stop"]');
   const link = card.getByRole('link', { name: 'Open in Google Maps', exact: true });
   await expect(link).toBeVisible();
-  await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=31.01,-97.65');
+  await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Test%20Lakeside%20Stop%2C%20Texas');
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   for (const keyboard of [false, true]) {
@@ -68,7 +68,7 @@ test('place details offer Maps listing and directions as separate actions', asyn
   await expect(panel.locator('.detail-page-link')).toHaveCount(0);
   const link = panel.getByRole('link', { name: 'Open in Google Maps', exact: true });
   await expect(link).toBeVisible();
-  await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=31.01,-97.65');
+  await expect(link).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=Test%20Lakeside%20Stop%2C%20Texas');
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(panel.getByRole('link', { name: 'Directions to Test Lakeside Stop' })).toBeVisible();
 });

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "arkansas-bend-park",
+  "title": "Arkansas Bend Park",
+  "summary": "What you see: Lake Travis on several sides from a bluff peninsula; sunset-facing shore.",
+  "body_markdown": "Arkansas Bend is a 323-acre Travis County park on a bluff peninsula on the north shore of Lake Travis, with water on several sides. The high, open shore gives wide lake views in more than one direction, and stretches of the shoreline face the sunset. The park was renovated with campsites with hookups, so it works as a view stop or a base. Because it sits on a peninsula, the shape of the shore — and the view — changes dramatically with the lake level, which keeps repeat visits interesting.\n\nNearest town: Lago Vista.",
+  "tags": [
+    "viewpoint",
+    "lago-vista"
+  ],
+  "sources": [
+    {
+      "title": "Arkansas Bend Park — reference",
+      "url": "https://parks.traviscountytx.gov/parks/arkansas-bend",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Lake Travis on several sides from a bluff peninsula; sunset-facing shore Practical notes: Travis County day-use fee at the booth (cash); shoreline and access change a lot with lake level",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -97.9549,
+    30.402
+  ],
+  "address": "Lago Vista, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Arkansas+Bend+Park+Lago+Vista+Texas"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "southside-market-barbeque",
+  "title": "Southside Market & Barbeque",
+  "summary": "Est. 1882 and billed as the oldest BBQ joint in Texas; home of the Original Elgin Hot Guts sausage, with a full meat market attached.",
+  "body_markdown": "Elgin's Southside Market has been at it since 1882 and bills itself as the oldest barbecue joint in Texas. It is famous for one thing above all: the Original Elgin Hot Guts, a spicy beef sausage with real snap, made here for well over a century. A full meat market is attached, so the ride home can carry dinner too. Elgin sits in the east-side loop country, and a tray of hot guts with brisket is the traditional toll for passing through.\n\nNearest town: Elgin.",
+  "tags": [
+    "food",
+    "elgin"
+  ],
+  "sources": [
+    {
+      "title": "Southside Market & Barbeque — reference",
+      "url": "https://southsidemarket.com/pages/restaurant-locations/best-bbq-elgin-tx",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Est. 1882 and billed as the oldest BBQ joint in Texas; home of the Original Elgin Hot Guts sausage, with a full meat market attached. Practical notes: Open daily 9 AM–8/9 PM.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -97.3863,
+    30.3497
+  ],
+  "address": "1212 Hwy 290 W, Elgin, TX 78621",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Southside+Market+%26+Barbeque+Elgin+Texas"
+}

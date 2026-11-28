@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "dr-pepper-museum",
+  "title": "Dr Pepper Museum",
+  "summary": "The 23-ft bottle in the courtyard — installed 2026 and already the signature shot.",
+  "body_markdown": "A whole museum to a soda, in the plant where it was first bottled. Dr Pepper was invented in Waco in 1885, and this museum fills the 1906 Artesian Manufacturing & Bottling plant with vintage bottling lines and a recreated old-time soda fountain — and admission includes a free fountain Dr Pepper. New in May 2026, a 23-ft Dr Pepper bottle now stands as the campus centerpiece, and it is already the signature photograph in the courtyard. The museum treats its subject with total sincerity, which is exactly the charm. For riders, it is a sweet, cold-drink pause in the middle of a Waco loop.\n\nNearest town: Waco.",
+  "tags": [
+    "landmark",
+    "waco"
+  ],
+  "sources": [
+    {
+      "title": "Dr Pepper Museum — reference",
+      "url": "https://drpeppermuseum.com/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: The 23-ft bottle in the courtyard — installed 2026 and already the signature shot Practical notes: Daily 10 AM–5:30 PM (last ticket 4:30 PM), $12 (4 & under free); **admission is card-only, no cash**; tickets sold at the gate only; parking ~$10 nearby; downtown Waco location but Waco is owner-approved and the museum sits in its own courtyard campus",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "landmark",
+  "coordinates": [
+    -97.1294,
+    31.555
+  ],
+  "address": "Waco, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Dr+Pepper+Museum+Waco+Texas"
+}

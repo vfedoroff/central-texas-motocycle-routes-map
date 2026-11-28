@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "old-fort-parker-historic-site",
+  "title": "Old Fort Parker Historic Site",
+  "summary": "Full-scale replica of the 1833 Parker family fort — site of the 1836 Comanche raid in which Cynthia Ann Parker was captured; she later became the mother of Quanah Parker.",
+  "body_markdown": "The full-scale replica of the Parker family's 1833 fort stands near Groesbeck, on the ground of one of the frontier's most famous stories: the 1836 Comanche raid in which young Cynthia Ann Parker was captured. She lived with the Comanche for decades and became the mother of Quanah Parker. Walking the palisade and blockhouses makes the story physical. It is a sobering, fascinating stop on the northeast arc of the territory.\n\nNearest town: Groesbeck.",
+  "tags": [
+    "history",
+    "groesbeck",
+    "texas-history"
+  ],
+  "sources": [
+    {
+      "title": "Old Fort Parker Historic Site — reference",
+      "url": "http://oldfortparker.org/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Full-scale replica of the 1833 Parker family fort — site of the 1836 Comanche raid in which Cynthia Ann Parker was captured; she later became the mother of Quanah Parker. Practical notes: Wed–Sun 9 AM–5 PM, closed Mon–Tue and most major holidays; $5/adult, $3/child 6–12; state park passes NOT accepted (county-run); enter via the Hwy 14 NE entrance — GPS routing via LCR 401 is poor.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -96.54794,
+    31.56385
+  ],
+  "address": "866 Park Rd 35, Groesbeck, TX 76642",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Old+Fort+Parker+Historic+Site+Groesbeck+Texas"
+}

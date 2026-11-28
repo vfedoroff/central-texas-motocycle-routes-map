@@ -25,3 +25,43 @@ pub use search::{
     validate_mileage,
 };
 pub use state::{CatalogState, ConditionsFilter, PAGE_SIZE, PanelSection, PriorResultsContext};
+
+/// Build a Google Maps Search URL targeting the named place rather than a raw coordinate pin.
+#[cfg(target_arch = "wasm32")]
+pub fn place_google_maps_url(
+    title: &str,
+    address: Option<&str>,
+    google_place_id: Option<&str>,
+) -> String {
+    let clean_title = title.replace('"', "");
+    let clean_title = clean_title
+        .split(" (")
+        .next()
+        .unwrap_or(&clean_title)
+        .trim();
+    let trimmed_addr = address.map(str::trim).filter(|a| !a.is_empty());
+    let has_street_number = trimmed_addr
+        .and_then(|a| a.chars().next())
+        .is_some_and(|c| c.is_ascii_digit());
+    let is_unlisted_spot =
+        title.contains('"') || title.contains("Mural") || title.contains("Film Sites");
+
+    let query_text = if google_place_id.is_some() {
+        title.to_string()
+    } else if let Some(addr) = trimmed_addr {
+        if has_street_number && is_unlisted_spot {
+            addr.to_string()
+        } else {
+            format!("{clean_title}, {addr}")
+        }
+    } else {
+        format!("{clean_title}, Texas")
+    };
+    let encoded_query: String = js_sys::encode_uri_component(&query_text).into();
+    let mut url = format!("https://www.google.com/maps/search/?api=1&query={encoded_query}");
+    if let Some(pid) = google_place_id.map(str::trim).filter(|p| !p.is_empty()) {
+        let encoded_pid: String = js_sys::encode_uri_component(pid).into();
+        url.push_str(&format!("&query_place_id={encoded_pid}"));
+    }
+    url
+}

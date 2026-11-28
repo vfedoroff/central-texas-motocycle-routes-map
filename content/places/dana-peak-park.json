@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "dana-peak-park",
+  "title": "Dana Peak Park (Stillhouse Hollow Lake)",
+  "summary": "Corps of Engineers park on a Stillhouse Hollow Lake peninsula — swim beach, fishing dock and the Dana Peak / Twin Peaks trails with the best lake overlooks on the Killeen side; pairs with Chalk Ridge Falls below the same dam.",
+  "body_markdown": "Dana Peak Park occupies a peninsula on Stillhouse Hollow Lake, with a swim beach, a fishing dock and the Dana Peak and Twin Peaks trails climbing to the best lake overlooks on the Killeen side. In its open season it is the swim-and-view half of a Stillhouse Hollow day, twinned with Chalk Ridge Falls below the same dam. The trails are short, the water is wide, and the twin peaks give the lake its portrait. Come in the green months and the peninsula is all yours.\n\nNearest town: Harker Heights.",
+  "tags": [
+    "nature",
+    "harker-heights"
+  ],
+  "sources": [
+    {
+      "title": "Dana Peak Park (Stillhouse Hollow Lake) — reference",
+      "url": "https://www.recreation.gov/camping/campgrounds/232570?tab=info",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Corps of Engineers park on a Stillhouse Hollow Lake peninsula — swim beach, fishing dock and the Dana Peak / Twin Peaks trails with the best lake overlooks on the Killeen side; pairs with Chalk Ridge Falls below the same dam. Practical notes: SEASONAL: day use runs Mar 1–Sep 30 only (closed Oct 1–Mar 1); the $5 day-use fee is paid by QR code through the Recreation.gov app — download it before you go, the park is unstaffed; the campground is closed for construction until further notice; gates 6 AM–8 PM.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -97.606341,
+    31.028883
+  ],
+  "address": "3800 Comanche Gap Rd, Harker Heights, TX 76548",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Dana+Peak+Park+%28Stillhouse+Hollow+Lake%29+Harker+Heights+Texas"
+}

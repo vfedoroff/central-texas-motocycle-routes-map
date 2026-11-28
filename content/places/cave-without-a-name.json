@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "cave-without-a-name",
+  "title": "Cave Without a Name",
+  "summary": "A National Natural Landmark show cave open since 1939 — six heavily decorated rooms 80 ft down, plus Saturday-evening concerts in the Throne Room.",
+  "body_markdown": "Six heavily decorated rooms wait 80 feet below Boerne in a show cave open since 1939 and designated a National Natural Landmark. Tours run hourly through chambers dense with formations, lit to show off the stone. On Saturday evenings, concerts fill the Throne Room, where the cave's own acoustics do half the performance. It is the contemplative alternative to the bigger commercial caverns — smaller, older, and content to stay a little mysterious.\n\nNearest town: Boerne.",
+  "tags": [
+    "nature",
+    "boerne"
+  ],
+  "sources": [
+    {
+      "title": "Cave Without a Name — reference",
+      "url": "https://underground-atlas.com/cave-without-a-name/",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "A National Natural Landmark show cave open since 1939 — six heavily decorated rooms 80 ft down, plus Saturday-evening concerts in the Throne Room. Practical notes: $23 adult; tours hourly and size-limited — book online ahead; 126 steps each way; last tour one hour before closing; closed Thanksgiving and Christmas.",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -98.72,
+    29.79
+  ],
+  "address": "325 Kreutzberg Rd, Boerne, TX 78006",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Cave+Without+a+Name+Boerne+Texas"
+}

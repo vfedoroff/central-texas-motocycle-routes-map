@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "the-dinosaur-park",
+  "title": "The Dinosaur Park",
+  "summary": "Round a bend and shoot the 40-ft T. rex looming out of the trees.",
+  "body_markdown": "The dinosaurs here do not announce themselves — they ambush you. Along a half-mile gravel trail through cedar trees, life-size statues lurk half-hidden, from a 2-ft Compsognathus to a 123-ft Diplodocus, so each bend in the path reveals another one waiting. The family-run park opened in 2005 for the simplest of reasons: the owners' 3-year-old wanted to know how big dinosaurs really were. Walking the trail feels like a safari where every animal holds still for you. Round a bend and shoot the 40-ft T. rex looming out of the trees. It makes an easy, shady leg-stretch on the Bastrop side of a ride.\n\nNearest town: Bastrop (Cedar Creek).",
+  "tags": [
+    "landmark",
+    "bastrop-cedar-creek"
+  ],
+  "sources": [
+    {
+      "title": "The Dinosaur Park — reference",
+      "url": "https://cubdays.com/place/the-dinosaur-park",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo angle: Round a bend and shoot the 40-ft T. rex looming out of the trees Practical notes: Wed–Sun 10 AM–4 PM, last trail entry 3:30 PM; $13 adults / $12 kids 2–12, gate sales only (no online tickets); no food sold — bring a picnic; gravel trail",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "landmark",
+  "coordinates": [
+    -97.4817,
+    30.1417
+  ],
+  "address": "Bastrop (Cedar Creek), TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=The+Dinosaur+Park+Bastrop+%28Cedar+Creek%29+Texas"
+}

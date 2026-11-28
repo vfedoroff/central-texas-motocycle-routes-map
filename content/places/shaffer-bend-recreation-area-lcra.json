@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "shaffer-bend-recreation-area-lcra",
+  "title": "Shaffer Bend Recreation Area (LCRA)",
+  "summary": "What you see: Hill Country and upper Lake Travis from the park's high entrance, then shoreline below.",
+  "body_markdown": "Shaffer Bend starts high: the entrance sits on the highest ground in this 508-acre LCRA park, with sweeping views over the Hill Country and the north shore of upper Lake Travis before the park road descends to a sandy shoreline. You get two stops in one — the big overlook-style panorama at the top and pocket beaches at the bottom. About ten miles of trails, including the Lake View Trail, work the ridges between the two. It is reached by CR 343A off RR 1431, a ride that is half the fun.\n\nNearest town: Marble Falls.",
+  "tags": [
+    "viewpoint",
+    "marble-falls"
+  ],
+  "sources": [
+    {
+      "title": "Shaffer Bend Recreation Area (LCRA) — reference",
+      "url": "https://lcraparks.com/parks/shaffer-bend-recreation-area",
+      "accessed_on": "2026-11-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-27",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "What you see: Hill Country and upper Lake Travis from the park's high entrance, then shoreline below Practical notes: $5 day use — bring cash; park road descends steeply from the entrance viewpoint to the shore",
+    "updated_on": "2026-11-27"
+  },
+  "place_category": "viewpoint",
+  "coordinates": [
+    -98.1741,
+    30.5467
+  ],
+  "address": "Marble Falls, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Shaffer+Bend+Recreation+Area+%28LCRA%29+Marble+Falls+Texas"
+}
