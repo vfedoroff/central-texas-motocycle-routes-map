@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "texas-vintage-motorcycle-museum",
+  "title": "Texas Vintage Motorcycle Museum",
+  "summary": "Vintage motorcycle collection in Johnson City \u2014 the second museum stop (with Burnet's Motorheads) on Hill Country loops through the 281/290 crossroads.",
+  "body_markdown": "A vintage motorcycle museum on Nugent Avenue in Johnson City, a short walk from the courthouse square, collecting classic and antique machines in a small-town storefront setting. The Austin Riders thread paired it with the Burnet museum as the two-wheel history stops of the Hill Country: Burnet's Motorheads is already in the catalog, and this is its Johnson City counterpart, sitting right on the US 281 / US 290 crossroads that half the region's loops pass through.\n\nNearest town: Johnson City.",
+  "tags": [
+    "history",
+    "johnson-city",
+    "museum"
+  ],
+  "sources": [
+    {
+      "title": "Texas Vintage Motorcycle Museum",
+      "url": "https://www.texasvintagemotorcyclemuseum.com/",
+      "accessed_on": "2026-11-30"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "place",
+      "id": "hill-country-motorheads-motorcycle-museum"
+    }
+  ],
+  "updated_on": "2026-11-30",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Vintage motorcycle collection in Johnson City \u2014 the second museum stop (with Burnet's Motorheads) on Hill Country loops through the 281/290 crossroads. Practical notes: Small museum \u2014 hours are limited and can change; verify before building a ride around it.",
+    "updated_on": "2026-11-30"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.41165,
+    30.27698
+  ],
+  "address": "100 N Nugent Ave, Johnson City, TX 78636",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Texas%20Vintage%20Motorcycle%20Museum%20Texas"
+}

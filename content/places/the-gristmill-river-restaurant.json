@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "the-gristmill-river-restaurant",
+  "title": "The Gristmill River Restaurant",
+  "summary": "Lunch in an 1870s cotton-gin ruin on the bluff above the Guadalupe, beside Gruene Hall \u2014 the natural end-of-ride meal for River Road.",
+  "body_markdown": "The Gristmill serves lunch and dinner inside the ruins of an 1870s cotton gin on the bluff above the Guadalupe River, next door to Gruene Hall. Multi-level decks look down through the oaks to the river, and the menu is Texas comfort \u2014 chicken-fried steak, burgers, onion rings by the loaf. It is the lunch the River Road ride naturally ends at: ride in from Sattler along the Guadalupe, park in the Gruene historic district, and eat above the water. Suggested by name in the Austin Riders route thread.\n\nNearest town: New Braunfels (Gruene).",
+  "tags": [
+    "food",
+    "gruene"
+  ],
+  "sources": [
+    {
+      "title": "The Gristmill River Restaurant",
+      "url": "https://www.gristmillrestaurant.com/",
+      "accessed_on": "2026-11-30"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "guadalupe-river-road-hunt-sweep"
+    },
+    {
+      "kind": "place",
+      "id": "gruene-hall"
+    }
+  ],
+  "updated_on": "2026-11-30",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Lunch in an 1870s cotton-gin ruin on the bluff above the Guadalupe, beside Gruene Hall \u2014 the natural end-of-ride meal for River Road. Practical notes: Gruene district parking fills on weekends; long waits at peak lunch hours in tubing season.",
+    "updated_on": "2026-11-30"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -98.10508,
+    29.73808
+  ],
+  "address": "1287 Gruene Rd, New Braunfels, TX 78130",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=The%20Gristmill%20River%20Restaurant%20Texas"
+}

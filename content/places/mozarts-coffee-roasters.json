@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "mozarts-coffee-roasters",
+  "title": "Mozart's Coffee Roasters",
+  "summary": "Lakeside-deck coffee stop on Lake Austin \u2014 a classic Austin rider meetup point, and famous for its December light show.",
+  "body_markdown": "A working coffee roastery and bakery on the shore of Lake Austin, roasting its own beans since 1993, with a broad multi-level deck hanging over the water. It is a standing meetup point for Austin riders \u2014 coffee at the start or end of a Westlake and Lake Austin Boulevard run \u2014 and the deck does the rest: boats, hills and sunset across the lake. In December the lakeside light show turns the place into one of the city's biggest evening draws, so winter visits run on a different clock.\n\nNearest town: Austin.",
+  "tags": [
+    "food",
+    "austin",
+    "lake-austin"
+  ],
+  "sources": [
+    {
+      "title": "Mozart's Coffee Roasters",
+      "url": "https://mozartscoffee.com",
+      "accessed_on": "2026-11-30"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-30",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Lakeside-deck coffee stop on Lake Austin \u2014 a classic Austin rider meetup point, and famous for its December light show. Practical notes: Lake Austin Blvd traffic; deck and parking fill on weekend evenings, worst during the December light show.",
+    "updated_on": "2026-11-30"
+  },
+  "place_category": "food",
+  "coordinates": [
+    -97.7845,
+    30.29525
+  ],
+  "address": "3825 Lake Austin Blvd, Austin, TX 78703",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Mozart%27s%20Coffee%20Roasters%20Texas"
+}

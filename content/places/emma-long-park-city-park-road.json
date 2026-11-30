@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "emma-long-park-city-park-road",
+  "title": "Emma Long Park & City Park Road",
+  "summary": "The closest twisty road to Austin: tight, shaded curves on City Park Rd ending at a Lake Austin park with a swimming beach and picnic space.",
+  "body_markdown": "The ride is the road in: City Park Road winds narrow and shaded under a live-oak canopy along the bluffs above Lake Austin, tightening as it drops toward the water, and it ends at Emma Long Metropolitan Park, one of Austin's oldest municipal parks, on the lake's north shore. Riders run the road out and back for the curves alone, then use the park \u2014 swimming beach, picnic grounds, big shade \u2014 as the pause at the end. It is the closest genuine twisty road to central Austin, which is exactly why locals in the Austin Riders thread named it the starter ride before graduating to Lime Creek.\n\nNearest town: Austin.",
+  "tags": [
+    "nature",
+    "austin",
+    "lake-austin"
+  ],
+  "sources": [
+    {
+      "title": "City of Austin: Emma Long Metropolitan Park",
+      "url": "https://www.austintexas.gov/department/emma-long-metropolitan-park",
+      "accessed_on": "2026-11-30"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-11-30",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "The closest twisty road to Austin: tight, shaded curves on City Park Rd ending at a Lake Austin park with a swimming beach and picnic space. Practical notes: Narrow road shared with cyclists, park traffic and deer at dawn and dusk; park vehicle entry fee applies on weekends and holidays.",
+    "updated_on": "2026-11-30"
+  },
+  "place_category": "nature",
+  "coordinates": [
+    -97.83362,
+    30.34299
+  ],
+  "address": "City Park Rd, Austin, TX 78730",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Emma%20Long%20Park%20%26%20City%20Park%20Road%20Texas"
+}
