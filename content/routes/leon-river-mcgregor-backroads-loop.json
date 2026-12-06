@@ -1,0 +1,38 @@
+{
+  "author_note": null,
+  "body_markdown": "This loop threads the farm-to-market roads west and south of Waco, following the Leon River country through Crawford, McGregor, Oglesby, Moody and Bruceville-Eddy. South of McGregor the road runs past the back side of the SpaceX Rocket Development and Test Facility, where engine test stands rise over the pastures — time it right and a test firing is the soundtrack. Riders in the Motorcycling Texas Backroads group run this as an evening loop and confirm it is a well-used local route. The Coffee Shop Cafe on W McGregor Drive in McGregor is the natural lunch stop mid-loop; Schoepf's BBQ and the Dead Fish Grill over in Belton sit just east of the corridor if the loop grows. Fuel is easy in McGregor and Moody; the FM stretches between towns are open ranchland with long sight lines.",
+  "category": "Lakes & Rivers",
+  "color": "#e67e22",
+  "distance_mi": 102.8,
+  "geometry_path": "content/geometry/routes/leon-river-mcgregor-backroads-loop.geojson",
+  "id": "leon-river-mcgregor-backroads-loop",
+  "navigation_junctions": [],
+  "photos": [],
+  "related": [],
+  "route_type": "loop",
+  "schema_version": 1,
+  "sources": [
+    {
+      "accessed_on": "2026-12-05",
+      "title": "Motorcycling Texas Backroads — Brian Byrd ride post",
+      "url": "https://facebook.com/groups/MotorcyclingTexasBackroads/permalink/28585799421094154/"
+    }
+  ],
+  "stops": [],
+  "summary": "A backroads loop in the Waco–Temple corridor: FM roads along the Leon River from Crawford through McGregor — past the back side of the SpaceX test facility — Oglesby, Moody and Bruceville-Eddy, returning via Lorena, Speegleville and China Spring.",
+  "tags": [],
+  "title": "Leon River & SpaceX Backroads Loop",
+  "updated_on": "2026-12-05",
+  "via": "FM 107 -> TX 317 -> S Johnson Dr / Bluebonnet Pkwy -> FM 2671 -> FM 1996 -> FM 107 (Oglesby -> Moody -> Bruceville-Eddy) -> FM 3148 / FM 1695 -> Speegleville Rd -> FM 3268 / FM 3047 -> TX 317",
+  "waypoints": [
+    "Crawford",
+    "McGregor",
+    "SpaceX McGregor Test Facility",
+    "Oglesby",
+    "Moody",
+    "Bruceville-Eddy",
+    "Lorena",
+    "Speegleville",
+    "China Spring"
+  ]
+}
