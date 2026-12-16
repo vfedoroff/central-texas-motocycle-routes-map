@@ -70,6 +70,25 @@ gcloud run deploy ride-atlas-api \
   --allow-unauthenticated
 ```
 
+## Automated deploy via GitHub Actions
+
+[`.github/workflows/deploy-api.yml`](../../.github/workflows/deploy-api.yml) builds the container in GitHub Actions and deploys `ride-atlas-api` to Cloud Run with budget-safe limits (`--min-instances 0 --max-instances 1 --memory 256Mi --timeout 15 --cpu-throttling`) and keeps Artifact Registry retention capped at the 2 most recent images.
+
+### One-time GCP & GitHub setup
+
+1. Enable the Cloud Run and Artifact Registry APIs in your GCP project:
+   - `run.googleapis.com`
+   - `artifactregistry.googleapis.com`
+2. Create a dedicated deployer service account with minimal IAM roles:
+   - `roles/run.admin`
+   - `roles/artifactregistry.admin`
+   - `roles/iam.serviceAccountUser`
+3. Export a JSON key for that service account (keep it outside this repository) and add three GitHub Actions secrets in **Settings → Secrets and variables → Actions**:
+   - `GCP_PROJECT_ID` — your Google Cloud project ID
+   - `GCP_REGION` — Firebase Hosting supported Cloud Run region (e.g. `us-central1`)
+   - `GCP_SA_KEY` — full JSON contents of the deployer service account key
+4. Trigger the first deployment manually from **Actions → Deploy API to Cloud Run → Run workflow**. Subsequent pushes to `main` touching `services/api/**`, `crates/catalog-model/**`, catalog content, or `Cargo.*` deploy automatically.
+
 ## Wire Firebase Hosting rewrite & frontend config
 
 Once `ride-atlas-api` is deployed:
