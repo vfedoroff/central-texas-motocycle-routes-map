@@ -1,5 +1,38 @@
 {
-  "schema_version": 1,
+  "advisories": [
+    {
+      "comment": "Source: the dated Cade Loop repair-status section of the Kerr R&B page, updated 2026-11-19 (within the 30-day freshness window). NOT a closure: the standing closures table on the same page (updated 2026-10-06) still lists Cade Loop as closed, but that entry is stale and superseded by the Nov 19 reopening notice. Recheck by 2026-12-30. Marker: street-level geocode of Cade Loop, Ingram TX. Nearest route (guadalupe-river-road-hunt-sweep, TX 39) passes ~540 m away and does not use Cade Loop; route_ids intentionally empty.",
+      "desc": "The bridge on Cade Loop near Hunt is open again — it reopened on Nov 19, 2026. Crews are still working at the bridge, and flaggers stop traffic at times, so expect short waits.",
+      "detour": false,
+      "id": "kerr-cade-loop-bridge-repairs",
+      "road": "Cade Loop Bridge",
+      "seal": false,
+      "source_label": "Kerr County Road & Bridge",
+      "source_url": "https://kerrcountytx.gov/kerr-county-all-departments/kerr-county-road-and-bridge",
+      "type": "C",
+      "valid_for_days": 14,
+      "verified_on": "2026-12-16",
+      "lat": 30.06866,
+      "lon": -99.26571
+    },
+    {
+      "comment": "County Road Closures & Detours page lists the closure as Nov 1, 2026 through Jan 15, 2027, reopening weather permitting; detour map is linked from the county page. Marker: estimated segment midpoint from geocoded anchors — CR 267 at Equine Rd (30.63208,-97.83859; address point reverse-geocodes to 2113 Equine Rd) and Larkspur Park Blvd (30.62918,-97.85979). No catalog route within 1.6 km; route_ids intentionally empty.",
+      "desc": "CR 267 in Leander is closed while the county rebuilds the road, from south of Equine Rd down to Larkspur Park Blvd. Local traffic only — everyone else follows the posted detour.",
+      "detour": true,
+      "from": "0.5 mi south of Equine Rd",
+      "id": "williamson-cr-267-leander-closure",
+      "road": "CR 267",
+      "seal": false,
+      "source_label": "Williamson County Road & Bridge",
+      "source_url": "https://www.wilcotx.gov/657/Road-Closures-Detours",
+      "to": "Larkspur Park Blvd / Bar W Ranch Blvd",
+      "type": "Z",
+      "valid_until": "2027-01-15",
+      "verified_on": "2026-12-16",
+      "lat": 30.6309,
+      "lon": -97.8471
+    }
+  ],
   "comment": "Curated non-TxDOT road status advisories (county roads, low-water crossings, park gates, rider-verified hazards). Updated via Git commits and published by CI.",
-  "advisories": []
+  "schema_version": 1
 }
