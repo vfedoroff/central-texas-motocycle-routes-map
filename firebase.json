@@ -7,6 +7,15 @@
       "**/node_modules/**"
     ],
     "trailingSlash": true,
+    "rewrites": [
+      {
+        "source": "/api/v1/**",
+        "run": {
+          "serviceId": "ride-atlas-api",
+          "region": "us-central1"
+        }
+      }
+    ],
     "headers": [
       {
         "source": "**",

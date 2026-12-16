@@ -3,6 +3,7 @@
   "title": "Ride Atlas",
   "region_label": "Central Texas Routes",
   "production_url": "https://ride.v79tx.com",
+  "api_base_url": "/api/v1",
   "language": "en",
   "nearby_radius_m": 2000,
   "nearby_limit": 20,

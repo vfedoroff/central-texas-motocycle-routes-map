@@ -352,7 +352,7 @@ pub async fn abuse_protection_middleware(
     let client_ip = extract_client_ip(req.headers(), peer_ip, guard.trusted_proxy_hops);
 
     let mut _permit = None;
-    if req.uri().path() == "/api/v1/health" {
+    if matches!(req.uri().path(), "/api/v1/health" | "/api/v1/health/") {
         let is_gcp_probe = req
             .headers()
             .get(header::USER_AGENT)

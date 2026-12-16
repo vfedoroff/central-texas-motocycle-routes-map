@@ -120,8 +120,11 @@ pub fn build_router(state: AppState, cors_origins: &str) -> Router {
 
     Router::new()
         .route("/api/v1/health", get(health_handler))
+        .route("/api/v1/health/", get(health_handler))
         .route("/api/v1/bootstrap", get(bootstrap_handler))
+        .route("/api/v1/bootstrap/", get(bootstrap_handler))
         .route("/api/v1/conditions", get(conditions_handler))
+        .route("/api/v1/conditions/", get(conditions_handler))
         .fallback(not_found_handler)
         .with_state(state)
         .layer(DefaultBodyLimit::max(4096))
@@ -381,5 +384,63 @@ async fn conditions_handler(
             }),
         )
             .into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        conditions::{BoxFuture, ConditionsService, UpstreamFetcher},
+        matcher::{BootstrapCounts, RouteMatcher},
+        security::AbuseGuardConfig,
+    };
+    use axum::{body::Body, http::Request};
+    use serde_json::json;
+    use std::time::Duration;
+    use tower::ServiceExt;
+
+    struct StaticFetcher;
+
+    impl UpstreamFetcher for StaticFetcher {
+        fn fetch_raw_geojson(&self) -> BoxFuture<'_, anyhow::Result<serde_json::Value>> {
+            Box::pin(async { Ok(json!({"type": "FeatureCollection", "features": []})) })
+        }
+    }
+
+    #[tokio::test]
+    async fn trailing_slash_aliases_return_ok() {
+        let matcher = Arc::new(RouteMatcher::from_routes(Vec::new()));
+        let conditions = Arc::new(ConditionsService::new(
+            matcher,
+            Arc::new(StaticFetcher),
+            Duration::from_secs(60),
+            100.0,
+            Duration::from_secs(10),
+        ));
+        let bootstrap = BootstrapData::new(
+            "https://example.com",
+            "v1".to_string(),
+            BootstrapCounts {
+                routes: 0,
+                places: 0,
+                posts: 0,
+            },
+        );
+        let guard = Arc::new(AbuseGuard::new(AbuseGuardConfig::default()));
+        let app = build_router(AppState::new(conditions, bootstrap, 0, guard), "*");
+
+        for path in [
+            "/api/v1/health/",
+            "/api/v1/bootstrap/",
+            "/api/v1/conditions/",
+        ] {
+            let resp = app
+                .clone()
+                .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::OK, "expected 200 OK for {path}");
+        }
     }
 }
