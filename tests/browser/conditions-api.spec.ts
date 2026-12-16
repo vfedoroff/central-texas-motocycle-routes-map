@@ -114,6 +114,21 @@ test('uses /api/v1/conditions, links route_ids, and reuses localStorage cache ac
   await expect(condBox).toBeVisible();
   await expect(condBox).toContainText('RM 336');
   await expect(condBox).toContainText('CHIP SEAL');
+  const detailSourceLink = condBox.locator('.detail-condition-meta a', { hasText: 'TxDOT DriveTexas' });
+  await expect(detailSourceLink).toHaveAttribute('href', 'https://drivetexas.org');
+  await expect(detailSourceLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+  // Focus the alert on the map and click its marker to verify popup source link
+  await condBox.locator('.btn-focus-condition').click();
+  if (isMobile) {
+    await page.waitForTimeout(450);
+  }
+  const warnMarker = page.locator('.condition-warn-icon').first();
+  await expect(warnMarker).toBeVisible();
+  await warnMarker.click();
+  const popupSourceLink = page.locator('.maplibregl-popup .condition-popup-source a', { hasText: 'TxDOT DriveTexas' });
+  await expect(popupSourceLink).toHaveAttribute('href', 'https://drivetexas.org');
+  await expect(popupSourceLink).toHaveAttribute('rel', 'noopener noreferrer');
 
   // Reloading within the 15-minute client cache must hydrate immediately with 0 backend requests
   await page.reload();
@@ -221,6 +236,8 @@ test('falls back to TxDOT on 503 Retry-After and skips /api/v1/conditions during
   await expect.poll(() => txdotCalls).toBe(1);
   await expect(panel.locator('.conditions-panel')).toContainText('FM1431');
   await expect(panel.locator('.conditions-panel')).toContainText('CLOSED');
+  const txdotCardLink = panel.locator('.conditions-panel .condition-card .condition-meta a', { hasText: 'TxDOT DriveTexas' });
+  await expect(txdotCardLink).toHaveAttribute('href', 'https://drivetexas.org');
 
   // Even if cached alerts are cleared, active Retry-After cooldown skips /api/v1/conditions completely
   await page.evaluate(() => localStorage.removeItem('ride_atlas_conditions_cache_v1'));
@@ -231,6 +248,10 @@ test('falls back to TxDOT on 503 Retry-After and skips /api/v1/conditions during
 });
 
 test('merges curated /data/manual-conditions.json alerts and hides expired advisories', async ({ page, isMobile }) => {
+  await page.route('**/api/v1/conditions', async (route) => {
+    await route.abort();
+  });
+
   await page.route('**/HCRS_CC/FeatureServer/1/query**', async (route) => {
     await route.fulfill({
       status: 200,
@@ -296,8 +317,35 @@ test('merges curated /data/manual-conditions.json alerts and hides expired advis
   const condPanel = panel.locator('.conditions-panel');
   await expect(condPanel).toContainText('Willow City Loop');
   await expect(condPanel).toContainText('County crew grading north crossing gravel.');
-  await expect(condPanel).toContainText('Gillespie County Road Dept');
+  const cardSourceLink = condPanel.locator('.condition-meta a', { hasText: 'Gillespie County Road Dept' });
+  await expect(cardSourceLink).toHaveAttribute('href', 'https://www.gillespiecounty.org/');
+  await expect(cardSourceLink).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(condPanel).toContainText('Verified 2026-12-16 · valid thru 2099-12-31');
   await expect(condPanel).not.toContainText('CR 308');
   await expect(condPanel).not.toContainText('Expired winter closure');
+
+  // Toggle conditions overlay on and focus the alert to verify map popup source + verified date
+  await condPanel.locator('.checkbox-conditions').check();
+  await condPanel.locator('.condition-card', { hasText: 'Willow City Loop' }).click();
+  if (isMobile) {
+    await page.waitForTimeout(450);
+  }
+  const curatedMarker = page.locator('.condition-warn-icon').first();
+  await expect(curatedMarker).toBeVisible();
+  await curatedMarker.click();
+  const popupSource = page.locator('.maplibregl-popup .condition-popup-source');
+  await expect(popupSource.locator('a', { hasText: 'Gillespie County Road Dept' })).toHaveAttribute(
+    'href',
+    'https://www.gillespiecounty.org/',
+  );
+  await expect(popupSource).toContainText('Verified 2026-12-16');
+
+  // Route details box also displays linked curated source and verified date
+  await page.goto('/map/?kind=route&id=willow-city-loop-enchanted-rock-run');
+  await expect(panel.locator('.detail-title')).toBeVisible();
+  const detailBox = panel.locator('.detail-conditions-box');
+  await expect(detailBox).toBeVisible();
+  const detailCuratedLink = detailBox.locator('.detail-condition-meta a', { hasText: 'Gillespie County Road Dept' });
+  await expect(detailCuratedLink).toHaveAttribute('href', 'https://www.gillespiecounty.org/');
+  await expect(detailBox).toContainText('Verified 2026-12-16');
 });

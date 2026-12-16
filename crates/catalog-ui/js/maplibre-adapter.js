@@ -524,8 +524,8 @@
         source: 'txdot',
         verified_on: null,
         valid_until: null,
-        source_label: null,
-        source_url: null
+        source_label: 'TxDOT DriveTexas',
+        source_url: 'https://drivetexas.org'
       };
     }
 
@@ -565,14 +565,29 @@
       }
       const src = document.createElement('div');
       src.className = 'condition-popup-source';
-      if (alert.source === 'curated') {
-        const parts = [];
-        if (alert.source_label) parts.push(alert.source_label);
-        if (alert.verified_on) parts.push('verified ' + alert.verified_on);
-        if (alert.valid_until) parts.push('valid thru ' + alert.valid_until);
-        src.textContent = 'Source: ' + (parts.length ? parts.join(' · ') : 'Curated road notice');
+      const isCurated = alert.source === 'curated';
+      const label = (alert.source_label && String(alert.source_label).trim())
+        || (isCurated ? 'Curated source' : 'TxDOT DriveTexas');
+      const safeUrl = (typeof alert.source_url === 'string' && alert.source_url.startsWith('https://'))
+        ? alert.source_url
+        : (!isCurated ? 'https://drivetexas.org' : null);
+
+      src.appendChild(document.createTextNode('Source: '));
+      if (safeUrl) {
+        const link = document.createElement('a');
+        link.href = safeUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = label;
+        src.appendChild(link);
       } else {
-        src.textContent = 'Source: TxDOT DriveTexas';
+        src.appendChild(document.createTextNode(label));
+      }
+      if (alert.verified_on) {
+        src.appendChild(document.createTextNode(' · Verified ' + alert.verified_on));
+      }
+      if (alert.valid_until) {
+        src.appendChild(document.createTextNode(' · valid thru ' + alert.valid_until));
       }
       box.appendChild(src);
       return box;
@@ -714,15 +729,16 @@
             const el = document.createElement('div');
             el.className = 'condition-warn-icon';
             el.innerHTML = '<div class="condition-warn-triangle"><span>!</span></div>';
-            el.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-            });
             const popup = new window.maplibregl.Popup({ offset: 14, maxWidth: '280px' })
               .setDOMContent(conditionPopupEl(alert));
             const marker = new window.maplibregl.Marker({ element: el, anchor: 'center' })
               .setLngLat(mid)
               .setPopup(popup)
               .addTo(map);
+            el.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              marker.togglePopup();
+            });
             conditionMarkers.push({ marker: marker, lat: mid[1], lon: mid[0] });
           }
         } catch (_e) { /* skip malformed feature */ }

@@ -292,7 +292,12 @@
         from: p.COND_LMT_FROM_DSCR || '',
         to: p.COND_LMT_TO_DSCR || '',
         desc: desc,
-        detour: p.CNSTRNT_DETOUR_FLAG === 'Y'
+        detour: p.CNSTRNT_DETOUR_FLAG === 'Y',
+        source: 'txdot',
+        verified_on: null,
+        valid_until: null,
+        source_label: 'TxDOT DriveTexas',
+        source_url: 'https://drivetexas.org'
       };
     }
 
@@ -340,7 +345,30 @@
       }
       const source = document.createElement('div');
       source.className = 'condition-popup-source';
-      source.textContent = 'Source: TxDOT DriveTexas';
+      const isCurated = alert.source === 'curated';
+      const label = (alert.source_label && String(alert.source_label).trim())
+        || (isCurated ? 'Curated source' : 'TxDOT DriveTexas');
+      const safeUrl = (typeof alert.source_url === 'string' && alert.source_url.startsWith('https://'))
+        ? alert.source_url
+        : (!isCurated ? 'https://drivetexas.org' : null);
+
+      source.appendChild(document.createTextNode('Source: '));
+      if (safeUrl) {
+        const link = document.createElement('a');
+        link.href = safeUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = label;
+        source.appendChild(link);
+      } else {
+        source.appendChild(document.createTextNode(label));
+      }
+      if (alert.verified_on) {
+        source.appendChild(document.createTextNode(' · Verified ' + alert.verified_on));
+      }
+      if (alert.valid_until) {
+        source.appendChild(document.createTextNode(' · valid thru ' + alert.valid_until));
+      }
       div.appendChild(source);
       return div;
     }

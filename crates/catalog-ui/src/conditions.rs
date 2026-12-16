@@ -42,7 +42,45 @@ pub struct ConditionAlert {
     pub source_url: Option<String>,
 }
 
+pub const TXDOT_SOURCE_LABEL: &str = "TxDOT DriveTexas";
+pub const TXDOT_SOURCE_URL: &str = "https://drivetexas.org";
+
 impl ConditionAlert {
+    pub fn is_curated(&self) -> bool {
+        self.source.as_deref() == Some("curated")
+    }
+
+    pub fn display_source_label(&self) -> &str {
+        self.source_label
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| {
+                if self.is_curated() {
+                    "Curated source"
+                } else {
+                    TXDOT_SOURCE_LABEL
+                }
+            })
+    }
+
+    pub fn display_source_url(&self) -> Option<&str> {
+        self.source_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|u| u.starts_with("https://"))
+            .or_else(|| (!self.is_curated()).then_some(TXDOT_SOURCE_URL))
+    }
+
+    pub fn display_dates_suffix(&self) -> String {
+        match (&self.verified_on, &self.valid_until) {
+            (Some(v), Some(u)) => format!(" · Verified {v} · valid thru {u}"),
+            (Some(v), None) => format!(" · Verified {v}"),
+            (None, Some(u)) => format!(" · Valid thru {u}"),
+            (None, None) => String::new(),
+        }
+    }
+
     pub fn badge_label(&self) -> &'static str {
         if self.kind == "Z" {
             "CLOSED"
@@ -261,17 +299,13 @@ pub fn ConditionsPanel(
                                             {alert.detour.then(|| view! {
                                                 <p class="condition-detour">"Detour in place"</p>
                                             })}
-                                            {(alert.source.as_deref() == Some("curated")).then(|| {
-                                                let source_label = alert.source_label.clone().unwrap_or_else(|| "Curated source".to_string());
-                                                let safe_url = alert.source_url.as_ref().filter(|u| u.starts_with("https://")).cloned();
-                                                let dates_text = match (&alert.verified_on, &alert.valid_until) {
-                                                    (Some(v), Some(u)) => format!(" · Verified {v} · valid thru {u}"),
-                                                    (Some(v), None) => format!(" · Verified {v}"),
-                                                    (None, Some(u)) => format!(" · Valid thru {u}"),
-                                                    (None, None) => String::new(),
-                                                };
+                                            {
+                                                let source_label = alert.display_source_label().to_string();
+                                                let safe_url = alert.display_source_url().map(str::to_string);
+                                                let dates_text = alert.display_dates_suffix();
                                                 view! {
                                                     <p class="condition-meta">
+                                                        "Source: "
                                                         {match safe_url {
                                                             Some(url) => view! {
                                                                 <a
@@ -279,16 +313,19 @@ pub fn ConditionsPanel(
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
                                                                     on:click=move |ev: web_sys::MouseEvent| ev.stop_propagation()
+                                                                    on:keydown=move |ev: web_sys::KeyboardEvent| ev.stop_propagation()
                                                                 >
                                                                     {source_label}
                                                                 </a>
                                                             }.into_any(),
                                                             None => view! { <span>{source_label}</span> }.into_any(),
                                                         }}
-                                                        <span>{dates_text}</span>
+                                                        {(!dates_text.is_empty()).then(|| view! {
+                                                            <span>{dates_text}</span>
+                                                        })}
                                                     </p>
                                                 }
-                                            })}
+                                            }
                                         </article>
                                     }
                                 }).collect_view()}
@@ -342,5 +379,78 @@ pub fn ConditionsPanel(
                 </p>
             </div>
         </div>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn base_alert() -> ConditionAlert {
+        ConditionAlert {
+            road: "RM 336".to_string(),
+            kind: "C".to_string(),
+            seal: true,
+            from: "Leakey".to_string(),
+            to: "PR 41".to_string(),
+            desc: "Chip seal".to_string(),
+            detour: false,
+            lat: Some(29.73),
+            lon: Some(-99.75),
+            route_ids: vec![],
+            source: None,
+            verified_on: None,
+            valid_until: None,
+            source_label: None,
+            source_url: None,
+        }
+    }
+
+    #[test]
+    fn txdot_alert_defaults_to_drivetexas_source() {
+        let alert = base_alert();
+        assert!(!alert.is_curated());
+        assert_eq!(alert.display_source_label(), TXDOT_SOURCE_LABEL);
+        assert_eq!(alert.display_source_url(), Some(TXDOT_SOURCE_URL));
+        assert_eq!(alert.display_dates_suffix(), "");
+    }
+
+    #[test]
+    fn curated_alert_uses_label_https_url_and_verified_dates() {
+        let mut alert = base_alert();
+        alert.source = Some("curated".to_string());
+        alert.source_label = Some("Gillespie County Road Dept".to_string());
+        alert.source_url = Some("https://www.gillespiecounty.org/".to_string());
+        alert.verified_on = Some("2026-12-16".to_string());
+        alert.valid_until = Some("2099-12-31".to_string());
+
+        assert!(alert.is_curated());
+        assert_eq!(alert.display_source_label(), "Gillespie County Road Dept");
+        assert_eq!(
+            alert.display_source_url(),
+            Some("https://www.gillespiecounty.org/")
+        );
+        assert_eq!(
+            alert.display_dates_suffix(),
+            " · Verified 2026-12-16 · valid thru 2099-12-31"
+        );
+    }
+
+    #[test]
+    fn curated_alert_drops_non_https_urls() {
+        let mut alert = base_alert();
+        alert.source = Some("curated".to_string());
+        alert.source_label = Some("County Notice".to_string());
+        alert.verified_on = Some("2026-12-16".to_string());
+
+        for bad in [
+            "http://example.com",
+            "javascript:alert(1)",
+            "data:text/html",
+        ] {
+            alert.source_url = Some(bad.to_string());
+            assert_eq!(alert.display_source_url(), None);
+        }
+        assert_eq!(alert.display_dates_suffix(), " · Verified 2026-12-16");
     }
 }

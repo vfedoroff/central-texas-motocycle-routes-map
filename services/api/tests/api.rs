@@ -247,6 +247,15 @@ async fn conditions_caches_upstream_matches_routes_and_filters() {
     assert!(!body1.stale);
     assert!(body1.features.as_ref().is_some_and(|f| f.len() == 2));
     assert_eq!(body1.alerts[0].kind, "Z");
+    assert_eq!(body1.alerts[0].source.as_deref(), Some("txdot"));
+    assert_eq!(
+        body1.alerts[0].source_label.as_deref(),
+        Some("TxDOT DriveTexas")
+    );
+    assert_eq!(
+        body1.alerts[0].source_url.as_deref(),
+        Some("https://drivetexas.org")
+    );
     assert_eq!(body1.alerts[1].road, "RM 336");
     assert_eq!(
         body1.alerts[1].route_ids,
@@ -898,6 +907,10 @@ async fn manual_advisories_merge_filter_by_validity_and_strip_comments() {
     assert_eq!(
         body.alerts[0].source_label.as_deref(),
         Some("Gillespie County Road Dept")
+    );
+    assert_eq!(
+        body.alerts[0].source_url.as_deref(),
+        Some("https://www.gillespiecounty.org/")
     );
     assert!(body.features.as_ref().is_some_and(|f| f.len() == 1));
 }

@@ -431,6 +431,9 @@ pub fn DetailView(
                                                     <ul class="detail-conditions-list">
                                                         {matching.into_iter().map(|a| {
                                                             let coords = a.lat.zip(a.lon);
+                                                            let source_label = a.display_source_label().to_string();
+                                                            let safe_url = a.display_source_url().map(str::to_string);
+                                                            let dates_text = a.display_dates_suffix();
                                                             view! {
                                                                 <li class="detail-condition-item">
                                                                     <span class=a.badge_class()>{a.badge_label()}</span>
@@ -438,12 +441,18 @@ pub fn DetailView(
                                                                     {(!a.desc.is_empty()).then(|| view! {
                                                                         <span class="detail-condition-desc">{format!(" — {}", a.desc)}</span>
                                                                     })}
-                                                                    {(a.source.as_deref() == Some("curated"))
-                                                                        .then(|| a.verified_on.as_ref().map(|v| format!(" (verified {v})")))
-                                                                        .flatten()
-                                                                        .map(|meta| view! {
-                                                                            <span class="detail-condition-meta">{meta}</span>
-                                                                        })}
+                                                                    <span class="detail-condition-meta">
+                                                                        "Source: "
+                                                                        {match safe_url {
+                                                                            Some(url) => view! {
+                                                                                <a href=url target="_blank" rel="noopener noreferrer">
+                                                                                    {source_label}
+                                                                                </a>
+                                                                            }.into_any(),
+                                                                            None => view! { <span>{source_label}</span> }.into_any(),
+                                                                        }}
+                                                                        {(!dates_text.is_empty()).then(|| view! { <span>{dates_text}</span> })}
+                                                                    </span>
                                                                     {coords.map(|(lat, lon)| view! {
                                                                         <button
                                                                             type="button"

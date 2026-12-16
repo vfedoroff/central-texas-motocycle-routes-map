@@ -3254,6 +3254,11 @@ body:has(.app-layout) #startup-status { display: none; }
   color: #64748b;
 }
 
+.condition-popup-source a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 
 /* ---- UI Polish: Desktop collapsible filters, map controls, DetailView grid & conditions, Dark theme ---- */
 .sidebar .btn-toggle-filters {
@@ -3352,6 +3357,11 @@ body:has(.app-layout) #startup-status { display: none; }
   color: var(--color-text-muted);
 }
 
+.detail-condition-meta a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 /* Dark theme (system preference or Dark basemap selection) */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -3418,6 +3428,10 @@ body:has(.app-layout) #startup-status { display: none; }
   .detail-condition-desc {
     color: #fde68a;
   }
+
+  .detail-condition-meta {
+    color: #fde68a;
+  }
 }
 
 :root[data-theme="dark"] {
@@ -3482,6 +3496,10 @@ body:has(.app-layout) #startup-status { display: none; }
 }
 
 :root[data-theme="dark"] .detail-condition-desc {
+  color: #fde68a;
+}
+
+:root[data-theme="dark"] .detail-condition-meta {
   color: #fde68a;
 }
 

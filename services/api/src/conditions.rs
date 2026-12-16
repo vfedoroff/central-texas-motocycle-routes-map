@@ -659,8 +659,8 @@ pub fn normalize_features(
                 source: Some("txdot".to_string()),
                 verified_on: None,
                 valid_until: None,
-                source_label: None,
-                source_url: None,
+                source_label: Some("TxDOT DriveTexas".to_string()),
+                source_url: Some("https://drivetexas.org".to_string()),
             },
             geometry.clone(),
         ));
