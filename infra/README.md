@@ -9,7 +9,11 @@ OpenTofu configuration in `infra/` provisions the Google Cloud foundation for th
 - **Zero-Privilege Runtime Service Account**: `<service_name>-runtime` attached to the Cloud Run service with no project-level IAM roles.
 - **Least-Privilege Deployer Service Account**: `<service_name>-deployer` granted `roles/run.admin`, `roles/artifactregistry.writer`, and `roles/iam.serviceAccountUser` scoped strictly to `<service_name>-runtime`.
 - **Keyless GitHub Actions OIDC (Workload Identity Federation)**: Exchanges short-lived GitHub OIDC tokens only for your configured `github_repository` and `github_branch` (`refs/heads/main` by default). Zero static JSON keys.
-- **Optional Monthly Budget Alert**: Alerts at 50%, 80%, and 100% of `budget_amount_usd` (default `$10/month`) when `billing_account_id` is provided.
+- **Optional Monthly Budget Alert & Two-Stage Kill-Switch**: When `billing_account_id` is set, provisions a monthly budget alert (50%, 80%, 100% of `budget_amount_usd`, default `$10/month`) connected via Pub/Sub (`RETRY_POLICY_DO_NOT_RETRY`) to an internal-only Cloud Function Gen 2 safeguard (`billing-kill-switch`):
+  - **Stage 1 (`kill_switch_soft_ratio`, default `0.8` = 80%)**: Removes `allUsers` / `allAuthenticatedUsers` from `roles/run.invoker` on the Cloud Run API service so external paid traffic stops immediately while the static site stays online and falls back to direct TxDOT feeds.
+  - **Stage 2 (`kill_switch_hard_ratio`, default `1.0` = 100% when `kill_switch_unlink_billing = true`)**: Unlinks billing from the GCP project (`billingAccountName = ""`) to halt all billable project APIs.
+  - **Note on GCP billing latency**: Cloud Billing budget notifications are delivered asynchronously with platform delay (minutes to hours), so the kill-switch complements—rather than replaces—the synchronous Cloud Run `--max-instances 1`, `--concurrency 80`, `--timeout 15`, and `MAX_DAILY_EGRESS_MB=250` limits.
+  - **Recovery after trigger**: Audit usage in Cloud Billing Console, re-link billing if unlinked (`gcloud billing projects link <YOUR_GCP_PROJECT_ID> --billing-account=<YOUR_BILLING_ACCOUNT_ID>`), and re-run **Deploy API to Cloud Run** (or re-grant public invoker access).
 
 ## Quickstart for Maintainers and Forks
 

@@ -4,7 +4,12 @@ region            = "us-central1"
 github_repository = "<YOUR_GITHUB_ORG_OR_USER>/<YOUR_REPO>"
 github_branch     = "main"
 
-# Optional: set your billing account ID (XXXXXX-XXXXXX-XXXXXX) to create a $10/month budget alert.
+# Optional: set your billing account ID (XXXXXX-XXXXXX-XXXXXX) to create a $10/month budget alert
+# and automatically enable the two-stage Pub/Sub billing kill-switch (80% soft-stop, 100% billing unlink).
 # Leave empty if you do not have Billing Account Admin permissions or prefer to manage budgets in Cloud Console.
-billing_account_id = ""
-budget_amount_usd  = 10
+billing_account_id         = ""
+budget_amount_usd          = 10
+enable_billing_kill_switch = true
+kill_switch_soft_ratio     = 0.8
+kill_switch_hard_ratio     = 1.0
+kill_switch_unlink_billing = true

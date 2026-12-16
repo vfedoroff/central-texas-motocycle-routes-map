@@ -58,3 +58,37 @@ variable "budget_amount_usd" {
     error_message = "budget_amount_usd must be greater than zero."
   }
 }
+
+variable "enable_billing_kill_switch" {
+  type        = bool
+  description = "Enable the Pub/Sub Cloud Functions kill-switch when billing_account_id is set."
+  default     = true
+}
+
+variable "kill_switch_soft_ratio" {
+  type        = number
+  description = "Budget spend ratio (e.g. 0.8 = 80%) that triggers Stage 1 soft-stop (removes public Cloud Run invoker access)."
+  default     = 0.8
+
+  validation {
+    condition     = var.kill_switch_soft_ratio > 0 && var.kill_switch_soft_ratio <= 1
+    error_message = "kill_switch_soft_ratio must be > 0 and <= 1."
+  }
+}
+
+variable "kill_switch_hard_ratio" {
+  type        = number
+  description = "Budget spend ratio (e.g. 1.0 = 100%) that triggers Stage 2 hard-stop (unlinks project billing)."
+  default     = 1.0
+
+  validation {
+    condition     = var.kill_switch_hard_ratio > 0 && var.kill_switch_hard_ratio <= 1
+    error_message = "kill_switch_hard_ratio must be > 0 and <= 1."
+  }
+}
+
+variable "kill_switch_unlink_billing" {
+  type        = bool
+  description = "Whether Stage 2 may unlink billing from the project when kill_switch_hard_ratio is reached."
+  default     = true
+}

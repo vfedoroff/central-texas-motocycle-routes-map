@@ -1,4 +1,6 @@
 locals {
+  enable_kill_switch = var.billing_account_id != "" && var.enable_billing_kill_switch
+
   required_services = toset([
     "run.googleapis.com",
     "artifactregistry.googleapis.com",
@@ -165,6 +167,14 @@ resource "google_billing_budget" "monthly" {
   threshold_rules {
     threshold_percent = 1.0
     spend_basis       = "CURRENT_SPEND"
+  }
+
+  dynamic "all_updates_rule" {
+    for_each = local.enable_kill_switch ? [1] : []
+    content {
+      pubsub_topic   = google_pubsub_topic.billing_alerts[0].id
+      schema_version = "1.0"
+    }
   }
 
   depends_on = [google_project_service.billing_budgets]

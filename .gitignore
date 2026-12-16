@@ -56,3 +56,4 @@ services/api/.env*
 !.tfvars.example
 **/.terraform/
 *.tfplan
+**/__pycache__/
