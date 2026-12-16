@@ -54,3 +54,5 @@ services/api/.env*
 *.tfstate.*
 *.tfvars
 !.tfvars.example
+**/.terraform/
+*.tfplan

@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: cloud-run-api-live
@@ -61,12 +62,16 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           GCP_REGION: ${{ secrets.GCP_REGION }}
-          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          GCP_WIF_PROVIDER: ${{ secrets.GCP_WIF_PROVIDER }}
+          GCP_DEPLOYER_SA: ${{ secrets.GCP_DEPLOYER_SA }}
+          GCP_RUNTIME_SA: ${{ secrets.GCP_RUNTIME_SA }}
         run: |
           missing=""
           [ -z "$GCP_PROJECT_ID" ] && missing="$missing GCP_PROJECT_ID"
           [ -z "$GCP_REGION" ] && missing="$missing GCP_REGION"
-          [ -z "$GCP_SA_KEY" ] && missing="$missing GCP_SA_KEY"
+          [ -z "$GCP_WIF_PROVIDER" ] && missing="$missing GCP_WIF_PROVIDER"
+          [ -z "$GCP_DEPLOYER_SA" ] && missing="$missing GCP_DEPLOYER_SA"
+          [ -z "$GCP_RUNTIME_SA" ] && missing="$missing GCP_RUNTIME_SA"
           if [ -n "$missing" ]; then
             if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
               echo "::error::Missing required GitHub Secrets:$missing"
@@ -78,52 +83,23 @@ jobs:
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - name: Authenticate to Google Cloud
+      - name: Authenticate to Google Cloud (keyless OIDC)
         if: steps.check_secrets.outputs.ready == 'true'
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SA }}
 
       - name: Setup Cloud SDK
         if: steps.check_secrets.outputs.ready == 'true'
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Ensure Artifact Registry repository and retention policy
+      - name: Configure Artifact Registry Docker auth
         if: steps.check_secrets.outputs.ready == 'true'
         env:
-          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           GCP_REGION: ${{ secrets.GCP_REGION }}
         run: |
-          if ! gcloud artifacts repositories describe ride-atlas \
-            --project="$GCP_PROJECT_ID" \
-            --location="$GCP_REGION" >/dev/null 2>&1; then
-            gcloud artifacts repositories create ride-atlas \
-              --project="$GCP_PROJECT_ID" \
-              --location="$GCP_REGION" \
-              --repository-format=docker \
-              --description="Ride Atlas API container images" \
-              --quiet
-          fi
           gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
-          cat <<'POLICY' > "${RUNNER_TEMP}/ar-cleanup.json"
-          [
-            {
-              "name": "keep-latest-2",
-              "action": { "type": "Keep" },
-              "mostRecentVersions": { "keepCount": 2 }
-            },
-            {
-              "name": "delete-older",
-              "action": { "type": "Delete" },
-              "condition": { "olderThan": "1d" }
-            }
-          ]
-          POLICY
-          gcloud artifacts repositories set-cleanup-policies ride-atlas \
-            --project="$GCP_PROJECT_ID" \
-            --location="$GCP_REGION" \
-            --policy="${RUNNER_TEMP}/ar-cleanup.json" \
-            --quiet || true
 
       - name: Setup Docker Buildx
         if: steps.check_secrets.outputs.ready == 'true'
@@ -156,12 +132,18 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
           GCP_REGION: ${{ secrets.GCP_REGION }}
+          GCP_RUNTIME_SA: ${{ secrets.GCP_RUNTIME_SA }}
           IMAGE_URI: ${{ steps.image.outputs.uri }}
+          SITE_URL_VAR: ${{ vars.SITE_URL }}
+          CORS_ORIGINS_VAR: ${{ vars.CORS_ALLOWED_ORIGINS }}
         run: |
+          SITE_URL="${SITE_URL_VAR:-$(jq -r '.production_url' config/site.json)}"
+          CORS_ALLOWED_ORIGINS="${CORS_ORIGINS_VAR:-$SITE_URL}"
           if ! gcloud run deploy ride-atlas-api \
             --project="$GCP_PROJECT_ID" \
             --region="$GCP_REGION" \
             --image="$IMAGE_URI" \
+            --service-account="$GCP_RUNTIME_SA" \
             --platform=managed \
             --min-instances=0 \
             --max-instances=1 \
@@ -170,7 +152,7 @@ jobs:
             --cpu=1 \
             --timeout=15 \
             --cpu-throttling \
-            --set-env-vars="SITE_URL=https://ride.v79tx.com,CORS_ALLOWED_ORIGINS=https://ride.v79tx.com,TRUSTED_PROXY_HOPS=2,MAX_DAILY_EGRESS_MB=250" \
+            --set-env-vars="^|^SITE_URL=${SITE_URL}|CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}|TRUSTED_PROXY_HOPS=2|MAX_DAILY_EGRESS_MB=250" \
             --allow-unauthenticated \
             --quiet >"${RUNNER_TEMP}/run-deploy.log" 2>&1; then
             sed -E 's|https://[^ ]+\.run\.app|https://<REDACTED_CLOUD_RUN_URL>|g' "${RUNNER_TEMP}/run-deploy.log"

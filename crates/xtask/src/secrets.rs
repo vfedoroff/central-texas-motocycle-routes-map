@@ -49,7 +49,16 @@ pub fn check_forbidden_filename(rel_path: &str) -> Option<&'static str> {
     let ext = file_name.rsplit('.').next().unwrap_or("");
     if matches!(
         ext,
-        "pem" | "key" | "p8" | "p12" | "pfx" | "jks" | "keystore" | "mobileprovision" | "tfstate"
+        "pem"
+            | "key"
+            | "p8"
+            | "p12"
+            | "pfx"
+            | "jks"
+            | "keystore"
+            | "mobileprovision"
+            | "tfstate"
+            | "tfplan"
     ) || (ext == "tfvars" && file_name != "terraform.tfvars.example")
         || file_name.ends_with(".tfstate.backup")
     {

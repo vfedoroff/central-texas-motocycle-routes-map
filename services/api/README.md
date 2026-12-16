@@ -76,18 +76,19 @@ gcloud run deploy ride-atlas-api \
 
 ### One-time GCP & GitHub setup
 
-1. Enable the Cloud Run and Artifact Registry APIs in your GCP project:
-   - `run.googleapis.com`
-   - `artifactregistry.googleapis.com`
-2. Create a dedicated deployer service account with minimal IAM roles:
-   - `roles/run.admin`
-   - `roles/artifactregistry.admin`
-   - `roles/iam.serviceAccountUser`
-3. Export a JSON key for that service account (keep it outside this repository) and add three GitHub Actions secrets in **Settings → Secrets and variables → Actions**:
-   - `GCP_PROJECT_ID` — your Google Cloud project ID
-   - `GCP_REGION` — Firebase Hosting supported Cloud Run region (e.g. `us-central1`)
-   - `GCP_SA_KEY` — full JSON contents of the deployer service account key
-4. Trigger the first deployment manually from **Actions → Deploy API to Cloud Run → Run workflow**. Subsequent pushes to `main` touching `services/api/**`, `crates/catalog-model/**`, catalog content, or `Cargo.*` deploy automatically.
+Provision the GCP APIs, Artifact Registry cleanup policy, least-privilege service accounts, keyless GitHub Actions Workload Identity Federation (OIDC), and optional budget alert using the OpenTofu stack in [`infra/README.md`](../../infra/README.md).
+
+Required GitHub Actions secrets (**Settings → Secrets and variables → Actions**):
+
+- `GCP_PROJECT_ID` — target Google Cloud project ID
+- `GCP_REGION` — Cloud Run & Artifact Registry region (e.g. `us-central1`)
+- `GCP_WIF_PROVIDER` — Workload Identity Provider resource name from OpenTofu output
+- `GCP_DEPLOYER_SA` — deployer service account email from OpenTofu output
+- `GCP_RUNTIME_SA` — unprivileged Cloud Run runtime service account email from OpenTofu output
+
+Optional repository variables (`SITE_URL`, `CORS_ALLOWED_ORIGINS`) default to `production_url` in `config/site.json`.
+
+Trigger the first deployment manually from **Actions → Deploy API to Cloud Run → Run workflow**. Subsequent pushes to `main` touching `services/api/**`, `crates/catalog-model/**`, catalog content, or `Cargo.*` deploy automatically.
 
 ## Wire Firebase Hosting rewrite & frontend config
 
