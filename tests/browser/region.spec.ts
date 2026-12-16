@@ -13,7 +13,7 @@ test.describe('region loading', () => {
       requested.add(new URL(route.request().url()).pathname);
       await route.continue();
     });
-    await page.goto('/');
+    await page.goto('/map/');
     await expect(page.locator('#map-canvas')).toBeVisible();
     const bounds = await page.evaluate(() => {
       const b = (document.getElementById('map-canvas') as any)._rideAtlasAdapter.map.getBounds();
@@ -29,7 +29,7 @@ test.describe('region loading', () => {
   });
 
   test('bounds not applied to list before clicking search this area', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     const panel = getPanel(page, isMobile);
     // Initial results list shows all 26 routes
@@ -83,7 +83,7 @@ test.describe('region loading', () => {
       requestedUrls.push(req.url());
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
 
     // Wait for initial batch of overviews to settle
     await page.waitForTimeout(600);
@@ -106,7 +106,7 @@ test.describe('region loading', () => {
       }
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
 
     // Warning banner appears
     const warningBanner = page.locator('.geometry-warning-banner');
@@ -136,7 +136,7 @@ test.describe('region loading', () => {
       }));
       await route.fulfill({ response, json: catalog });
     });
-    await page.goto('/');
+    await page.goto('/map/');
     const countLines = () => page.evaluate(() => {
       let count = 0;
       (document.getElementById('map-canvas') as any)._rideAtlasAdapter.map.eachLayer((layer: any) => {
@@ -162,7 +162,7 @@ test.describe('region loading', () => {
       }
       await route.continue();
     });
-    await page.goto('/');
+    await page.goto('/map/');
     await expect.poll(() => releases.length).toBe(4);
     const panel = getPanel(page, isMobile);
     await panel.locator('.input-search').fill('austin llano');
@@ -193,7 +193,7 @@ test.describe('region loading', () => {
       await route.continue();
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
 
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();

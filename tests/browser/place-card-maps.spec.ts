@@ -14,7 +14,7 @@ test('place card Maps link opens separately without selecting the card', async (
     await route.fulfill({ response, json: index });
   });
   await context.route('https://www.google.com/maps/**', (route) => route.fulfill({ body: 'Google Maps' }));
-  await page.goto('/');
+  await page.goto('/map/');
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await panel.getByRole('tab', { name: 'Places', exact: true }).click();
   const card = panel.locator('.result-card[data-id="test-lakeside-stop"]');
@@ -62,7 +62,7 @@ test('place details offer Maps listing and directions as separate actions', asyn
       url: 'https://www.google.com/maps/dir/?api=1&destination=31.01,-97.65', mode: 'destination',
     }],
   }}));
-  await page.goto('/?kind=place&id=test-lakeside-stop');
+  await page.goto('/map/?kind=place&id=test-lakeside-stop');
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await expect(panel.locator('.detail-title')).toHaveText('Test Lakeside Stop');
   await expect(panel.locator('.detail-page-link')).toHaveCount(0);
@@ -74,9 +74,14 @@ test('place details offer Maps listing and directions as separate actions', asyn
 });
 
 test('catalog exposes the project GitHub link', async ({ page, isMobile }) => {
-  await page.goto('/');
-  const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
-  const link = panel.getByRole('link', { name: 'GitHub', exact: true });
+  await page.goto('/map/');
+  let link;
+  if (isMobile) {
+    await page.locator('.btn-map-overflow').click();
+    link = page.locator('.map-overflow-menu').getByRole('menuitem', { name: /GitHub/ });
+  } else {
+    link = page.locator('.sidebar').getByRole('link', { name: 'GitHub', exact: true });
+  }
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', 'https://github.com/vfedoroff/central-texas-motocycle-routes-map');
   await expect(link).toHaveAttribute('target', '_blank');
@@ -97,7 +102,7 @@ test('Places has its own location action and optional nearby road paths', async 
   for (const [name, latitude] of [['near-road',31.01], ['far-road',31.1]] as const) {
     await page.route(`**/${name}.geojson`, route => route.fulfill({ json: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[-97.7,latitude],[-97.6,latitude]] } } }));
   }
-  await page.goto('/');
+  await page.goto('/map/');
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await panel.getByRole('tab', { name: 'Places', exact: true }).click();
   await panel.getByRole('button', { name: /Filters/ }).click();

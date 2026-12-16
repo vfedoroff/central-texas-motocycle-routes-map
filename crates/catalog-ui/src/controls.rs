@@ -23,6 +23,17 @@ pub const ROUTE_CATEGORIES: &[(&str, &str)] = &[
 ];
 
 #[cfg(target_arch = "wasm32")]
+fn route_category_short_label(cat: &str) -> &str {
+    match cat {
+        "Twisties & Canyons" => "Twisties",
+        "Lakes & Rivers" => "Lakes",
+        "German Towns & Culture" => "Towns",
+        "Plains & Ranchlands" => "Plains",
+        _ => cat,
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
 pub const PLACE_CATEGORIES: &[(&str, &str, &str)] = &[
     ("viewpoint", "Viewpoint", "#0284c7"),
     ("nature", "Nature", "#16a34a"),
@@ -79,6 +90,9 @@ pub fn Controls(
     #[prop(default = "desktop")] id_prefix: &'static str,
 ) -> impl IntoView {
     let _ = compact;
+    let _ = places_overlay;
+    let _ = on_places_overlay_toggle;
+    let _ = has_places;
     let (mileage_error, set_mileage_error) = signal(Option::<String>::None);
     let (filters_open, set_filters_open) = signal(false);
     let debounce_timer = Rc::new(RefCell::new(Option::<gloo_timers::callback::Timeout>::None));
@@ -250,16 +264,24 @@ pub fn Controls(
         }
     };
 
+    let handle_search_clear = {
+        let debounce_timer = debounce_timer.clone();
+        move |ev: web_sys::Event| {
+            let target: HtmlInputElement = event_target(&ev);
+            let val = target.value();
+            if val.is_empty() {
+                if let Some(timer) = debounce_timer.borrow_mut().take() {
+                    drop(timer);
+                }
+                on_query_change.run(String::new());
+            }
+        }
+    };
+
     view! {
         <div class="controls-container">
-            // Brand header
-            <header class="brand-header">
-                <h1 class="brand-title">"Ride Atlas"</h1>
-                <span class="brand-subtitle">"Central Texas Routes"</span>
-            </header>
-
             <div class="search-and-tabs">
-                // Search input (catalog only; hidden in Conditions mode)
+                // Search input (catalog only; hidden in Conditions/Alerts mode)
                 <div
                     class="search-bar"
                     style=move || if conditions_active.get() { "display: none;" } else { "display: block;" }
@@ -269,97 +291,150 @@ pub fn Controls(
                         id=search_input_id
                         type="search"
                         class="input-search"
-                        placeholder="Search routes, places..."
+                        placeholder="Search routes, roads, places..."
                         prop:value=move || query.get()
                         on:input=handle_input
+                        on:search=handle_search_clear
                     />
                 </div>
 
                 // Search tabs
-                <nav class="tabs-nav" aria-label="Catalog sections" role="tablist" on:keydown=on_tabs_keydown>
-                    <button
-                        type="button"
-                        role="tab"
-                        id=tab_routes_id
-                        aria-selected=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "true" } else { "false" }
-                        aria-controls=results_panel_id.clone()
-                        tabindex=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "0" } else { "-1" }
-                        class=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "tab-btn tab-active" } else { "tab-btn" }
-                        on:click=move |_| {
-                            on_conditions_change.run(false);
-                            on_kind_change.run(ObjectKind::Route);
-                        }
-                    >
-                        "Routes"
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        id=tab_places_id
-                        aria-selected=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "true" } else { "false" }
-                        aria-controls=results_panel_id.clone()
-                        tabindex=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "0" } else { "-1" }
-                        class=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "tab-btn tab-active" } else { "tab-btn" }
-                        on:click=move |_| {
-                            on_conditions_change.run(false);
-                            on_kind_change.run(ObjectKind::Place);
-                        }
-                    >
-                        "Places"
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        id=tab_conditions_id
-                        aria-selected=move || if conditions_active.get() { "true" } else { "false" }
-                        aria-controls=results_panel_id
-                        tabindex=move || if conditions_active.get() { "0" } else { "-1" }
-                        class=move || if conditions_active.get() { "tab-btn tab-active" } else { "tab-btn" }
-                        on:click=move |_| on_conditions_change.run(true)
-                    >
-                        "Conditions"
-                    </button>
-                </nav>
-                {
-                    let filters_btn_id_for_btn = filters_btn_id.clone();
-                    let filters_btn_id_for_close = filters_btn_id.clone();
-                    let disclosure_id = filters_disclosure_id.clone();
-                    let on_expand_trigger = on_expand.clone();
-                    view! {
+                <div class="tabs-and-toggle">
+                    <nav class="tabs-nav" aria-label="Catalog sections" role="tablist" on:keydown=on_tabs_keydown>
                         <button
                             type="button"
-                            class=move || if filters_open.get() { "btn-toggle-filters is-open" } else { "btn-toggle-filters" }
-                            style=move || if conditions_active.get() { "display: none;" } else { "" }
-                            id=filters_btn_id_for_btn
-                            aria-expanded=move || if filters_open.get() { "true" } else { "false" }
-                            aria-controls=disclosure_id
+                            role="tab"
+                            id=tab_routes_id
+                            aria-selected=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "true" } else { "false" }
+                            aria-controls=results_panel_id.clone()
+                            tabindex=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "0" } else { "-1" }
+                            class=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "tab-btn tab-active" } else { "tab-btn" }
                             on:click=move |_| {
-                                let next = !filters_open.get();
-                                set_filters_open.set(next);
-                                if next {
-                                    if let Some(ref cb) = on_expand_trigger {
-                                        cb.run(());
-                                    }
-                                } else {
-                                    if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                                        if let Some(el) = doc.get_element_by_id(&filters_btn_id_for_close) {
-                                            if let Ok(html) = el.dyn_into::<web_sys::HtmlElement>() {
-                                                let _ = html.focus();
+                                on_conditions_change.run(false);
+                                on_kind_change.run(ObjectKind::Route);
+                            }
+                        >
+                            "Routes"
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id=tab_places_id
+                            aria-selected=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "true" } else { "false" }
+                            aria-controls=results_panel_id.clone()
+                            tabindex=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "0" } else { "-1" }
+                            class=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "tab-btn tab-active" } else { "tab-btn" }
+                            on:click=move |_| {
+                                on_conditions_change.run(false);
+                                on_kind_change.run(ObjectKind::Place);
+                            }
+                        >
+                            "Places"
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id=tab_conditions_id
+                            aria-selected=move || if conditions_active.get() { "true" } else { "false" }
+                            aria-controls=results_panel_id
+                            tabindex=move || if conditions_active.get() { "0" } else { "-1" }
+                            class=move || if conditions_active.get() { "tab-btn tab-active" } else { "tab-btn" }
+                            on:click=move |_| on_conditions_change.run(true)
+                        >
+                            "Alerts"
+                        </button>
+                    </nav>
+                    {
+                        let filters_btn_id_for_btn = filters_btn_id.clone();
+                        let filters_btn_id_for_close = filters_btn_id.clone();
+                        let disclosure_id = filters_disclosure_id.clone();
+                        let on_expand_trigger = on_expand.clone();
+                        view! {
+                            <button
+                                type="button"
+                                class=move || if filters_open.get() { "btn-toggle-filters is-open" } else { "btn-toggle-filters" }
+                                style=move || if conditions_active.get() { "display: none;" } else { "" }
+                                id=filters_btn_id_for_btn
+                                aria-expanded=move || if filters_open.get() { "true" } else { "false" }
+                                aria-controls=disclosure_id
+                                on:click=move |_| {
+                                    let next = !filters_open.get();
+                                    set_filters_open.set(next);
+                                    if next {
+                                        if let Some(ref cb) = on_expand_trigger {
+                                            cb.run(());
+                                        }
+                                    } else {
+                                        if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                                            if let Some(el) = doc.get_element_by_id(&filters_btn_id_for_close) {
+                                                if let Ok(html) = el.dyn_into::<web_sys::HtmlElement>() {
+                                                    let _ = html.focus();
+                                                }
                                             }
                                         }
                                     }
                                 }
-                            }
-                        >
-                            {move || {
-                                let cnt = active_filters_count.get();
-                                if cnt == 0 {
-                                    "Filters".to_string()
+                            >
+                                {move || {
+                                    let cnt = active_filters_count.get();
+                                    if cnt == 0 {
+                                        "Filters".to_string()
+                                    } else {
+                                        format!("Filters ({})", cnt)
+                                    }
+                                }}
+                            </button>
+                        }
+                    }
+                </div>
+
+                // Inline Quick Category Pills for Routes (always accessible without hiding results)
+                {
+                    let on_clear_quick = on_clear_filters.clone();
+                    view! {
+                        <div
+                            class="inline-category-pills"
+                            style=move || {
+                                if !conditions_active.get() && kind.get() == ObjectKind::Route && !filters_open.get() {
+                                    "display: flex;"
                                 } else {
-                                    format!("Filters ({})", cnt)
+                                    "display: none;"
                                 }
-                            }}
-                        </button>
+                            }
+                            role="group"
+                            aria-label="Quick route categories"
+                        >
+                            <button
+                                type="button"
+                                class=move || if categories.get().is_empty() { "cat-pill cat-active" } else { "cat-pill" }
+                                on:click=move |_| on_clear_quick.run(())
+                            >
+                                "All"
+                            </button>
+                            {ROUTE_CATEGORIES.iter().map(|&(cat_name, cat_color)| {
+                                let name_str = cat_name.to_string();
+                                let short = route_category_short_label(cat_name);
+                                let is_sel = {
+                                    let n = name_str.clone();
+                                    move || categories.get().contains(&n)
+                                };
+                                let on_tog = {
+                                    let n = name_str.clone();
+                                    move |_| on_category_toggle.run(n.clone())
+                                };
+                                view! {
+                                    <button
+                                        type="button"
+                                        class=move || if is_sel() { "cat-pill cat-active" } else { "cat-pill" }
+                                        style=move || format!("--cat-color: {};", cat_color)
+                                        on:click=on_tog
+                                    >
+                                        <span class="cat-dot" style=format!("background-color: {};", cat_color)></span>
+                                        {short}
+                                    </button>
+                                }
+                            }).collect_view()}
+                        </div>
                     }
                 }
             </div>
@@ -638,27 +713,8 @@ pub fn Controls(
                     </div>
                 </div>
 
-                // Places overlay toggle & actions
+                // Overlay & saved toggles (Places overlay moved to Floating Map Layer Bar)
                 <div class="overlay-and-actions">
-                    {move || if has_places.get() && kind.get() == ObjectKind::Route {
-                        view! {
-                            <label class="checkbox-label">
-                                <input
-                                    type="checkbox"
-                                    class="checkbox-places"
-                                    prop:checked=move || places_overlay.get()
-                                    on:change=move |ev| {
-                                        let target: HtmlInputElement = event_target(&ev);
-                                        on_places_overlay_toggle.run(target.checked());
-                                    }
-                                />
-                                <span>"Show places on map"</span>
-                            </label>
-                        }.into_any()
-                    } else {
-                        ().into_any()
-                    }}
-
                     {move || (kind.get() == ObjectKind::Place).then(|| view! {
                         <label class="checkbox-label" title="Routes passing within one mile of the selected place, or places in the results">
                             <input type="checkbox" prop:checked=move || nearby_routes.get()

@@ -60,6 +60,7 @@ jobs:
 
       - name: Validate catalog and build production site
         run: |
+          cargo xtask secrets
           cargo xtask validate
           cargo xtask build
 
@@ -67,6 +68,6 @@ jobs:
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_RIDE_ATLAS_511200 }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
-          projectId: ride-atlas-511200
+          projectId: ${{ secrets.FIREBASE_PROJECT_ID }}

@@ -314,11 +314,21 @@ pub fn Results(
                                     }
                                 };
 
+                                let stripe_color = summary
+                                    .color
+                                    .clone()
+                                    .unwrap_or_else(|| "#64748b".to_string());
+
                                 view! {
                                     <li class="result-item">
                                         <article
                                             id=card_id
                                             class=move || if is_selected() { "result-card card-selected" } else { "result-card" }
+                                            style=if summary.key.kind == catalog_model::ObjectKind::Route {
+                                                format!("--route-color: {};", stripe_color)
+                                            } else {
+                                                String::new()
+                                            }
                                             role="button"
                                             tabindex="0"
                                             data-kind=format!("{:?}", summary.key.kind).to_lowercase()
@@ -326,6 +336,11 @@ pub fn Results(
                                             on:click=on_click_select
                                             on:keydown=on_keydown_select
                                         >
+                                            {if summary.key.kind == catalog_model::ObjectKind::Route {
+                                                view! { <span class="card-color-stripe" aria-hidden="true" style=format!("background-color: {};", stripe_color)></span> }.into_any()
+                                            } else {
+                                                ().into_any()
+                                            }}
                                             <div class="card-header">
                                                 <h2 class="card-title">{summary.title.clone()}</h2>
                                                 <button

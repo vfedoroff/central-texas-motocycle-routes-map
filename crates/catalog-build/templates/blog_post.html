@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ title }} — Ride Atlas Blog</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ description }}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Ride Atlas">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    {% if let Some(img) = &cover_image_url %}
+    <meta property="og:image" content="{{ img }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ img }}">
+    {% else %}
+    <meta name="twitter:card" content="summary">
+    {% endif %}
+    <meta name="twitter:title" content="{{ title }}">
+    <meta name="twitter:description" content="{{ description }}">
+    <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
+    <link rel="stylesheet" href="/static/site.css">
+    <script type="application/ld+json">{{ json_ld|safe }}</script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link">
+                <span class="brand-mark" aria-hidden="true">RA</span>
+                <span>Ride Atlas</span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/blog/" class="nav-link is-active" aria-current="page">Blog</a>
+                <a href="/about/" class="nav-link">About</a>
+                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="article-wrap">
+        <a href="/blog/" class="back-link">&larr; Back to Blog</a>
+
+        <article>
+            <header class="article-header">
+                <div class="article-meta">
+                    <span class="badge {% if is_announcement %}badge-announcement{% else %}badge-story{% endif %}">{{ kind_label }}</span>
+                    {% if draft %}<span class="badge badge-draft">Draft</span>{% endif %}
+                    <time class="post-date" datetime="{{ published_on }}">Published {{ published_on }}</time>
+                    {% if let Some(updated) = &updated_on %}
+                    <span class="post-date">· Updated {{ updated }}</span>
+                    {% endif %}
+                </div>
+                <h1 class="article-title">{{ title }}</h1>
+                <p class="article-summary">{{ description }}</p>
+            </header>
+
+            {% if let Some(cover) = &cover_photo %}
+            <figure class="article-cover">
+                <img src="{{ cover.src }}" alt="{{ cover.alt }}">
+                {% if !cover.caption.is_empty() %}
+                <figcaption>{{ cover.caption }}</figcaption>
+                {% endif %}
+            </figure>
+            {% endif %}
+
+            <div class="article-body">
+                {{ body_html|safe }}
+            </div>
+
+            {% if !related_routes.is_empty() %}
+            <section class="related-routes-box" aria-label="Routes mentioned in this post">
+                <h2>Routes Mentioned in This Post</h2>
+                <div class="related-routes-grid">
+                    {% for route in &related_routes %}
+                    <a href="{{ route.map_url }}" class="related-route-link">
+                        <span class="related-route-stripe" style="background-color: {{ route.color }};"></span>
+                        <div>
+                            <div style="font-weight: 700; font-size: 14px;">{{ route.title }}</div>
+                            <div style="font-size: 12.5px; color: var(--muted);">{{ route.distance_label }} · {{ route.route_type_label }} · Open on Map &rarr;</div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if !related_places.is_empty() %}
+            <section class="related-routes-box" aria-label="Places mentioned in this post">
+                <h2>Stops &amp; Places Mentioned</h2>
+                <div class="related-routes-grid">
+                    {% for place in &related_places %}
+                    <a href="{{ place.map_url }}" class="related-route-link">
+                        <div>
+                            <div style="font-weight: 700; font-size: 14px;">{{ place.title }}</div>
+                            <div style="font-size: 12.5px; color: var(--muted);">Open on Map &rarr;</div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </article>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/">Home</a>
+                <a href="/map/">Map</a>
+                <a href="/blog/">Blog</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="/about/">About</a>
+                <a href="/privacy/">Privacy Policy</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

@@ -6,7 +6,7 @@ const id = 'lime-creek-road-lake-travis-loop';
 const manifestUrl = `/data/offline/routes/${id}.json`;
 
 test('legacy pack without version metadata requires refresh even for same-size content', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/map/');
   await expect(page.getByRole('searchbox', { name: 'Search catalog' })).toBeVisible();
   await page.evaluate(async ({ id, manifestUrl }) => {
     const manifest = await (await fetch(manifestUrl)).json();
@@ -22,7 +22,7 @@ test('legacy pack without version metadata requires refresh even for same-size c
 });
 
 test('outdated legacy packs do not add offline controls to route details', async ({ page, isMobile }) => {
-  await page.goto('/');
+  await page.goto('/map/');
   await expect(page.getByRole('searchbox', { name: 'Search catalog' })).toBeVisible();
   await page.evaluate(async (id) => (window as any).CatalogPWA.downloadPack(id, () => {}), id);
   await page.route(manifestUrl, async route => {
@@ -37,6 +37,5 @@ test('outdated legacy packs do not add offline controls to route details', async
   await expect(panel.locator('.detail-title')).toBeVisible();
   await expect(panel.locator('.offline-pack-section')).toHaveCount(0);
   await expect(panel.getByRole('button', { name: /offline pack/i })).toHaveCount(0);
-  await panel.locator('.export-route-summary').click();
   await expect(panel.locator('.detail-gpx-download')).toBeVisible();
 });

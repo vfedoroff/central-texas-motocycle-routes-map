@@ -4,6 +4,7 @@ members = [
     "crates/catalog-build",
     "crates/catalog-ui",
     "crates/xtask",
+    "services/api",
 ]
 resolver = "2"
 

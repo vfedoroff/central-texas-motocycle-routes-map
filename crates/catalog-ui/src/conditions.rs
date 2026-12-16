@@ -24,6 +24,22 @@ pub struct ConditionAlert {
     pub to: String,
     pub desc: String,
     pub detour: bool,
+    #[serde(default)]
+    pub lat: Option<f64>,
+    #[serde(default)]
+    pub lon: Option<f64>,
+    #[serde(default)]
+    pub route_ids: Vec<String>,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub verified_on: Option<String>,
+    #[serde(default)]
+    pub valid_until: Option<String>,
+    #[serde(default)]
+    pub source_label: Option<String>,
+    #[serde(default)]
+    pub source_url: Option<String>,
 }
 
 impl ConditionAlert {
@@ -114,6 +130,7 @@ pub fn ConditionsPanel(
     filter: Signal<ConditionsFilter>,
     on_filter_change: Callback<ConditionsFilter>,
     on_retry: Callback<()>,
+    #[prop(default = Callback::new(|_| {}))] on_focus_alert: Callback<(f64, f64)>,
     #[prop(default = "desktop")] id_prefix: &'static str,
 ) -> impl IntoView {
     let toggle_id = format!("{}-conditions-toggle", id_prefix);
@@ -203,11 +220,37 @@ pub fn ConditionsPanel(
                                     } else {
                                         format!("{} → {}", alert.from, alert.to)
                                     };
+                                    let coords = alert.lat.zip(alert.lon);
+                                    let card_class = if coords.is_some() {
+                                        "condition-card is-clickable"
+                                    } else {
+                                        "condition-card"
+                                    };
                                     view! {
-                                        <article class="condition-card">
+                                        <article
+                                            class=card_class
+                                            tabindex=if coords.is_some() { Some("0") } else { None }
+                                            role=if coords.is_some() { Some("button") } else { None }
+                                            on:click=move |_| {
+                                                if let Some((lat, lon)) = coords {
+                                                    on_focus_alert.run((lat, lon));
+                                                }
+                                            }
+                                            on:keydown=move |ev: web_sys::KeyboardEvent| {
+                                                if let Some((lat, lon)) = coords {
+                                                    if ev.key() == "Enter" || ev.key() == " " {
+                                                        ev.prevent_default();
+                                                        on_focus_alert.run((lat, lon));
+                                                    }
+                                                }
+                                            }
+                                        >
                                             <header class="condition-card-head">
                                                 <span class=alert.badge_class()>{alert.badge_label()}</span>
                                                 <strong class="condition-road">{alert.road.clone()}</strong>
+                                                {coords.map(|_| view! {
+                                                    <span class="condition-view-cue">"View on map →"</span>
+                                                })}
                                             </header>
                                             {(!limits.is_empty()).then(|| view! {
                                                 <p class="condition-limits">{limits}</p>
@@ -217,6 +260,34 @@ pub fn ConditionsPanel(
                                             })}
                                             {alert.detour.then(|| view! {
                                                 <p class="condition-detour">"Detour in place"</p>
+                                            })}
+                                            {(alert.source.as_deref() == Some("curated")).then(|| {
+                                                let source_label = alert.source_label.clone().unwrap_or_else(|| "Curated source".to_string());
+                                                let safe_url = alert.source_url.as_ref().filter(|u| u.starts_with("https://")).cloned();
+                                                let dates_text = match (&alert.verified_on, &alert.valid_until) {
+                                                    (Some(v), Some(u)) => format!(" · Verified {v} · valid thru {u}"),
+                                                    (Some(v), None) => format!(" · Verified {v}"),
+                                                    (None, Some(u)) => format!(" · Valid thru {u}"),
+                                                    (None, None) => String::new(),
+                                                };
+                                                view! {
+                                                    <p class="condition-meta">
+                                                        {match safe_url {
+                                                            Some(url) => view! {
+                                                                <a
+                                                                    href=url
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    on:click=move |ev: web_sys::MouseEvent| ev.stop_propagation()
+                                                                >
+                                                                    {source_label}
+                                                                </a>
+                                                            }.into_any(),
+                                                            None => view! { <span>{source_label}</span> }.into_any(),
+                                                        }}
+                                                        <span>{dates_text}</span>
+                                                    </p>
+                                                }
                                             })}
                                         </article>
                                     }

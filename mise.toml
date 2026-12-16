@@ -2,12 +2,16 @@
 rust = "1.99.0"
 node = "24.21.0"
 "cargo:trunk" = "0.21.14"
+gitleaks = "8.30.1"
+prek = "0.6.1"
 
 [tasks.setup]
-description = "Install components for the pinned Rust toolchain"
+description = "Install components and Git hooks for the pinned Rust toolchain"
 run = [
   "rustup target add --toolchain 1.99.0 wasm32-unknown-unknown",
   "rustup component add --toolchain 1.99.0 rustfmt clippy",
+  "git config --unset-all core.hooksPath || true",
+  "prek install --install-hooks --hook-type pre-commit --hook-type pre-push",
 ]
 
 [tasks."fmt:check"]
@@ -37,3 +41,22 @@ run = "npm run test:browser"
 [tasks.check]
 description = "Current stage: formatting, clippy, and Rust tests via cargo-xtask"
 run = "cargo xtask check"
+
+[tasks.secrets]
+description = "Scan tracked files for secrets and forbidden cloud configs"
+run = "cargo xtask secrets"
+
+[tasks.gitleaks]
+description = "Scan staged Git changes with gitleaks"
+run = "gitleaks git --staged --redact --config .gitleaks.toml"
+
+[tasks.hooks]
+description = "Run all pre-commit hooks locally across repository files"
+run = "prek run --all-files"
+
+[tasks."hooks:install"]
+description = "Install local prek Git pre-commit and pre-push hooks"
+run = [
+  "git config --unset-all core.hooksPath || true",
+  "prek install --install-hooks --hook-type pre-commit --hook-type pre-push",
+]

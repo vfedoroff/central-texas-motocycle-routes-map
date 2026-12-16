@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Ride Atlas — Curated Central Texas Motorcycle Routes</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country.">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ride Atlas">
+    <meta property="og:title" content="Ride Atlas — Central Texas Motorcycle Routes">
+    <meta property="og:description" content="Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country.">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Ride Atlas — Central Texas Motorcycle Routes">
+    <meta name="twitter:description" content="Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
+    <link rel="stylesheet" href="/static/site.css">
+    <script type="application/ld+json">{{ json_ld|safe }}</script>
+    <script>
+      if (window.location.search && window.location.search.indexOf('kind=') !== -1) {
+        window.location.replace('/map/' + window.location.search + window.location.hash);
+      }
+    </script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link">
+                <span class="brand-mark" aria-hidden="true">RA</span>
+                <span>Ride Atlas</span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/" class="nav-link is-active" aria-current="page">Home</a>
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/blog/" class="nav-link">Blog</a>
+                <a href="/about/" class="nav-link">About</a>
+                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
+            </nav>
+        </div>
+    </header>
+
+    {% if let Some(notice) = &pinned_notice %}
+    <div id="pinned-notice-bar" class="pinned-notice-bar" role="region" aria-label="Pinned announcement">
+        <div class="pinned-notice-inner">
+            <div class="pinned-notice-body">
+                <span class="badge badge-announcement">Announcement</span>
+                {% if notice.draft %}<span class="badge badge-draft">Draft</span>{% endif %}
+                <span><strong>{{ notice.title }}</strong> — {{ notice.summary }}</span>
+                <a href="{{ notice.url }}" class="pinned-notice-link">Read update &rarr;</a>
+            </div>
+            <button type="button" id="btn-dismiss-notice" class="pinned-notice-dismiss" aria-label="Dismiss announcement">Dismiss</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <main class="site-wrap page-main">
+        <section class="hero-card" aria-labelledby="hero-heading">
+            <div>
+                <span class="hero-eyebrow">Central Texas &amp; Hill Country</span>
+                <h1 id="hero-heading" class="hero-title">Curated Paved Motorcycle Routes in Central Texas</h1>
+                <p class="hero-lead">{{ route_count }} vetted routes &amp; corridors, {{ place_count }} scenic stops, free GPX &amp; GeoJSON downloads, Google Maps directions, and live TxDOT road alerts.</p>
+                <div class="hero-actions">
+                    <a href="/map/" class="btn-primary">Explore Interactive Map &rarr;</a>
+                    <a href="/blog/" class="btn-secondary">Read Ride Blog</a>
+                </div>
+                <div class="quick-jumps">
+                    <span class="quick-jumps-label">Jump to:</span>
+                    <a href="/map/" class="jump-chip">All {{ route_count }} Routes</a>
+                    <a href="/blog/?type=announcement" class="jump-chip">Announcements</a>
+                    <a href="/blog/?type=story" class="jump-chip">Ride Stories</a>
+                    <a href="/about/" class="jump-chip">How It Works</a>
+                </div>
+            </div>
+            <div class="hero-preview" aria-hidden="true">
+                <div class="hero-preview-header">
+                    <span>Interactive Route Atlas</span>
+                    <span>{{ route_count }} routes · {{ place_count }} places</span>
+                </div>
+                <svg viewBox="0 0 320 180">
+                    <path d="M 35 120 Q 95 60 170 90 T 285 65" fill="none" stroke="#e74c3c" stroke-width="3.5" stroke-linecap="round" />
+                    <path d="M 60 40 C 110 30, 130 120, 195 140" fill="none" stroke="#2980b9" stroke-width="3" stroke-linecap="round" />
+                    <path d="M 140 145 C 185 110, 235 130, 270 115" fill="none" stroke="#27ae60" stroke-width="3" stroke-linecap="round" />
+                    <path d="M 110 75 C 125 50, 165 55, 155 95 C 145 120, 100 105, 110 75 Z" fill="none" stroke="#6453B8" stroke-width="3" />
+                    <circle cx="132" cy="74" r="5" fill="#e74c3c" />
+                    <text x="16" y="164" fill="currentColor" font-size="12" opacity="0.7">Austin · Hill Country · Llano · Bandera</text>
+                </svg>
+            </div>
+        </section>
+
+        <section aria-labelledby="pillars-heading">
+            <div class="section-head">
+                <h2 id="pillars-heading" class="section-title">What You Can Do on Ride Atlas</h2>
+            </div>
+            <div class="pillars-grid">
+                <article class="pillar-card">
+                    <div>
+                        <span class="pillar-kicker">Interactive Map (/map/)</span>
+                        <h3 class="pillar-title">1. Plan &amp; Navigate Routes</h3>
+                        <p class="pillar-desc">Filter {{ route_count }} paved loops and corridors, view {{ place_count }} stops, check live TxDOT alerts, open Google Maps, or download GPX.</p>
+                    </div>
+                    <a href="/map/" class="pillar-cta">Open Interactive Map &rarr;</a>
+                </article>
+                <article class="pillar-card">
+                    <div>
+                        <span class="pillar-kicker">Announcements (/blog/)</span>
+                        <h3 class="pillar-title">2. Announcements &amp; Updates</h3>
+                        <p class="pillar-desc">Read project updates, new route additions, and curated notices highlighted for Central Texas riders.</p>
+                    </div>
+                    <a href="/blog/?type=announcement" class="pillar-cta">View Announcements &rarr;</a>
+                </article>
+                <article class="pillar-card">
+                    <div>
+                        <span class="pillar-kicker">Stories (/blog/)</span>
+                        <h3 class="pillar-title">3. Ride Stories &amp; Guides</h3>
+                        <p class="pillar-desc">Read ride notes, trip reports, and road write-ups—each linked directly to the routes on the map.</p>
+                    </div>
+                    <a href="/blog/?type=story" class="pillar-cta">Read Ride Stories &rarr;</a>
+                </article>
+            </div>
+        </section>
+
+        {% if !featured_routes.is_empty() %}
+        <section aria-labelledby="featured-heading">
+            <div class="section-head">
+                <h2 id="featured-heading" class="section-title">Featured Starter Rides</h2>
+                <a href="/map/" class="section-link">View all {{ route_count }} routes on map &rarr;</a>
+            </div>
+            <div class="featured-grid">
+                {% for route in &featured_routes %}
+                <a href="{{ route.map_url }}" class="route-card">
+                    <div class="route-card-media">
+                        <img src="{{ route.image_url }}" alt="{{ route.title }} route map preview" class="route-card-img" loading="lazy" width="1200" height="630">
+                        <span class="route-card-badge">
+                            <span class="route-color-dot" style="background-color: {{ route.color }};"></span>
+                            {{ route.distance_label }} · {{ route.route_type_label }}
+                        </span>
+                    </div>
+                    <div class="route-card-body">
+                        <div class="route-card-meta">
+                            <span>{{ route.category }}</span>
+                        </div>
+                        <h3 class="route-card-title">{{ route.title }}</h3>
+                        <p class="route-card-summary">{{ route.summary }}</p>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <section aria-labelledby="latest-posts-heading">
+            <div class="section-head">
+                <h2 id="latest-posts-heading" class="section-title">Latest Announcements &amp; Stories</h2>
+                <a href="/blog/" class="section-link">All posts &amp; RSS &rarr;</a>
+            </div>
+            {% if recent_posts.is_empty() %}
+            <div class="empty-state">
+                <p>Ride announcements and stories will appear here soon. Meanwhile, explore all {{ route_count }} routes on the <a href="/map/">interactive map</a>.</p>
+            </div>
+            {% else %}
+            <div class="posts-grid">
+                {% for post in &recent_posts %}
+                <article class="post-card {% if post.pinned %}is-pinned{% endif %}">
+                    <div class="post-card-top">
+                        <div>
+                            <span class="badge {% if post.is_announcement %}badge-announcement{% else %}badge-story{% endif %}">{{ post.kind_label }}</span>
+                            {% if post.draft %}<span class="badge badge-draft">Draft</span>{% endif %}
+                        </div>
+                        <time class="post-date" datetime="{{ post.published_on }}">{{ post.published_on }}</time>
+                    </div>
+                    <h3 class="post-card-title"><a href="{{ post.url }}">{{ post.title }}</a></h3>
+                    <p class="post-card-summary">{{ post.summary }}</p>
+                    <div class="post-card-footer">
+                        <a href="{{ post.url }}" class="section-link">Read post &rarr;</a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/map/">Map</a>
+                <a href="/blog/">Blog</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="/about/">About</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+            </div>
+        </div>
+    </footer>
+
+    {% if let Some(notice) = &pinned_notice %}
+    <script>
+      (function () {
+        var key = 'ride_atlas_dismiss_notice_{{ notice.id }}';
+        var bar = document.getElementById('pinned-notice-bar');
+        var btn = document.getElementById('btn-dismiss-notice');
+        if (!bar || !btn) return;
+        try {
+          if (localStorage.getItem(key) === '1') {
+            bar.style.display = 'none';
+          }
+          btn.addEventListener('click', function () {
+            localStorage.setItem(key, '1');
+            bar.style.display = 'none';
+          });
+        } catch (e) {}
+      })();
+    </script>
+    {% endif %}
+</body>
+</html>

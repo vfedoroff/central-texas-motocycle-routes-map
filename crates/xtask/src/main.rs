@@ -1,3 +1,5 @@
+mod secrets;
+
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 use std::{
@@ -56,6 +58,12 @@ enum Commands {
         #[arg(long, default_value = ".")]
         root: PathBuf,
     },
+    /// Scan tracked or staged files for secrets and forbidden cloud configs
+    Secrets {
+        /// Scan only staged files (for git pre-commit hook)
+        #[arg(long)]
+        staged: bool,
+    },
 }
 
 fn run_command(cmd: &mut Command, desc: &str) -> Result<()> {
@@ -77,6 +85,7 @@ fn check_all() -> Result<()> {
     run_fmt(false)?;
     run_clippy()?;
     run_test()?;
+    secrets::run_secret_scan(Path::new("."), false)?;
     eprintln!("==> [xtask] All workspace checks passed!");
     Ok(())
 }
@@ -214,6 +223,7 @@ fn main() -> Result<()> {
             development,
         } => run_build(&root, &out, development)?,
         Commands::Fixture { root } => run_fixture(&root)?,
+        Commands::Secrets { staged } => secrets::run_secret_scan(Path::new("."), staged)?,
     }
     Ok(())
 }

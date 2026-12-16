@@ -22,7 +22,22 @@ extern "C" {
     pub fn set_places_js(this: &JsMapAdapter, points: &JsValue);
 
     #[wasm_bindgen(method, js_name = setConditions)]
-    pub fn set_conditions_js(this: &JsMapAdapter, visible: bool, filter: &str, force: bool);
+    pub fn set_conditions_js(
+        this: &JsMapAdapter,
+        visible: bool,
+        filter: &str,
+        force: bool,
+        should_fetch: bool,
+    );
+
+    #[wasm_bindgen(method, js_name = setHillCountry)]
+    pub fn set_hill_country_js(this: &JsMapAdapter, visible: bool);
+
+    #[wasm_bindgen(method, js_name = focusCondition)]
+    pub fn focus_condition_js(this: &JsMapAdapter, lat: f64, lon: f64);
+
+    #[wasm_bindgen(method, js_name = setLegendText)]
+    pub fn set_legend_text_js(this: &JsMapAdapter, text: &str);
 
     #[wasm_bindgen(method, js_name = setSelection)]
     pub fn set_selection_js(this: &JsMapAdapter, key: &JsValue, feature: &JsValue);
@@ -95,9 +110,27 @@ impl LeafletMap {
         }
     }
 
-    pub fn set_conditions(&self, visible: bool, filter: &str, force: bool) {
+    pub fn set_conditions(&self, visible: bool, filter: &str, force: bool, should_fetch: bool) {
         if let Some(ref adapter) = self.adapter {
-            adapter.set_conditions_js(visible, filter, force);
+            adapter.set_conditions_js(visible, filter, force, should_fetch);
+        }
+    }
+
+    pub fn set_hill_country(&self, visible: bool) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.set_hill_country_js(visible);
+        }
+    }
+
+    pub fn focus_condition(&self, lat: f64, lon: f64) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.focus_condition_js(lat, lon);
+        }
+    }
+
+    pub fn set_legend_text(&self, text: &str) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.set_legend_text_js(text);
         }
     }
 

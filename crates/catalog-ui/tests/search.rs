@@ -452,11 +452,13 @@ fn test_catalog_state_places_overlay_and_hidden_overlay_selection() {
     let mut state = CatalogState::new();
     let index = sample_index();
 
-    // Default: overlay is visible, routes tab is active
+    // Default: overlay is hidden for a clean routes-first map, routes tab is active
     assert_eq!(state.filter.kind, ObjectKind::Route);
-    assert!(state.places_overlay_visible);
+    assert!(!state.places_overlay_visible);
+    assert_eq!(state.visible_place_keys(&index).len(), 0);
 
-    // Visible place keys returns all places matching query/bounds, ignoring route kind/categories
+    // Visible place keys returns all places matching query/bounds when overlay is enabled
+    state.set_places_overlay_visible(true);
     let places = state.visible_place_keys(&index);
     assert_eq!(places.len(), 2);
 
@@ -793,6 +795,7 @@ fn test_place_category_filter() {
         vec!["Twisties & Canyons".to_string()]
     );
     // Route category filter must not hide places when places overlay is visible
+    state.set_places_overlay_visible(true);
     assert_eq!(state.visible_place_keys(&index).len(), 4);
 
     state.set_kind(ObjectKind::Place);

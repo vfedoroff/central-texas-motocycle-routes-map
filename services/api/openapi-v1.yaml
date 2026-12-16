@@ -1,0 +1,578 @@
+openapi: 3.1.0
+info:
+  title: Ride Atlas API
+  version: 1.0.0
+  description: |
+    Versioned HTTP API for Ride Atlas web and future iOS clients.
+    Dynamic road-condition aggregation, spatial route matching, and mobile bootstrap
+    metadata backed by the Git-authored static catalog on ride.v79tx.com.
+servers:
+  - url: https://ride.v79tx.com
+    description: Production Firebase Hosting proxy to Cloud Run
+  - url: http://127.0.0.1:8080
+    description: Local development API server
+
+paths:
+  /api/v1/health:
+    get:
+      operationId: getHealth
+      summary: Service health and route-index readiness
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/v1/bootstrap:
+    get:
+      operationId: getBootstrap
+      summary: Client bootstrap manifest, catalog version, and counts
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: Optional ETag from a previous response for conditional 304 checks.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current catalog version, endpoints, and feature flags
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BootstrapData"
+        "304":
+          description: Not Modified (matching ETag)
+          headers:
+            ETag:
+              schema:
+                type: string
+        "400":
+          description: Unknown query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "405":
+          description: Method not allowed (only GET, HEAD, OPTIONS supported)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "414":
+          description: Request URI too long (> 512 bytes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Per-IP or global rate limit exceeded
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Server busy (`server_busy`) or daily egress circuit breaker active (`budget_guard_active`)
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "504":
+          description: Request handler timed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /api/v1/conditions:
+    get:
+      operationId: getConditions
+      summary: Normalized TxDOT DriveTexas road alerts matched to catalog routes
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          description: Optional ETag from a previous response for conditional 304 checks.
+          schema:
+            type: string
+        - name: route_id
+          in: query
+          required: false
+          description: Filter alerts to those within the configured threshold of the given route ID.
+          schema:
+            type: string
+        - name: filter
+          in: query
+          required: false
+          description: Alert category filter (`all`, `closures`, `chip_seal`).
+          schema:
+            type: string
+            enum: [all, closures, chip_seal]
+            default: all
+        - name: include_geometry
+          in: query
+          required: false
+          description: Include GeoJSON features alongside normalized alerts.
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: Normalized alerts with server-computed route associations
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConditionsResponse"
+        "304":
+          description: Not Modified (matching ETag)
+          headers:
+            ETag:
+              schema:
+                type: string
+        "400":
+          description: Invalid or unknown query parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "405":
+          description: Method not allowed (only GET, HEAD, OPTIONS supported)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "414":
+          description: Request URI too long (> 512 bytes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Per-IP or global rate limit exceeded
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: TxDOT upstream unavailable (`upstream_unavailable`), server busy (`server_busy`), or daily egress circuit breaker active (`budget_guard_active`)
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "504":
+          description: Request handler timed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, service, version, routes_indexed, cache_warm, cache_age_secs]
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: ride-atlas-api
+        version:
+          type: string
+          example: 0.1.0
+        routes_indexed:
+          type: integer
+        cache_warm:
+          type: boolean
+        cache_age_secs:
+          type: ["integer", "null"]
+
+    BootstrapCounts:
+      type: object
+      required: [routes, places, posts]
+      properties:
+        routes:
+          type: integer
+        places:
+          type: integer
+        posts:
+          type: integer
+
+    BootstrapEndpoints:
+      type: object
+      required: [catalog_index, posts_index, conditions, health]
+      properties:
+        catalog_index:
+          type: string
+          format: uri
+        posts_index:
+          type: string
+          format: uri
+        conditions:
+          type: string
+        health:
+          type: string
+
+    BootstrapFeatures:
+      type: object
+      required: [blog, conditions_api, offline_packs]
+      properties:
+        blog:
+          type: boolean
+        conditions_api:
+          type: boolean
+        offline_packs:
+          type: boolean
+
+    BootstrapData:
+      type: object
+      required:
+        - schema_version
+        - catalog_version
+        - min_ios_version
+        - site_url
+        - endpoints
+        - counts
+        - features
+      properties:
+        schema_version:
+          type: integer
+          example: 1
+        catalog_version:
+          type: string
+        min_ios_version:
+          type: string
+          example: 1.0.0
+        site_url:
+          type: string
+          format: uri
+        endpoints:
+          $ref: "#/components/schemas/BootstrapEndpoints"
+        counts:
+          $ref: "#/components/schemas/BootstrapCounts"
+        features:
+          $ref: "#/components/schemas/BootstrapFeatures"
+
+    ConditionAlert:
+      type: object
+      required: [id, road, type, severity, seal, from, to, desc, detour, route_ids]
+      properties:
+        id:
+          type: string
+        road:
+          type: string
+        type:
+          type: string
+          description: TxDOT condition code (`C`, `Z`, `D`, `F`, `A`, `O`)
+        severity:
+          type: string
+          enum: [critical, warning, info]
+        seal:
+          type: boolean
+        from:
+          type: string
+        to:
+          type: string
+        desc:
+          type: string
+        detour:
+          type: boolean
+        lat:
+          type: ["number", "null"]
+        lon:
+          type: ["number", "null"]
+        route_ids:
+          type: array
+          items:
+            type: string
+        source:
+          type: ["string", "null"]
+          enum: [txdot, curated, null]
+        verified_on:
+          type: ["string", "null"]
+          format: date
+        valid_until:
+          type: ["string", "null"]
+          format: date
+        source_label:
+          type: ["string", "null"]
+        source_url:
+          type: ["string", "null"]
+          format: uri
+
+    ConditionFeatureProps:
+      type: object
+      required: [id, road, type, severity, seal, from, to, desc, detour, route_ids]
+      properties:
+        id:
+          type: string
+        road:
+          type: string
+        type:
+          type: string
+        severity:
+          type: string
+          enum: [critical, warning, info]
+        seal:
+          type: boolean
+        from:
+          type: string
+        to:
+          type: string
+        desc:
+          type: string
+        detour:
+          type: boolean
+        route_ids:
+          type: array
+          items:
+            type: string
+        source:
+          type: ["string", "null"]
+        verified_on:
+          type: ["string", "null"]
+        valid_until:
+          type: ["string", "null"]
+        source_label:
+          type: ["string", "null"]
+        source_url:
+          type: ["string", "null"]
+
+    ConditionFeature:
+      type: object
+      required: [type, geometry, properties]
+      properties:
+        type:
+          type: string
+          const: Feature
+        geometry:
+          type: object
+        properties:
+          $ref: "#/components/schemas/ConditionFeatureProps"
+
+    ConditionsResponse:
+      type: object
+      required:
+        - schema_version
+        - updated_at
+        - updated_label
+        - source
+        - stale
+        - total
+        - alerts
+      properties:
+        schema_version:
+          type: integer
+          example: 1
+        updated_at:
+          type: string
+          format: date-time
+        updated_label:
+          type: string
+          example: 12:30 PM CT
+        source:
+          type: string
+          example: TxDOT DriveTexas
+        stale:
+          type: boolean
+        upstream_error:
+          type: ["string", "null"]
+        total:
+          type: integer
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConditionAlert"
+        features:
+          type: ["array", "null"]
+          items:
+            $ref: "#/components/schemas/ConditionFeature"
+
+    ApiError:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+
+    # Static catalog & blog schemas served directly by Firebase Hosting CDN
+    ObjectKey:
+      type: object
+      required: [kind, id]
+      properties:
+        kind:
+          type: string
+          enum: [route, road, place]
+        id:
+          type: string
+
+    CatalogSummary:
+      type: object
+      required: [key, title, summary, search_text, bounds, page_url, detail_url]
+      properties:
+        key:
+          $ref: "#/components/schemas/ObjectKey"
+        title:
+          type: string
+        summary:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        search_text:
+          type: string
+        bounds:
+          type: array
+          items:
+            type: number
+          minItems: 4
+          maxItems: 4
+        point:
+          type: ["array", "null"]
+          items:
+            type: number
+        category:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        distance_mi:
+          type: ["number", "null"]
+        place_category:
+          type: ["string", "null"]
+        route_type:
+          type: ["string", "null"]
+        start_label:
+          type: ["string", "null"]
+        page_url:
+          type: string
+        detail_url:
+          type: string
+        overview_url:
+          type: ["string", "null"]
+        geometry_url:
+          type: ["string", "null"]
+
+    CatalogIndex:
+      type: object
+      required: [schema_version, objects]
+      properties:
+        schema_version:
+          type: integer
+        objects:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogSummary"
+
+    ObjectDetail:
+      type: object
+      required: [schema_version, key, title, summary, body_html, body_markdown, bounds]
+      properties:
+        schema_version:
+          type: integer
+        key:
+          $ref: "#/components/schemas/ObjectKey"
+        title:
+          type: string
+        summary:
+          type: string
+        body_html:
+          type: string
+        body_markdown:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        bounds:
+          type: array
+          items:
+            type: number
+        category:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        distance_mi:
+          type: ["number", "null"]
+        via:
+          type: ["string", "null"]
+
+    BlogPostSummary:
+      type: object
+      required: [id, kind, title, summary, published_on, pinned, draft, url]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [announcement, story]
+        title:
+          type: string
+        summary:
+          type: string
+        published_on:
+          type: string
+        updated_on:
+          type: ["string", "null"]
+        pinned:
+          type: boolean
+        expires_on:
+          type: ["string", "null"]
+        draft:
+          type: boolean
+        url:
+          type: string
+        related_routes:
+          type: array
+          items:
+            type: string
+        related_places:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+    BlogPostDetail:
+      allOf:
+        - $ref: "#/components/schemas/BlogPostSummary"
+        - type: object
+          required: [schema_version, body_markdown, body_html]
+          properties:
+            schema_version:
+              type: integer
+            body_markdown:
+              type: string
+            body_html:
+              type: string

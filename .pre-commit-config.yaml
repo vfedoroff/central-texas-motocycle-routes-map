@@ -1,0 +1,50 @@
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  - repo: builtin
+    hooks:
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=3072"]
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+      - id: detect-private-key
+
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (staged secrets scan)
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec gitleaks git --staged --redact --config .gitleaks.toml'
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: xtask-secrets-staged
+        name: cargo xtask secrets --staged
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec cargo xtask secrets --staged'
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: rustfmt
+        name: cargo xtask fmt (Rust formatting check)
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec cargo xtask fmt'
+        language: system
+        types: [rust]
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: xtask-secrets-all
+        name: cargo xtask secrets (full tracked policy scan)
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec cargo xtask secrets'
+        language: system
+        pass_filenames: false
+        stages: [pre-push]
+
+      - id: xtask-validate
+        name: cargo xtask validate (catalog integrity)
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec cargo xtask validate'
+        language: system
+        pass_filenames: false
+        stages: [pre-push]

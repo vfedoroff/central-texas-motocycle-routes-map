@@ -19,7 +19,7 @@ test.describe('object selection and details', () => {
       }
     });
 
-    await page.goto('/?kind=route&id=the-three-twisted-sisters-circuit');
+    await page.goto('/map/?kind=route&id=the-three-twisted-sisters-circuit');
     const panel = getPanel(page, isMobile);
 
     await expect(panel.locator('.detail-view')).toBeVisible();
@@ -38,12 +38,7 @@ test.describe('object selection and details', () => {
     await expect(pageLink).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Share ride', exact: true })).toBeVisible();
 
-    // Export route disclosure
-    const exportDisclosure = panel.locator('.export-route-disclosure');
-    await expect(exportDisclosure).toBeVisible();
-    await exportDisclosure.locator('.export-route-summary').click();
-
-    // GPX download link
+    // GPX download link is directly visible in primary actions
     const gpxLink = panel.locator('.detail-gpx-download');
     await expect(gpxLink).toBeVisible();
     await expect(gpxLink).toHaveAttribute('href', '/downloads/routes/the-three-twisted-sisters-circuit.gpx');
@@ -54,7 +49,7 @@ test.describe('object selection and details', () => {
   });
 
   test('unknown object key shows message without blanking the map', async ({ page, isMobile }) => {
-    await page.goto('/?kind=route&id=non-existent-fake-route');
+    await page.goto('/map/?kind=route&id=non-existent-fake-route');
     const panel = getPanel(page, isMobile);
 
     // Error message displayed
@@ -77,7 +72,7 @@ test.describe('object selection and details', () => {
   });
 
   test('QA-07: route navigation manages keyboard focus between cards and details', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
     const firstCard = panel.locator('.result-card').first();
@@ -100,7 +95,7 @@ test.describe('object selection and details', () => {
   });
 
   test('route focus follows open and return and has accessible Save names', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
     const firstCard = panel.locator('.result-card').first();
@@ -147,7 +142,7 @@ test.describe('object selection and details', () => {
   });
 
   test('close behavior restores prior filters and pagination', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
     // Apply a search query
@@ -181,7 +176,7 @@ test.describe('object selection and details', () => {
       await route.continue();
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -196,7 +191,7 @@ test.describe('object selection and details', () => {
     // Immediately click back or switch: let's navigate to route B directly via URL
     // Or select Route B
     await page.evaluate(() => {
-      window.history.pushState(null, '', '/?kind=route&id=lake-victor-burnet-backcountry-sweep');
+      window.history.pushState(null, '', '/map/?kind=route&id=lake-victor-burnet-backcountry-sweep');
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
@@ -255,7 +250,7 @@ test.describe('object selection and details', () => {
       });
     });
 
-    await page.goto('/?kind=route&id=text-only-fixture');
+    await page.goto('/map/?kind=route&id=text-only-fixture');
     const panel = getPanel(page, isMobile);
 
     await expect(panel.locator('.detail-title')).toHaveText('Pure Text Route');
@@ -311,7 +306,7 @@ test.describe('object selection and details', () => {
       });
     });
 
-    await page.goto('/?kind=route&id=note-only-fixture');
+    await page.goto('/map/?kind=route&id=note-only-fixture');
     const panel = getPanel(page, isMobile);
 
     await expect(panel.locator('.detail-title')).toHaveText('Notes Only Route');
@@ -392,7 +387,7 @@ test.describe('object selection and details', () => {
       });
     });
 
-    await page.goto('/?kind=route&id=stops-fixture');
+    await page.goto('/map/?kind=route&id=stops-fixture');
     const panel = getPanel(page, isMobile);
 
     await expect(panel.locator('.detail-title')).toHaveText('Stops Route');
@@ -460,7 +455,7 @@ test.describe('object selection and details', () => {
       });
     });
 
-    await page.goto('/?kind=route&id=nearby-fixture');
+    await page.goto('/map/?kind=route&id=nearby-fixture');
     const panel = getPanel(page, isMobile);
 
     await expect(panel.locator('.detail-title')).toHaveText('Nearby Route');
@@ -473,7 +468,7 @@ test.describe('object selection and details', () => {
   });
 
   test('navigation actions, explainers, and export disclosure layout', async ({ page, isMobile }) => {
-    await page.goto('/?kind=route&id=blanco-river-valley-fm-165-loop');
+    await page.goto('/map/?kind=route&id=blanco-river-valley-fm-165-loop');
     const panel = getPanel(page, isMobile);
 
     await expect(panel.locator('.detail-title')).toBeVisible();
@@ -493,12 +488,9 @@ test.describe('object selection and details', () => {
     expect(routeUrl.searchParams.has('destination')).toBeTruthy();
     await expect(navSection.locator('.nav-start-explainer')).toHaveCount(0);
 
-    // Export route disclosure is present and contains GPX / GeoJSON
-    const exportDisclosure = panel.locator('.export-route-disclosure');
-    await expect(exportDisclosure).toBeVisible();
-    await exportDisclosure.locator('.export-route-summary').click();
-    await expect(exportDisclosure.locator('.detail-gpx-download')).toBeVisible();
-    await expect(exportDisclosure.locator('.detail-geojson-download')).toBeVisible();
+    // GPX and GeoJSON downloads are visible without hidden disclosure
+    await expect(panel.locator('.detail-gpx-download')).toBeVisible();
+    await expect(panel.locator('.detail-geojson-download')).toBeVisible();
 
     // GPX exports remain available without a separate offline-pack control.
     await expect(panel.locator('.offline-pack-section')).toHaveCount(0);
@@ -509,7 +501,7 @@ test.describe('object selection and details', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }));
 
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
     // Apply a search query first
@@ -560,7 +552,7 @@ test.describe('object selection and details', () => {
         throw new DOMException('Cancelled', 'AbortError');
       }});
     });
-    await page.goto('/?kind=route&id=triangle');
+    await page.goto('/map/?kind=route&id=triangle');
     const panel = getPanel(page, isMobile);
     await panel.getByRole('button', { name: 'Share ride', exact: true }).click();
     await expect.poll(() => page.evaluate(() => (window as any).__sharedRide?.url)).toContain('/routes/triangle/');
@@ -581,7 +573,7 @@ test.describe('object selection and details', () => {
 
   test('copy route link fallback when clipboard write fails', async ({ page, isMobile }) => {
     await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }));
-    await page.goto('/?kind=route&id=the-three-twisted-sisters-circuit');
+    await page.goto('/map/?kind=route&id=the-three-twisted-sisters-circuit');
     const panel = getPanel(page, isMobile);
 
     await expect(panel.locator('.detail-view')).toBeVisible();

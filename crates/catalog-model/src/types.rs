@@ -508,14 +508,14 @@ pub struct CatalogSummary {
     pub geometry_url: Option<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PhotoVariant {
     pub url: String,
     pub width: u32,
     pub height: u32,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OutputPhoto {
     pub alt: String,
     pub credit: String,
@@ -572,6 +572,8 @@ pub struct ObjectDetail {
     pub summary: String,
     pub body_html: String,
     #[serde(default)]
+    pub body_markdown: String,
+    #[serde(default)]
     pub tags: Vec<String>,
     #[serde(default)]
     pub sources: Vec<Source>,
@@ -614,4 +616,106 @@ pub struct ObjectDetail {
     pub geometry_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gpx_url: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PostKind {
+    Announcement,
+    Story,
+}
+
+impl PostKind {
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::Announcement => "Announcement",
+            Self::Story => "Story",
+        }
+    }
+}
+
+impl std::fmt::Display for PostKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Announcement => write!(f, "announcement"),
+            Self::Story => write!(f, "story"),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlogPost {
+    pub schema_version: u32,
+    pub id: String,
+    pub source_path: String,
+    pub kind: PostKind,
+    pub title: String,
+    pub summary: String,
+    pub published_on: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_on: Option<String>,
+    #[serde(default)]
+    pub pinned: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_on: Option<String>,
+    #[serde(default)]
+    pub draft: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_photo: Option<Photo>,
+    #[serde(default)]
+    pub related_routes: Vec<String>,
+    #[serde(default)]
+    pub related_places: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub body_markdown: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlogPostSummary {
+    pub id: String,
+    pub kind: PostKind,
+    pub title: String,
+    pub summary: String,
+    pub published_on: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_on: Option<String>,
+    pub pinned: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_on: Option<String>,
+    pub draft: bool,
+    pub url: String,
+    #[serde(default)]
+    pub related_routes: Vec<String>,
+    #[serde(default)]
+    pub related_places: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BlogPostDetail {
+    pub schema_version: u32,
+    pub id: String,
+    pub kind: PostKind,
+    pub title: String,
+    pub summary: String,
+    pub published_on: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_on: Option<String>,
+    pub pinned: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_on: Option<String>,
+    pub draft: bool,
+    pub url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_photo: Option<OutputPhoto>,
+    #[serde(default)]
+    pub related_routes: Vec<String>,
+    #[serde(default)]
+    pub related_places: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    pub body_markdown: String,
+    pub body_html: String,
 }

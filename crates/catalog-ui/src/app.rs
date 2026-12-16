@@ -1,5 +1,5 @@
 #[cfg(target_arch = "wasm32")]
-use catalog_model::{CatalogIndex, ObjectKey, ObjectKind};
+use catalog_model::{BlogPostSummary, CatalogIndex, ObjectKey, ObjectKind};
 #[cfg(target_arch = "wasm32")]
 use leptos::prelude::*;
 #[cfg(target_arch = "wasm32")]
@@ -66,9 +66,9 @@ fn update_url_selection(selection: Option<&ObjectKey>) {
             let url = match selection {
                 Some(key) => {
                     let k = format!("{:?}", key.kind).to_lowercase();
-                    format!("/?kind={}&id={}", k, key.id)
+                    format!("/map/?kind={}&id={}", k, key.id)
                 }
-                None => "/".to_string(),
+                None => "/map/".to_string(),
             };
             let _ = history.push_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&url));
         }
@@ -151,6 +151,8 @@ pub fn App() -> impl IntoView {
 
     let (state, set_state) = signal(CatalogState::new());
     let (mobile_snap, set_mobile_snap) = signal(MobileSnapState::Half);
+    let (posts_index, set_posts_index) = signal(Vec::<BlogPostSummary>::new());
+    let (overflow_menu_open, set_overflow_menu_open) = signal(false);
 
     // Function to fetch index
     let fetch_catalog = move || {
@@ -210,6 +212,19 @@ pub fn App() -> impl IntoView {
     let (sw_update_available, set_sw_update_available) = signal(false);
     Effect::new(move |_| {
         fetch_catalog();
+
+        leptos::task::spawn_local(async move {
+            if let Ok(resp) = gloo_net::http::Request::get("/data/posts-index.json")
+                .send()
+                .await
+            {
+                if resp.ok() {
+                    if let Ok(posts) = resp.json::<Vec<BlogPostSummary>>().await {
+                        set_posts_index.set(posts);
+                    }
+                }
+            }
+        });
 
         leptos::task::spawn_local(async move {
             let keys = crate::saved::load_saved_keys().await;
@@ -345,45 +360,45 @@ pub fn App() -> impl IntoView {
                                                 d.query_selector(".privacy-dialog").ok().flatten()
                                             {
                                                 if let Ok(nodes) = dialog.query_selector_all(
-                                            "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
-                                        ) {
-                                            let len = nodes.length();
-                                            if len > 0 {
-                                                let first_el = nodes
-                                                    .get(0)
-                                                    .and_then(|n| n.dyn_into::<web_sys::HtmlElement>().ok());
-                                                let last_el = nodes
-                                                    .get(len - 1)
-                                                    .and_then(|n| n.dyn_into::<web_sys::HtmlElement>().ok());
-                                                let active_el = d
-                                                    .active_element()
-                                                    .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok());
-
-                                                let is_inside = active_el
-                                                    .as_ref()
-                                                    .map(|a| dialog.contains(Some(a)))
-                                                    .unwrap_or(false);
-
-                                                if !is_inside {
-                                                    ev.prevent_default();
-                                                    if let Some(f) = first_el {
-                                                        let _ = f.focus();
-                                                    }
-                                                } else if ev.shift_key() {
-                                                    if active_el.as_ref() == first_el.as_ref() {
+                                                    "button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
+                                                ) {
+                                                    let elements: Vec<web_sys::HtmlElement> = (0..nodes
+                                                        .length())
+                                                        .filter_map(|i| {
+                                                            nodes
+                                                                .get(i)
+                                                                .and_then(|n| {
+                                                                    n.dyn_into::<web_sys::HtmlElement>().ok()
+                                                                })
+                                                        })
+                                                        .collect();
+                                                    if !elements.is_empty() {
+                                                        // Explicitly manage Tab order so Safari/macOS does not skip buttons.
                                                         ev.prevent_default();
-                                                        if let Some(l) = last_el {
-                                                            let _ = l.focus();
-                                                        }
-                                                    }
-                                                } else if active_el.as_ref() == last_el.as_ref() {
-                                                    ev.prevent_default();
-                                                    if let Some(f) = first_el {
-                                                        let _ = f.focus();
+                                                        let active_el = d.active_element().and_then(
+                                                            |e| {
+                                                                e.dyn_into::<web_sys::HtmlElement>()
+                                                                    .ok()
+                                                            },
+                                                        );
+                                                        let current_idx =
+                                                            active_el.as_ref().and_then(|a| {
+                                                                elements.iter().position(|el| el == a)
+                                                            });
+                                                        let next_idx = match current_idx {
+                                                            Some(idx) if ev.shift_key() => {
+                                                                (idx + elements.len() - 1)
+                                                                    % elements.len()
+                                                            }
+                                                            Some(idx) => (idx + 1) % elements.len(),
+                                                            None if ev.shift_key() => {
+                                                                elements.len() - 1
+                                                            }
+                                                            None => 0,
+                                                        };
+                                                        let _ = elements[next_idx].focus();
                                                     }
                                                 }
-                                            }
-                                        }
                                             }
                                         }
                                     }
@@ -613,6 +628,10 @@ pub fn App() -> impl IntoView {
     let on_conditions_overlay_toggle = Callback::new(move |v| {
         set_state.update(|s| s.set_conditions_overlay_visible(v));
     });
+    let hill_country_sig = Signal::derive(move || state.get().hill_country_visible);
+    let on_hill_country_toggle = Callback::new(move |v| {
+        set_state.update(|s| s.set_hill_country_visible(v));
+    });
     let conditions_filter_sig = Signal::derive(move || state.get().conditions_filter);
     let on_conditions_filter_change = Callback::new(move |f: ConditionsFilter| {
         set_state.update(|s| s.set_conditions_filter(f));
@@ -627,7 +646,24 @@ pub fn App() -> impl IntoView {
                     st.conditions_overlay_visible,
                     st.conditions_filter.as_str(),
                     true,
+                    true,
                 );
+            }
+        }
+    });
+    let map_cell_focus_alert = map_cell.clone();
+    let on_focus_alert = Callback::new(move |(lat, lon): (f64, f64)| {
+        set_state.update(|s| s.set_conditions_overlay_visible(true));
+        set_mobile_snap.set(MobileSnapState::Collapsed);
+        if let Ok(lock) = map_cell_focus_alert.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_conditions(
+                    true,
+                    state.get_untracked().conditions_filter.as_str(),
+                    false,
+                    true,
+                );
+                map.focus_condition(lat, lon);
             }
         }
     });
@@ -905,15 +941,48 @@ pub fn App() -> impl IntoView {
         }
     });
 
-    // Synchronize the road-conditions overlay with state
+    // Synchronize the road-conditions overlay, Hill Country boundary, and dynamic legend with state
     let map_cell_cond_sync = map_cell.clone();
     Effect::new(move |_| {
         let st = state.get();
         let visible = st.conditions_overlay_visible;
         let filter = st.conditions_filter.as_str();
+        let hill_visible = st.hill_country_visible;
+        let det = detail_data.get();
+
+        let base_legend = if let Some(ref d) = det {
+            format!("Selected: {}", d.title)
+        } else if st.panel == PanelSection::Conditions {
+            "TxDOT Road Alerts · Click any card or ! pin".to_string()
+        } else if st.filter.kind == ObjectKind::Place {
+            "Places · Click any dot to inspect".to_string()
+        } else {
+            "Routes · Click a line or card to inspect".to_string()
+        };
+
+        let mut parts = vec![base_legend];
+        if st.places_overlay_visible
+            || st.filter.kind == ObjectKind::Place
+            || det
+                .as_ref()
+                .is_some_and(|d| d.key.kind == ObjectKind::Route)
+        {
+            parts.push("● Stops".to_string());
+        }
+        if visible {
+            parts.push("▲ Road alerts".to_string());
+        }
+        if hill_visible {
+            parts.push("⬚ Hill Country".to_string());
+        }
+        let legend_text = parts.join(" · ");
+
+        let should_fetch = visible || st.panel == PanelSection::Conditions;
         if let Ok(lock) = map_cell_cond_sync.lock() {
             if let Some(map) = lock.as_ref() {
-                map.set_conditions(visible, filter, false);
+                map.set_conditions(visible, filter, false, should_fetch);
+                map.set_hill_country(hill_visible);
+                map.set_legend_text(&legend_text);
             }
         }
     });
@@ -964,7 +1033,8 @@ pub fn App() -> impl IntoView {
                         map.remove_overview(&key);
                     }
                 }
-                // 1. Synchronize Places
+                // 1. Synchronize Places (global overlay, Places tab, or auto-revealed stops for selected Route)
+                let cur_detail = detail_data.get();
                 if cur_state.places_overlay_visible || cur_state.filter.kind == ObjectKind::Place {
                     let place_keys = cur_state.visible_place_keys(&cat);
                     let mut points = Vec::new();
@@ -984,6 +1054,46 @@ pub fn App() -> impl IntoView {
                     if let Ok(json_str) = serde_json::to_string(&points) {
                         if let Ok(js_points) = js_sys::JSON::parse(&json_str) {
                             map.set_places(&js_points);
+                        }
+                    }
+                } else if let Some(ref d) = cur_detail {
+                    if d.key.kind == ObjectKind::Route {
+                        let mut points = Vec::new();
+                        let mut seen = HashSet::new();
+                        for stop in &d.stops {
+                            if seen.insert(stop.key.id.clone()) {
+                                points.push(serde_json::json!({
+                                    "key": stop.key,
+                                    "coordinates": stop.coordinates,
+                                    "title": stop.title,
+                                    "place_category": "stop",
+                                    "summary": stop.note.clone().unwrap_or_default(),
+                                }));
+                            }
+                        }
+                        for near in &d.nearby_places {
+                            if seen.insert(near.key.id.clone()) {
+                                points.push(serde_json::json!({
+                                    "key": near.key,
+                                    "coordinates": near.coordinates,
+                                    "title": near.title,
+                                    "place_category": "viewpoint",
+                                    "summary": format!("{:.1} mi from route", near.distance_m / 1609.344),
+                                }));
+                            }
+                        }
+                        if let Ok(json_str) = serde_json::to_string(&points) {
+                            if let Ok(js_points) = js_sys::JSON::parse(&json_str) {
+                                map.set_places(&js_points);
+                            }
+                        }
+                    } else {
+                        if let Ok(json_str) =
+                            serde_json::to_string(&Vec::<serde_json::Value>::new())
+                        {
+                            if let Ok(js_points) = js_sys::JSON::parse(&json_str) {
+                                map.set_places(&js_points);
+                            }
                         }
                     }
                 } else {
@@ -1413,6 +1523,79 @@ pub fn App() -> impl IntoView {
 
     view! {
         <div class="app-layout" id="app">
+            // Persistent Top Navigation Bar (Desktop & Mobile)
+            <header class="map-top-bar">
+                <a href="/" class="map-brand-link">
+                    <span class="map-brand-mark" aria-hidden="true">"RA"</span>
+                    <span class="map-brand-name">"Ride Atlas"</span>
+                </a>
+                <nav class="map-top-nav" aria-label="Site navigation">
+                    <a href="/" class="map-nav-link">"Home"</a>
+                    <a href="/map/" class="map-nav-link is-active" aria-current="page">"Map"</a>
+                    <a href="/blog/" class="map-nav-link">"Blog"</a>
+                    <a href="/about/" class="map-nav-link map-nav-about">"About"</a>
+                </nav>
+                <div class="map-top-actions">
+                    <button
+                        type="button"
+                        class="btn-map-overflow"
+                        aria-label="More options"
+                        aria-expanded=move || if overflow_menu_open.get() { "true" } else { "false" }
+                        on:click=move |_| set_overflow_menu_open.update(|v| *v = !*v)
+                    >
+                        "⋯"
+                    </button>
+                    {move || if overflow_menu_open.get() {
+                        view! {
+                            <div class="map-overflow-menu" role="menu">
+                                <a href="/about/" class="overflow-menu-item overflow-only-mobile" role="menuitem">"About Ride Atlas"</a>
+                                <button
+                                    type="button"
+                                    class="overflow-menu-item btn-mobile-privacy"
+                                    role="menuitem"
+                                    on:click=move |_| {
+                                        if let Some(btn) = web_sys::window()
+                                            .and_then(|w| w.document())
+                                            .and_then(|d| {
+                                                d.query_selector(".btn-map-overflow").ok().flatten()
+                                            })
+                                            .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok())
+                                        {
+                                            let _ = btn.focus();
+                                        }
+                                        set_overflow_menu_open.set(false);
+                                        set_show_privacy_dialog.set(true);
+                                    }
+                                >
+                                    "Privacy & Analytics"
+                                </button>
+                                <a
+                                    class="overflow-menu-item"
+                                    role="menuitem"
+                                    href="https://github.com/vfedoroff/central-texas-motocycle-routes-map"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    "GitHub ↗"
+                                </a>
+                                <a
+                                    class="overflow-menu-item"
+                                    role="menuitem"
+                                    href=move || report_bug_href.get()
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    "Report bug ↗"
+                                </a>
+                            </div>
+                        }.into_any()
+                    } else {
+                        ().into_any()
+                    }}
+                </div>
+            </header>
+
+            <div class="app-body">
             // SW update banner
             {move || if sw_update_available.get() {
                 view! {
@@ -1448,6 +1631,8 @@ pub fn App() -> impl IntoView {
                                 is_saved=is_selected_saved_sig
                                 on_toggle_save=on_toggle_save_selected
                                 conditions_alerts=Signal::derive(move || conditions_alerts.get())
+                                posts=Signal::derive(move || posts_index.get())
+                                on_focus_alert=on_focus_alert
                             />
                         }.into_any()
                     } else {
@@ -1494,6 +1679,7 @@ pub fn App() -> impl IntoView {
                                         filter=conditions_filter_sig
                                         on_filter_change=on_conditions_filter_change
                                         on_retry=on_conditions_retry
+                                        on_focus_alert=on_focus_alert
                                         id_prefix="desktop"
                                     />
                                 }.into_any()
@@ -1536,7 +1722,15 @@ pub fn App() -> impl IntoView {
                     <button
                         type="button"
                         class="btn-privacy-settings"
-                        on:click=move |_| set_show_privacy_dialog.set(true)
+                        on:click=move |ev| {
+                            if let Some(el) = ev
+                                .current_target()
+                                .and_then(|t| t.dyn_into::<web_sys::HtmlElement>().ok())
+                            {
+                                let _ = el.focus();
+                            }
+                            set_show_privacy_dialog.set(true);
+                        }
                     >
                         "Privacy & Analytics"
                     </button>
@@ -1546,6 +1740,47 @@ pub fn App() -> impl IntoView {
             // Map canvas area
             <main class="map-container" id="map-root">
                 <div id="map-canvas" class="map-canvas"></div>
+
+                // Unified Floating Map Layer Bar
+                <div class="map-layer-bar" role="group" aria-label="Map layers">
+                    {move || if has_places.get() {
+                        view! {
+                            <button
+                                type="button"
+                                class=move || if places_overlay_sig.get() { "layer-pill is-active" } else { "layer-pill" }
+                                aria-pressed=move || if places_overlay_sig.get() { "true" } else { "false" }
+                                on:click=move |_| on_places_overlay_toggle.run(!places_overlay_sig.get())
+                            >
+                                "Stops & Places"
+                            </button>
+                        }.into_any()
+                    } else {
+                        ().into_any()
+                    }}
+                    <button
+                        type="button"
+                        class=move || if conditions_overlay_sig.get() { "layer-pill is-active" } else { "layer-pill" }
+                        aria-pressed=move || if conditions_overlay_sig.get() { "true" } else { "false" }
+                        on:click=move |_| on_conditions_overlay_toggle.run(!conditions_overlay_sig.get())
+                    >
+                        {move || {
+                            let cnt = conditions_alerts.get().len();
+                            if cnt > 0 {
+                                format!("Road Alerts ({})", cnt)
+                            } else {
+                                "Road Alerts".to_string()
+                            }
+                        }}
+                    </button>
+                    <button
+                        type="button"
+                        class=move || if hill_country_sig.get() { "layer-pill is-active" } else { "layer-pill" }
+                        aria-pressed=move || if hill_country_sig.get() { "true" } else { "false" }
+                        on:click=move |_| on_hill_country_toggle.run(!hill_country_sig.get())
+                    >
+                        "Hill Country"
+                    </button>
+                </div>
 
                 // URL warning notification
                 {move || url_error.get().map(|err| {
@@ -1613,8 +1848,19 @@ pub fn App() -> impl IntoView {
                 <div class="panel-header">
                     <div class="panel-handle" aria-hidden="true"></div>
                     <div class="panel-snap-controls">
-                        <a class="project-github-link" href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer" aria-label="GitHub">"GitHub"<span aria-hidden="true">" ↗"</span></a>
-                        <a class="project-report-bug-link" href=move || report_bug_href.get() target="_blank" rel="noopener noreferrer" aria-label="Report bug">"Report bug"<span aria-hidden="true">" ↗"</span></a>
+                        <span class="mobile-sheet-status">
+                            {move || {
+                                if let Some(ref d) = detail_data.get() {
+                                    d.title.clone()
+                                } else if conditions_active_sig.get() {
+                                    format!("{} road alerts", conditions_alerts.get().len())
+                                } else if kind_sig.get() == ObjectKind::Place {
+                                    format!("{} places", total_results.get())
+                                } else {
+                                    format!("{} routes", total_results.get())
+                                }
+                            }}
+                        </span>
                         <button
                             type="button"
                             class="snap-btn btn-toggle-view"
@@ -1628,18 +1874,10 @@ pub fn App() -> impl IntoView {
                             }
                         >
                             {move || if mobile_snap.get() == MobileSnapState::Collapsed {
-                                "Show results"
+                                "Browse list ↑"
                             } else {
-                                "Show map"
+                                "Show map ↓"
                             }}
-                        </button>
-                        <button
-                            type="button"
-                            class="snap-btn btn-mobile-privacy"
-                            aria-label="Privacy settings"
-                            on:click=move |_| set_show_privacy_dialog.set(true)
-                        >
-                            "Privacy"
                         </button>
                     </div>
                 </div>
@@ -1658,6 +1896,9 @@ pub fn App() -> impl IntoView {
                                     on_retry=on_retry_detail
                                     is_saved=is_selected_saved_sig
                                     on_toggle_save=on_toggle_save_selected
+                                    conditions_alerts=Signal::derive(move || conditions_alerts.get())
+                                    posts=Signal::derive(move || posts_index.get())
+                                    on_focus_alert=on_focus_alert
                                 />
                             }.into_any()
                         } else {
@@ -1673,8 +1914,8 @@ pub fn App() -> impl IntoView {
                                     max_distance=max_dist_sig
                                     on_mileage_change=on_mileage_change
                                     places_overlay=places_overlay_sig
-                                nearby_routes=nearby_routes_sig
-                                on_nearby_routes_toggle=on_nearby_routes_toggle
+                                    nearby_routes=nearby_routes_sig
+                                    on_nearby_routes_toggle=on_nearby_routes_toggle
                                     on_places_overlay_toggle=on_places_overlay_toggle
                                     saved_only=saved_only_sig
                                     on_saved_toggle=on_saved_toggle
@@ -1706,6 +1947,7 @@ pub fn App() -> impl IntoView {
                                             filter=conditions_filter_sig
                                             on_filter_change=on_conditions_filter_change
                                             on_retry=on_conditions_retry
+                                            on_focus_alert=on_focus_alert
                                             id_prefix="mobile"
                                         />
                                     }.into_any()
@@ -1742,6 +1984,7 @@ pub fn App() -> impl IntoView {
                     }}
                 </div>
             </section>
+            </div>
 
             // Privacy & Analytics Settings Dialog
             {move || if show_privacy_dialog.get() {

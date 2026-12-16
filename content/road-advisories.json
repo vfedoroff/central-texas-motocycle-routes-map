@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "comment": "Curated non-TxDOT road status advisories (county roads, low-water crossings, park gates, rider-verified hazards). Updated via Git commits and published by CI.",
+  "advisories": []
+}

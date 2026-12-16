@@ -333,7 +333,7 @@
     let mapReady = false;
     let initializing = false;
     let activeBasemap = 'Topographic';
-    let hillCountryVisible = true;
+    let hillCountryVisible = false;
     let radarVisible = false;
     let radarTileUrl = null;
     let radarTimer = null;
@@ -358,23 +358,42 @@
     let userLocationMarker = null;
     let activePopup = null;
     let hoverPopup = null;
+    let keyEl = null;
+    let pendingLegendText = 'Routes · Click a line or card to inspect';
 
     // Road conditions state
     let conditionsFeatures = null;
+    let conditionsAlerts = null;
+    let conditionsEtag = null;
+    let conditionsFetchedAt = 0;
+    let conditionsUpdatedLabel = null;
+    let conditionsLastError = null;
     let conditionsVisible = false;
+    let conditionsWanted = false;
     let conditionsFilter = 'all';
     let conditionsFetchInFlight = false;
     let conditionsTimer = null;
 
     const CONDITIONS_URL = 'https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/HCRS_CC/FeatureServer/1/query';
+    const CONDITIONS_CACHE_KEY = 'ride_atlas_conditions_cache_v1';
+    const CONDITIONS_COOLDOWN_KEY = 'ride_atlas_conditions_api_cooldown_v1';
+    const CONDITIONS_CACHE_TTL_MS = 15 * 60 * 1000;
+    const CONDITIONS_STALE_MAX_MS = 24 * 60 * 60 * 1000;
+    const CONDITIONS_RETRY_MIN_INTERVAL_MS = 10 * 1000;
     const CONDITION_NAMES = { C: 'Construction', Z: 'Road closed', D: 'Damage', F: 'Flooding', A: 'Accident', O: 'Other' };
     const CONDITION_COLORS = { C: '#e67e22', Z: '#c0392b', D: '#b7950b', F: '#2471a3' };
 
     function stripHtml(raw) {
       if (!raw) return '';
-      const div = document.createElement('div');
-      div.innerHTML = String(raw);
-      return (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
+      const text = String(raw);
+      try {
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        return (doc.body && doc.body.textContent ? doc.body.textContent : '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      } catch (_e) {
+        return text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      }
     }
 
     function prettifyRoute(raw) {
@@ -382,8 +401,113 @@
       return String(raw).trim().replace(/^([A-Z]{1,4})0+(\d+)/, '$1 $2');
     }
 
+    function getApiBaseUrl() {
+      if (window.__CATALOG_CONFIG__ && typeof window.__CATALOG_CONFIG__.api_base_url === 'string') {
+        const trimmed = window.__CATALOG_CONFIG__.api_base_url.trim();
+        if (trimmed) return trimmed.replace(/\/+$/, '');
+      }
+      const elem = document.getElementById('catalog-config');
+      if (elem && elem.textContent) {
+        try {
+          const parsed = JSON.parse(elem.textContent);
+          if (parsed && typeof parsed.api_base_url === 'string') {
+            const trimmed = parsed.api_base_url.trim();
+            if (trimmed) return trimmed.replace(/\/+$/, '');
+          }
+        } catch (_e) { /* ignore malformed inline config */ }
+      }
+      return null;
+    }
+
+    function todayCentralYyyyMmDd() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'America/Chicago',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(new Date());
+      } catch (_e) {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+
+    function isAdvisoryActive(alert) {
+      if (!alert || typeof alert.valid_until !== 'string' || !alert.valid_until) {
+        return true;
+      }
+      return alert.valid_until >= todayCentralYyyyMmDd();
+    }
+
+    function alertPriority(a) {
+      if (!a) return 4;
+      if (a.type === 'Z') return 0;
+      if (a.seal) return 1;
+      if (a.type === 'D') return 2;
+      if (a.type === 'F') return 3;
+      return 4;
+    }
+
+    function normalizeManualAdvisory(adv) {
+      if (!adv || typeof adv.road !== 'string' || typeof adv.type !== 'string') return null;
+      const hasCoords = typeof adv.lat === 'number' && Number.isFinite(adv.lat) && typeof adv.lon === 'number' && Number.isFinite(adv.lon);
+      const alert = {
+        road: adv.road,
+        type: adv.type,
+        seal: !!adv.seal,
+        from: adv.from || '',
+        to: adv.to || '',
+        desc: adv.desc || '',
+        detour: !!adv.detour,
+        lat: hasCoords ? adv.lat : null,
+        lon: hasCoords ? adv.lon : null,
+        route_ids: Array.isArray(adv.route_ids) ? adv.route_ids : [],
+        source: 'curated',
+        verified_on: adv.verified_on || null,
+        valid_until: adv.valid_until || null,
+        source_label: adv.source_label || null,
+        source_url: adv.source_url || null
+      };
+      const feature = hasCoords ? {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [adv.lon, adv.lat] },
+        properties: alert
+      } : null;
+      return { alert: alert, feature: feature };
+    }
+
+    function fetchManualConditions() {
+      return fetchJsonWithTimeout('/data/manual-conditions.json', 5000)
+        .then(function (data) {
+          return data && Array.isArray(data.advisories) ? data.advisories : [];
+        })
+        .catch(function () {
+          return [];
+        });
+    }
+
     function normalizeCondition(feature) {
       const p = (feature && feature.properties) || {};
+      const mid = conditionMidpoint(feature && feature.geometry);
+      if (typeof p.road === 'string' && typeof p.type === 'string') {
+        return {
+          road: p.road,
+          type: p.type,
+          seal: !!p.seal,
+          from: p.from || '',
+          to: p.to || '',
+          desc: p.desc || '',
+          detour: !!p.detour,
+          lat: mid ? mid[1] : null,
+          lon: mid ? mid[0] : null,
+          route_ids: Array.isArray(p.route_ids) ? p.route_ids : [],
+          source: p.source || null,
+          verified_on: p.verified_on || null,
+          valid_until: p.valid_until || null,
+          source_label: p.source_label || null,
+          source_url: p.source_url || null
+        };
+      }
       const code = p.CNSTRNT_TYPE_CD || 'C';
       const desc = stripHtml(p.COND_DSCR);
       return {
@@ -393,12 +517,23 @@
         from: stripHtml(p.COND_LMT_FROM_DSCR),
         to: stripHtml(p.COND_LMT_TO_DSCR),
         desc: desc,
-        detour: p.CNSTRNT_DETOUR_FLAG === 'Y'
+        detour: p.CNSTRNT_DETOUR_FLAG === 'Y',
+        lat: mid ? mid[1] : null,
+        lon: mid ? mid[0] : null,
+        route_ids: [],
+        source: 'txdot',
+        verified_on: null,
+        valid_until: null,
+        source_label: null,
+        source_url: null
       };
     }
 
     function conditionMidpoint(geom) {
       if (!geom) return null;
+      if (geom.type === 'Point' && Array.isArray(geom.coordinates) && geom.coordinates.length >= 2) {
+        return [geom.coordinates[0], geom.coordinates[1]];
+      }
       const line = geom.type === 'LineString'
         ? geom.coordinates
         : (geom.type === 'MultiLineString' && geom.coordinates[0]) || null;
@@ -430,29 +565,117 @@
       }
       const src = document.createElement('div');
       src.className = 'condition-popup-source';
-      src.textContent = 'Source: TxDOT DriveTexas';
+      if (alert.source === 'curated') {
+        const parts = [];
+        if (alert.source_label) parts.push(alert.source_label);
+        if (alert.verified_on) parts.push('verified ' + alert.verified_on);
+        if (alert.valid_until) parts.push('valid thru ' + alert.valid_until);
+        src.textContent = 'Source: ' + (parts.length ? parts.join(' · ') : 'Curated road notice');
+      } else {
+        src.textContent = 'Source: TxDOT DriveTexas';
+      }
       box.appendChild(src);
       return box;
     }
 
-    function publishConditions(alerts, errorMsg) {
+    function publishConditions(alerts, errorMsg, updatedOverride) {
       if (typeof config.onConditionsUpdate !== 'function') return;
       const now = new Date();
-      const updated = now.toLocaleTimeString('en-US', {
+      const updated = updatedOverride || (now.toLocaleTimeString('en-US', {
         hour: 'numeric',
         minute: '2-digit',
         timeZone: 'America/Chicago'
-      }) + ' CT';
-      config.onConditionsUpdate({
-        alerts: alerts || [],
-        updated: updated,
-        total: alerts ? alerts.length : 0,
-        error: errorMsg || null
+      }) + ' CT');
+      queueMicrotask(function () {
+        if (destroyed) return;
+        config.onConditionsUpdate({
+          alerts: alerts || [],
+          updated: updated,
+          total: alerts ? alerts.length : 0,
+          error: errorMsg || null
+        });
       });
     }
 
+    function readConditionsCache(apiBaseUrl) {
+      try {
+        if (typeof localStorage === 'undefined') return null;
+        const raw = localStorage.getItem(CONDITIONS_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.alerts) || !Array.isArray(parsed.features)) {
+          return null;
+        }
+        const expectedApi = apiBaseUrl || '__txdot__';
+        if ((parsed.apiBaseUrl || '__txdot__') !== expectedApi) {
+          return null;
+        }
+        const fetchedAt = Number(parsed.fetchedAt || 0);
+        if (!fetchedAt || (Date.now() - fetchedAt) > CONDITIONS_STALE_MAX_MS) {
+          return null;
+        }
+        return parsed;
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    function writeConditionsCache(apiBaseUrl, fetchedAt, etag, updatedLabel, alerts, features) {
+      try {
+        if (typeof localStorage === 'undefined') return;
+        localStorage.setItem(CONDITIONS_CACHE_KEY, JSON.stringify({
+          version: 1,
+          apiBaseUrl: apiBaseUrl || '__txdot__',
+          fetchedAt: fetchedAt,
+          etag: etag || null,
+          updatedLabel: updatedLabel || null,
+          alerts: alerts || [],
+          features: features || []
+        }));
+      } catch (_e) { /* ignore quota or private mode errors */ }
+    }
+
+    function getApiCooldownUntil() {
+      try {
+        if (typeof localStorage === 'undefined') return 0;
+        const val = Number(localStorage.getItem(CONDITIONS_COOLDOWN_KEY) || '0');
+        return Number.isFinite(val) ? val : 0;
+      } catch (_e) {
+        return 0;
+      }
+    }
+
+    function setApiCooldown(retryAfterSecs) {
+      try {
+        if (typeof localStorage === 'undefined') return;
+        const clamped = Math.max(30, Math.min(3600, Number(retryAfterSecs) || 60));
+        localStorage.setItem(CONDITIONS_COOLDOWN_KEY, String(Date.now() + clamped * 1000));
+      } catch (_e) { /* ignore storage errors */ }
+    }
+
+    function parseRetryAfterSecs(headerValue, fallbackSecs) {
+      const parsed = Number(headerValue);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : fallbackSecs;
+    }
+
+    function hydrateConditionsFromCache() {
+      const cached = readConditionsCache(getApiBaseUrl());
+      if (!cached) return;
+      conditionsFeatures = cached.features.filter(function (f) {
+        return f && f.geometry && isAdvisoryActive((f && f.properties) || {});
+      });
+      conditionsAlerts = cached.alerts.filter(isAdvisoryActive);
+      conditionsEtag = cached.etag || null;
+      conditionsFetchedAt = Number(cached.fetchedAt || 0);
+      conditionsUpdatedLabel = cached.updatedLabel || null;
+      if ((Date.now() - conditionsFetchedAt) < CONDITIONS_CACHE_TTL_MS) {
+        publishConditions(conditionsAlerts, null, conditionsUpdatedLabel);
+      }
+    }
+    hydrateConditionsFromCache();
+
     function clearConditionMarkers() {
-      conditionMarkers.forEach(function (m) { m.remove(); });
+      conditionMarkers.forEach(function (entry) { entry.marker.remove(); });
       conditionMarkers = [];
     }
 
@@ -470,40 +693,45 @@
         if (!feature || !feature.geometry) return;
         try {
           const alert = normalizeCondition(feature);
+          if (!isAdvisoryActive(alert)) return;
           if (conditionsFilter === 'closed' && alert.type !== 'Z') return;
           if (conditionsFilter === 'seal' && !alert.seal) return;
           const color = CONDITION_COLORS[alert.type] || '#e67e22';
-          filtered.push({
-            type: 'Feature',
-            geometry: feature.geometry,
-            properties: {
-              color: color,
-              road: alert.road,
-              type: alert.type,
-              seal: alert.seal
-            }
-          });
+          if (feature.geometry.type !== 'Point') {
+            filtered.push({
+              type: 'Feature',
+              geometry: feature.geometry,
+              properties: {
+                color: color,
+                road: alert.road,
+                type: alert.type,
+                seal: alert.seal
+              }
+            });
+          }
           const mid = conditionMidpoint(feature.geometry);
           if (mid && window.maplibregl) {
             const el = document.createElement('div');
             el.className = 'condition-warn-icon';
             el.innerHTML = '<div class="condition-warn-triangle"><span>!</span></div>';
+            el.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+            });
             const popup = new window.maplibregl.Popup({ offset: 14, maxWidth: '280px' })
               .setDOMContent(conditionPopupEl(alert));
             const marker = new window.maplibregl.Marker({ element: el, anchor: 'center' })
               .setLngLat(mid)
               .setPopup(popup)
               .addTo(map);
-            conditionMarkers.push(marker);
+            conditionMarkers.push({ marker: marker, lat: mid[1], lon: mid[0] });
           }
         } catch (_e) { /* skip malformed feature */ }
       });
       bandSrc.setData({ type: 'FeatureCollection', features: filtered });
     }
 
-    function fetchConditions() {
-      if (conditionsFetchInFlight || destroyed) return;
-      conditionsFetchInFlight = true;
+    function fetchConditionsFromTxdot() {
+      const apiBaseUrl = getApiBaseUrl();
       const params = new URLSearchParams({
         where: "CNSTRNT_TYPE_CD IN ('C','Z','F','D')",
         geometry: '-100.3,29.2,-96.4,31.7',
@@ -515,8 +743,13 @@
         f: 'geojson',
         resultRecordCount: '2000'
       });
-      fetchJsonWithTimeout(CONDITIONS_URL + '?' + params.toString(), 10000)
-        .then(function (data) {
+      Promise.all([
+        fetchJsonWithTimeout(CONDITIONS_URL + '?' + params.toString(), 10000),
+        fetchManualConditions()
+      ])
+        .then(function (results) {
+          const data = results[0];
+          const manualRaw = results[1] || [];
           conditionsFetchInFlight = false;
           if (destroyed) return;
           if (data && data.error) {
@@ -525,8 +758,36 @@
           if (!data || !Array.isArray(data.features)) {
             throw new Error('Invalid TxDOT response');
           }
-          conditionsFeatures = data.features.filter(function (f) { return f && f.geometry; });
-          publishConditions(conditionsFeatures.map(normalizeCondition), null);
+          const validFeatures = data.features.filter(function (f) { return f && f.geometry; });
+          const alerts = validFeatures.map(normalizeCondition);
+
+          manualRaw.forEach(function (item) {
+            const norm = normalizeManualAdvisory(item);
+            if (!norm || !isAdvisoryActive(norm.alert)) return;
+            alerts.push(norm.alert);
+            if (norm.feature) validFeatures.push(norm.feature);
+          });
+
+          alerts.sort(function (a, b) {
+            const pa = alertPriority(a);
+            const pb = alertPriority(b);
+            if (pa !== pb) return pa - pb;
+            return String(a.road || '').localeCompare(String(b.road || ''));
+          });
+
+          const nowMs = Date.now();
+          const nowLabel = new Date(nowMs).toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+            timeZone: 'America/Chicago'
+          }) + ' CT';
+          conditionsFeatures = validFeatures;
+          conditionsAlerts = alerts;
+          conditionsFetchedAt = nowMs;
+          conditionsUpdatedLabel = nowLabel;
+          conditionsLastError = null;
+          writeConditionsCache(apiBaseUrl, nowMs, conditionsEtag, nowLabel, alerts, validFeatures);
+          publishConditions(alerts, null, nowLabel);
           syncConditionsToMap();
         })
         .catch(function (err) {
@@ -535,26 +796,173 @@
           const msg = (err && err.name === 'AbortError')
             ? 'Request timed out'
             : String(err && err.message ? err.message : err);
-          publishConditions(null, msg);
+          conditionsLastError = msg;
+          if (conditionsAlerts && conditionsFeatures) {
+            publishConditions(conditionsAlerts, null, conditionsUpdatedLabel);
+            syncConditionsToMap();
+          } else {
+            publishConditions(null, msg);
+          }
         });
     }
 
-    function setConditions(visible, filter, force) {
-      conditionsVisible = !!visible;
-      if (typeof filter === 'string' && filter) conditionsFilter = filter;
-      if (!conditionsVisible) {
+    function fetchConditions(force) {
+      if (conditionsFetchInFlight || destroyed) return;
+      const nowMs = Date.now();
+      const cacheAgeMs = nowMs - conditionsFetchedAt;
+      if (!force && conditionsFeatures !== null && cacheAgeMs < CONDITIONS_CACHE_TTL_MS) {
+        if (conditionsAlerts) {
+          publishConditions(conditionsAlerts, null, conditionsUpdatedLabel);
+        }
         syncConditionsToMap();
         return;
       }
-      if (conditionsFeatures === null || force) {
-        fetchConditions();
+      if (force && conditionsLastError === null && conditionsFeatures !== null && cacheAgeMs < CONDITIONS_RETRY_MIN_INTERVAL_MS) {
+        return;
+      }
+
+      conditionsFetchInFlight = true;
+      const apiBaseUrl = getApiBaseUrl();
+      if (apiBaseUrl) {
+        if (nowMs < getApiCooldownUntil()) {
+          if (conditionsAlerts && conditionsFeatures) {
+            conditionsFetchInFlight = false;
+            publishConditions(conditionsAlerts, null, conditionsUpdatedLabel);
+            syncConditionsToMap();
+          } else {
+            fetchConditionsFromTxdot();
+          }
+          return;
+        }
+
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+        const fetchOpts = {};
+        if (controller) fetchOpts.signal = controller.signal;
+        if (conditionsEtag) {
+          fetchOpts.headers = { 'If-None-Match': conditionsEtag };
+        }
+
+        fetch(apiBaseUrl + '/conditions', fetchOpts)
+          .then(function (resp) {
+            if (resp.status === 304) {
+              return { notModified: true, etag: resp.headers.get('etag') || conditionsEtag };
+            }
+            if (resp.status === 429 || resp.status === 503) {
+              const fallbackSecs = resp.status === 503 ? 300 : 60;
+              const retryAfter = parseRetryAfterSecs(resp.headers.get('retry-after'), fallbackSecs);
+              const err = new Error('API returned HTTP ' + resp.status);
+              err.retryAfterSecs = retryAfter;
+              err.shouldCooldown = true;
+              throw err;
+            }
+            if (!resp.ok) {
+              throw new Error('API returned HTTP ' + resp.status);
+            }
+            const nextEtag = resp.headers.get('etag');
+            return resp.json().then(function (data) {
+              return { notModified: false, etag: nextEtag, data: data };
+            });
+          })
+          .finally(function () {
+            if (timer) clearTimeout(timer);
+          })
+          .then(function (result) {
+            if (destroyed) return;
+            conditionsFetchInFlight = false;
+            conditionsLastError = null;
+            const refreshedAt = Date.now();
+            if (result.notModified) {
+              conditionsFetchedAt = refreshedAt;
+              if (result.etag) conditionsEtag = result.etag;
+              writeConditionsCache(
+                apiBaseUrl,
+                refreshedAt,
+                conditionsEtag,
+                conditionsUpdatedLabel,
+                conditionsAlerts || [],
+                conditionsFeatures || []
+              );
+              publishConditions(conditionsAlerts || [], null, conditionsUpdatedLabel);
+              syncConditionsToMap();
+              return;
+            }
+            const data = result.data;
+            if (!data || !Array.isArray(data.alerts)) {
+              throw new Error('Invalid backend conditions payload');
+            }
+            const validFeatures = Array.isArray(data.features)
+              ? data.features.filter(function (f) {
+                  return f && f.geometry && isAdvisoryActive((f && f.properties) || {});
+                })
+              : [];
+            const activeAlerts = data.alerts.filter(isAdvisoryActive);
+            conditionsFeatures = validFeatures;
+            conditionsAlerts = activeAlerts;
+            conditionsEtag = result.etag || null;
+            conditionsFetchedAt = refreshedAt;
+            conditionsUpdatedLabel = data.updated_label || null;
+            writeConditionsCache(
+              apiBaseUrl,
+              refreshedAt,
+              conditionsEtag,
+              conditionsUpdatedLabel,
+              activeAlerts,
+              validFeatures
+            );
+            publishConditions(activeAlerts, null, conditionsUpdatedLabel);
+            syncConditionsToMap();
+          })
+          .catch(function (err) {
+            if (destroyed) return;
+            if (err && err.shouldCooldown) {
+              setApiCooldown(err.retryAfterSecs);
+            }
+            if (conditionsAlerts && conditionsFeatures && !force) {
+              conditionsFetchInFlight = false;
+              publishConditions(conditionsAlerts, null, conditionsUpdatedLabel);
+              syncConditionsToMap();
+              return;
+            }
+            fetchConditionsFromTxdot();
+          });
+        return;
+      }
+      fetchConditionsFromTxdot();
+    }
+
+    function setConditions(visible, filter, force, shouldFetch) {
+      conditionsVisible = !!visible;
+      if (typeof filter === 'string' && filter) conditionsFilter = filter;
+      conditionsWanted = conditionsVisible || !!shouldFetch || !!force;
+
+      if (!conditionsWanted) {
+        if (conditionsTimer) {
+          clearInterval(conditionsTimer);
+          conditionsTimer = null;
+        }
+        syncConditionsToMap();
+        return;
+      }
+
+      const staleOrMissing = conditionsFeatures === null || (Date.now() - conditionsFetchedAt) >= CONDITIONS_CACHE_TTL_MS;
+      if (staleOrMissing || force) {
+        fetchConditions(!!force);
       } else {
+        if (conditionsAlerts) {
+          publishConditions(conditionsAlerts, null, conditionsUpdatedLabel);
+        }
         syncConditionsToMap();
       }
+
       if (!conditionsTimer) {
         conditionsTimer = setInterval(function () {
-          if (conditionsVisible && !destroyed) fetchConditions();
-        }, 15 * 60 * 1000);
+          if (destroyed || !conditionsWanted) return;
+          if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+          if ((Date.now() - conditionsFetchedAt) >= CONDITIONS_CACHE_TTL_MS) {
+            fetchConditions(false);
+          }
+        }, CONDITIONS_CACHE_TTL_MS);
       }
     }
 
@@ -751,8 +1159,8 @@
             panelHeight = rect.height;
             if (panelHeight <= 0) {
               panelHeight = bottomPanel.classList.contains('snap-collapsed')
-                ? window.innerHeight * 0.20
-                : window.innerHeight * 0.58;
+                ? 64
+                : window.innerHeight * 0.48;
             }
           }
         } else {
@@ -792,7 +1200,10 @@
     function publishBounds(initial) {
       if (!map || destroyed || initializing) return;
       if (typeof config.onBoundsChanged === 'function') {
-        config.onBoundsChanged(maplibreBoundsToGeoJson(map.getBounds()), initial);
+        const boundsGeoJson = maplibreBoundsToGeoJson(map.getBounds());
+        queueMicrotask(function () {
+          if (!destroyed) config.onBoundsChanged(boundsGeoJson, initial);
+        });
       }
     }
 
@@ -1024,40 +1435,16 @@
       };
       map.addControl(locateControl, 'top-left');
 
-      // Hill Country pill button (top-left)
-      const hillCountryControl = {
-        onAdd: function () {
-          const wrap = document.createElement('div');
-          wrap.className = 'maplibregl-ctrl';
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'maplibre-control-hill-country is-active';
-          btn.title = 'Toggle Texas Hill Country boundary';
-          btn.setAttribute('aria-label', 'Toggle Texas Hill Country boundary');
-          btn.setAttribute('aria-pressed', 'true');
-          btn.innerHTML = '<span class="hill-country-swatch" aria-hidden="true"></span><span>Hill Country</span>';
-          btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            setHillCountryVisible(!hillCountryVisible);
-          });
-          hillCountryBtn = btn;
-          syncHillCountryButton();
-          wrap.appendChild(btn);
-          return wrap;
-        },
-        onRemove: function () {}
-      };
-      map.addControl(hillCountryControl, 'top-left');
-
       // Map Key pill (bottom-left)
       const keyControl = {
         onAdd: function () {
           const key = document.createElement('div');
           key.className = 'maplibregl-ctrl map-key';
-          key.textContent = 'Colors identify rides · Select a ride to highlight it';
+          key.textContent = pendingLegendText;
+          keyEl = key;
           return key;
         },
-        onRemove: function () {}
+        onRemove: function () { keyEl = null; }
       };
       map.addControl(keyControl, 'bottom-left');
 
@@ -1359,7 +1746,8 @@
               return;
             }
             if (pf.properties && pf.properties._keyId && typeof config.onSelect === 'function') {
-              config.onSelect({ kind: pf.properties._keyKind || 'place', id: pf.properties._keyId });
+              const selKey = { kind: pf.properties._keyKind || 'place', id: pf.properties._keyId };
+              queueMicrotask(function () { if (!destroyed) config.onSelect(selKey); });
               return;
             }
           }
@@ -1368,7 +1756,8 @@
           if (routeFeats && routeFeats.length > 0) {
             const rf = routeFeats[0];
             if (rf.properties && rf.properties._keyId && typeof config.onSelect === 'function') {
-              config.onSelect({ kind: rf.properties._keyKind || 'route', id: rf.properties._keyId });
+              const selKey = { kind: rf.properties._keyKind || 'route', id: rf.properties._keyId };
+              queueMicrotask(function () { if (!destroyed) config.onSelect(selKey); });
               return;
             }
           }
@@ -1404,7 +1793,8 @@
           }
         });
         if (bestKey && typeof config.onSelect === 'function') {
-          config.onSelect(bestKey);
+          const selKey = bestKey;
+          queueMicrotask(function () { if (!destroyed) config.onSelect(selKey); });
         }
       });
 
@@ -1471,9 +1861,40 @@
         syncPlacesToMap();
       },
 
-      setConditions: function (visible, filter, force) {
+      setConditions: function (visible, filter, force, shouldFetch) {
         if (destroyed) return;
-        setConditions(visible, filter, force);
+        setConditions(visible, filter, force, shouldFetch);
+      },
+
+      setHillCountry: function (visible) {
+        if (destroyed) return;
+        setHillCountryVisible(visible);
+      },
+
+      focusCondition: function (lat, lon) {
+        if (destroyed || !map) return;
+        userPannedOverview = true;
+        isProgrammaticMove = true;
+        try {
+          map.jumpTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 12) });
+        } finally {
+          queueMicrotask(function () { isProgrammaticMove = false; });
+        }
+        conditionMarkers.forEach(function (entry) {
+          if (Math.abs(entry.lat - lat) < 0.0005 && Math.abs(entry.lon - lon) < 0.0005) {
+            try {
+              const popup = entry.marker.getPopup();
+              if (popup && !popup.isOpen()) {
+                entry.marker.togglePopup();
+              }
+            } catch (_e) {}
+          }
+        });
+      },
+
+      setLegendText: function (text) {
+        pendingLegendText = String(text || '');
+        if (keyEl) keyEl.textContent = pendingLegendText;
       },
 
       setSelection: function (key, feature) {

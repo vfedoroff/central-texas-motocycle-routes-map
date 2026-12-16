@@ -18,9 +18,39 @@ test-results/
 /qa/
 /plans/
 
-# Secrets and Firebase CLI local cache
-.env*
+# Secrets, credentials, and cloud/local config
+.env
+.env.*
+!.env.example
+.secrets
 .firebase/
+.firebaserc
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
+.gcloud/
+gcloud-*.json
 *service-account*.json
+*service_account*.json
+*credentials*.json
+*secret*.json
+*secrets*.yaml
+*secrets*.yml
+*secrets*.toml
+application_default_credentials.json
+google-services.json
+GoogleService-Info.plist
+config/*.local.json
+services/api/.env*
 *.pem
 *.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.tfstate
+*.tfstate.*
+*.tfvars
+!.tfvars.example

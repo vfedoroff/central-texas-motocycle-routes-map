@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ride.v79tx.com/schemas/road-advisories.schema.json",
+  "title": "Ride Atlas Curated Road Advisories",
+  "description": "Schema for content/road-advisories.json containing non-TxDOT motorcycle road advisories (county roads, low-water crossings, park gates, fresh gravel/chip-seal reports).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "advisories"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Schema version. Must be 1."
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional internal editorial or agent note for the file. Stripped from all public API and static build outputs."
+    },
+    "advisories": {
+      "type": "array",
+      "description": "List of curated non-TxDOT road advisories, sorted deterministically by id.",
+      "items": {
+        "$ref": "#/$defs/RoadAdvisory"
+      }
+    }
+  },
+  "$defs": {
+    "RoadAdvisory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "road",
+        "type",
+        "desc",
+        "source_label",
+        "verified_on"
+      ],
+      "oneOf": [
+        {
+          "required": ["valid_until"],
+          "not": { "required": ["valid_for_days"] }
+        },
+        {
+          "required": ["valid_for_days"],
+          "not": { "required": ["valid_until"] }
+        }
+      ],
+      "dependentRequired": {
+        "lat": ["lon"],
+        "lon": ["lat"]
+      },
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "maxLength": 120,
+          "description": "Unique stable kebab-case identifier (e.g. 'willow-city-culvert-2026-12')."
+        },
+        "road": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Human-readable road or crossing name (e.g. 'Willow City Loop', 'CR 308 Low-Water Crossing')."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Z", "C", "D", "F", "A", "O"],
+          "description": "Condition code matching TxDOT conventions: Z = Road closed, C = Construction/maintenance, D = Road damage, F = Flooding/low-water crossing, A = Accident/incident, O = Other."
+        },
+        "seal": {
+          "type": "boolean",
+          "default": false,
+          "description": "True for chip-seal, seal coat, or fresh loose gravel/aggregate warnings."
+        },
+        "from": {
+          "type": "string",
+          "maxLength": 120,
+          "default": "",
+          "description": "Optional start landmark or intersecting road (e.g. 'TX-16')."
+        },
+        "to": {
+          "type": "string",
+          "maxLength": 120,
+          "default": "",
+          "description": "Optional end landmark or intersecting road (e.g. 'FM 1323')."
+        },
+        "desc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^[^<>]+$",
+          "description": "Public plain-text description shown to riders. Must not contain '<' or '>' (no HTML)."
+        },
+        "detour": {
+          "type": "boolean",
+          "default": false,
+          "description": "True if a posted detour or alternate bypass is in effect."
+        },
+        "route_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "default": [],
+          "description": "Catalog route IDs (matching content/routes/*.json) affected by this advisory.",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        },
+        "lat": {
+          "type": "number",
+          "minimum": 25.5,
+          "maximum": 36.6,
+          "description": "Optional WGS84 latitude within Texas bounds. Must be paired with lon."
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -107.0,
+          "maximum": -93.0,
+          "description": "Optional WGS84 longitude within Texas bounds. Must be paired with lat."
+        },
+        "source_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Public attribution naming the authoritative source (e.g. 'Gillespie County Road Dept')."
+        },
+        "source_url": {
+          "type": "string",
+          "pattern": "^https://\\S+$",
+          "maxLength": 512,
+          "description": "Optional direct HTTPS link to the source notice or county alert page."
+        },
+        "verified_on": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Date (YYYY-MM-DD) when the advisory status was verified."
+        },
+        "valid_until": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Inclusive expiration date (YYYY-MM-DD). Must be >= verified_on and within 180 days. Mutually exclusive with valid_for_days."
+        },
+        "valid_for_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 180,
+          "description": "Validity duration in days from verified_on (1..=180). Resolved to valid_until = verified_on + valid_for_days. Mutually exclusive with valid_until."
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional internal editorial or AI agent note (why this TTL was chosen, follow-up checks). Stripped from all public outputs."
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('composed UI and static pages', () => {
   test('root map serves composed index.html and boots Leptos UI', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     await expect(page).toHaveTitle(/Ride Atlas/);
     const mapCanvas = page.locator('#map-canvas');

@@ -54,7 +54,25 @@ fn main() -> Result<()> {
                     anyhow::bail!("Failed to load catalog with {} error(s)", diags.len());
                 }
             };
-            let diagnostics = catalog_model::validate_catalog_with_options(&catalog, audit_spurs);
+            let mut diagnostics =
+                catalog_model::validate_catalog_with_options(&catalog, audit_spurs);
+            match catalog_model::load_posts(&root) {
+                Ok(posts) => {
+                    diagnostics.extend(catalog_model::validate_posts(&posts, &catalog, &root));
+                }
+                Err(post_diags) => diagnostics.extend(post_diags),
+            }
+            match catalog_model::load_road_advisories(&root) {
+                Ok(advisories_file) => {
+                    let (_resolved, advisory_diags) =
+                        catalog_model::validate_road_advisories(&advisories_file, &catalog);
+                    diagnostics.extend(advisory_diags);
+                }
+                Err(advisory_diags) => diagnostics.extend(advisory_diags),
+            }
+            let has_blocking = diagnostics
+                .iter()
+                .any(|d| d.severity != catalog_model::Severity::Warning);
             if !diagnostics.is_empty() {
                 if format == "json" {
                     println!("{}", serde_json::to_string(&diagnostics)?);
@@ -66,10 +84,12 @@ fn main() -> Result<()> {
                         );
                     }
                 }
-                anyhow::bail!(
-                    "Catalog validation failed with {} diagnostic(s)",
-                    diagnostics.len()
-                );
+                if has_blocking {
+                    anyhow::bail!(
+                        "Catalog validation failed with {} diagnostic(s)",
+                        diagnostics.len()
+                    );
+                }
             }
             if format == "json" {
                 println!(

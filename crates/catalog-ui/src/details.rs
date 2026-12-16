@@ -17,6 +17,8 @@ pub fn DetailView(
     #[prop(default = Signal::derive(Vec::new))] conditions_alerts: Signal<
         Vec<crate::conditions::ConditionAlert>,
     >,
+    #[prop(default = Signal::derive(Vec::new))] posts: Signal<Vec<catalog_model::BlogPostSummary>>,
+    #[prop(default = Callback::new(|_| {}))] on_focus_alert: Callback<(f64, f64)>,
 ) -> impl IntoView {
     Effect::new(move |_| {
         // Move keyboard focus to primary back button when detail view opens
@@ -51,6 +53,13 @@ pub fn DetailView(
     let (copy_status, set_copy_status) = signal(Option::<String>::None);
     let (show_manual_copy, set_show_manual_copy) = signal(false);
     let (manual_url, set_manual_url) = signal(String::new());
+
+    // Reset share status when switching to a different route or place
+    Effect::new(move |_| {
+        let _ = detail.get().map(|d| d.key);
+        set_copy_status.set(None);
+        set_show_manual_copy.set(false);
+    });
 
     let on_copy_route_link = move |route_id: String, title: String| {
         set_copy_status.set(None);
@@ -183,14 +192,6 @@ pub fn DetailView(
                         view! { <span class="detail-header-spacer"></span> }.into_any()
                     }
                 }}
-                <button
-                    type="button"
-                    class="btn-close-detail"
-                    aria-label="Close details"
-                    on:click=move |_| on_back_to_results.run(())
-                >
-                    "✕"
-                </button>
             </header>
 
             {move || {
@@ -276,16 +277,56 @@ pub fn DetailView(
                                     let rid = d.key.id.clone();
                                     let share_title = d.title.clone();
                                     let on_copy = on_copy_route_link.clone();
+                                    let primary_maps = d.navigation_links.first().cloned();
+                                    let gpx_opt = d.gpx_url.clone();
+                                    let maps_rid = rid.clone();
+                                    let gpx_rid = rid.clone();
                                     view! {
-                                        <button
-                                            type="button"
-                                            class="detail-link btn-copy-route-link"
-                                            on:click=move |_| on_copy(rid.clone(), share_title.clone())
-                                        >
-                                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-right: 0.4rem">
-                                                <path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7" />
-                                            </svg>"Share ride"
-                                        </button>
+                                        <div class="detail-primary-actions">
+                                            {primary_maps.map(|lnk| {
+                                                let label = if lnk.mode == NavigationMode::Start {
+                                                    "Directions to start ↗".to_string()
+                                                } else {
+                                                    "Open in Google Maps ↗".to_string()
+                                                };
+                                                view! {
+                                                    <a
+                                                        href=lnk.url
+                                                        target="_blank"
+                                                        rel="noopener"
+                                                        class="detail-link detail-primary-maps"
+                                                        on:click=move |_| {
+                                                            #[cfg(target_arch = "wasm32")]
+                                                            crate::analytics::track_maps_click("route", &maps_rid);
+                                                        }
+                                                    >
+                                                        {label}
+                                                    </a>
+                                                }
+                                            })}
+                                            {gpx_opt.map(|gpx| {
+                                                view! {
+                                                    <a
+                                                        href=gpx
+                                                        download
+                                                        class="detail-link detail-gpx-download detail-primary-gpx"
+                                                        on:click=move |_| {
+                                                            #[cfg(target_arch = "wasm32")]
+                                                            crate::analytics::track_gpx_download(&gpx_rid);
+                                                        }
+                                                    >
+                                                        "⬇ Download GPX"
+                                                    </a>
+                                                }
+                                            })}
+                                            <button
+                                                type="button"
+                                                class="detail-link btn-copy-route-link"
+                                                on:click=move |_| on_copy(rid.clone(), share_title.clone())
+                                            >
+                                                "Share ride"
+                                            </button>
+                                        </div>
                                     }.into_any()
                                 } else {
                                     ().into_any()
@@ -357,8 +398,9 @@ pub fn DetailView(
                                 }
                             })}
 
-                            // Conditions along route (matched by road name in via/title)
+                            // Conditions along route (exact route_ids when available, else road name in via/title)
                             {if d.key.kind == ObjectKind::Route {
+                                let route_id_match = d.key.id.clone();
                                 let via_upper = d.via.clone().unwrap_or_default().to_uppercase();
                                 let title_upper = d.title.to_uppercase();
                                 view! {
@@ -367,10 +409,14 @@ pub fn DetailView(
                                             .get()
                                             .into_iter()
                                             .filter(|a| {
-                                                let road = a.road.trim().to_uppercase();
-                                                !road.is_empty()
-                                                    && (via_upper.contains(&road)
-                                                        || title_upper.contains(&road))
+                                                if !a.route_ids.is_empty() {
+                                                    a.route_ids.iter().any(|id| id == &route_id_match)
+                                                } else {
+                                                    let road = a.road.trim().to_uppercase();
+                                                    !road.is_empty()
+                                                        && (via_upper.contains(&road)
+                                                            || title_upper.contains(&road))
+                                                }
                                             })
                                             .take(4)
                                             .collect();
@@ -384,12 +430,28 @@ pub fn DetailView(
                                                     </div>
                                                     <ul class="detail-conditions-list">
                                                         {matching.into_iter().map(|a| {
+                                                            let coords = a.lat.zip(a.lon);
                                                             view! {
                                                                 <li class="detail-condition-item">
                                                                     <span class=a.badge_class()>{a.badge_label()}</span>
                                                                     <span class="detail-condition-road">{a.road.clone()}</span>
                                                                     {(!a.desc.is_empty()).then(|| view! {
                                                                         <span class="detail-condition-desc">{format!(" — {}", a.desc)}</span>
+                                                                    })}
+                                                                    {(a.source.as_deref() == Some("curated"))
+                                                                        .then(|| a.verified_on.as_ref().map(|v| format!(" (verified {v})")))
+                                                                        .flatten()
+                                                                        .map(|meta| view! {
+                                                                            <span class="detail-condition-meta">{meta}</span>
+                                                                        })}
+                                                                    {coords.map(|(lat, lon)| view! {
+                                                                        <button
+                                                                            type="button"
+                                                                            class="btn-focus-condition"
+                                                                            on:click=move |_| on_focus_alert.run((lat, lon))
+                                                                        >
+                                                                            "Map →"
+                                                                        </button>
                                                                     })}
                                                                 </li>
                                                             }
@@ -537,45 +599,17 @@ pub fn DetailView(
                                 view! {}.into_any()
                             }}
 
-                            // Action buttons / links (Exports, Copy Link, Full Page, Offline)
+                            // Secondary exports & full page links
                             <div class="detail-action-links">
-                                {(d.gpx_url.is_some() || d.geometry_url.is_some()).then(|| {
-                                    let gpx_opt = d.gpx_url.clone();
-                                    let geom_opt = d.geometry_url.clone();
-                                    let route_id = d.key.id.clone();
+                                {d.geometry_url.clone().map(|geom| {
                                     view! {
-                                        <details class="export-route-disclosure">
-                                            <summary class="export-route-summary">"Export route"</summary>
-                                            <div class="export-links">
-                                                {gpx_opt.map(|gpx| {
-                                                    let rid = route_id.clone();
-                                                    view! {
-                                                        <a
-                                                            href=gpx
-                                                            download
-                                                            class="detail-link detail-gpx-download"
-                                                            on:click=move |_| {
-                                                                #[cfg(target_arch = "wasm32")]
-                                                                crate::analytics::track_gpx_download(&rid);
-                                                            }
-                                                        >
-                                                            "Download GPX"
-                                                        </a>
-                                                    }
-                                                })}
-                                                {geom_opt.map(|geom| {
-                                                    view! {
-                                                        <a
-                                                            href=geom
-                                                            download
-                                                            class="detail-link detail-geojson-download"
-                                                        >
-                                                            "Download GeoJSON"
-                                                        </a>
-                                                    }
-                                                })}
-                                            </div>
-                                        </details>
+                                        <a
+                                            href=geom
+                                            download
+                                            class="detail-link detail-geojson-download detail-link-secondary"
+                                        >
+                                            "Download GeoJSON"
+                                        </a>
                                     }
                                 })}
 
@@ -763,6 +797,52 @@ pub fn DetailView(
                             } else {
                                 view! {}.into_any()
                             }}
+
+                            // Cross-linked Blog Posts (Announcements & Stories)
+                            {
+                                let current_id = d.key.id.clone();
+                                let current_kind = d.key.kind;
+                                view! {
+                                    {move || {
+                                        let matching_posts: Vec<_> = posts
+                                            .get()
+                                            .into_iter()
+                                            .filter(|p| match current_kind {
+                                                ObjectKind::Route => p.related_routes.iter().any(|id| id == &current_id),
+                                                ObjectKind::Place => p.related_places.iter().any(|id| id == &current_id),
+                                                ObjectKind::Road => false,
+                                            })
+                                            .collect();
+                                        if matching_posts.is_empty() {
+                                            ().into_any()
+                                        } else {
+                                            view! {
+                                                <section class="detail-related-posts">
+                                                    <h3 class="section-title">"Related Announcements & Stories"</h3>
+                                                    <ul class="related-posts-list">
+                                                        {matching_posts.into_iter().map(|p| {
+                                                            let badge_cls = if p.kind == catalog_model::PostKind::Announcement {
+                                                                "post-kind-badge is-announcement"
+                                                            } else {
+                                                                "post-kind-badge is-story"
+                                                            };
+                                                            view! {
+                                                                <li class="related-post-item">
+                                                                    <a href=p.url class="related-post-link">
+                                                                        <span class=badge_cls>{p.kind.label()}</span>
+                                                                        <span class="related-post-title">{p.title}</span>
+                                                                        <span aria-hidden="true">"→"</span>
+                                                                    </a>
+                                                                </li>
+                                                            }
+                                                        }).collect_view()}
+                                                    </ul>
+                                                </section>
+                                            }.into_any()
+                                        }
+                                    }}
+                                }
+                            }
                         </div>
                     }.into_any()
                 } else {

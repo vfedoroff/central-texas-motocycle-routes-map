@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
 
 test('opening view stays in Central Texas and explains route colors', async ({ page, isMobile }) => {
-  await page.goto('/');
+  await page.goto('/map/');
   await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
   const view = await page.evaluate(() => {
     const map = document.querySelector('#map-canvas')._rideAtlasAdapter.map;
@@ -10,7 +10,7 @@ test('opening view stays in Central Texas and explains route colors', async ({ p
   expect(view.zoom).toBeGreaterThanOrEqual(isMobile ? 6 : 8);
   expect(view.center.lat).toBeGreaterThan(isMobile ? 28 : 29);
   expect(view.center.lat).toBeLessThan(32);
-  await expect(page.locator('#map-canvas .map-key')).toContainText('Colors identify rides');
+  await expect(page.locator('#map-canvas .map-key')).toContainText('Routes');
   await expect(page.locator('#map-canvas .maplibregl-ctrl-top-right .maplibregl-ctrl-attrib')).toBeVisible();
   const manualZoom = await page.evaluate(() => {
     const map = document.querySelector('#map-canvas')._rideAtlasAdapter.map;
@@ -21,7 +21,7 @@ test('opening view stays in Central Texas and explains route colors', async ({ p
 });
 
 test('hover and selection identify a ride while other lines recede', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/map/');
   await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
   await page.waitForFunction(() => !!(window as any).maplibregl);
   const result = await page.evaluate(() => {
@@ -55,25 +55,19 @@ test('hover and selection identify a ride while other lines recede', async ({ pa
 
 test('slow tiles show loading feedback', async ({ page }) => {
   await page.route('**/MapServer/tile/**', route => route.abort());
-  await page.goto('/');
+  await page.goto('/map/');
   await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
 });
 
 test('Hill Country boundary layer renders and toggles on and off', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/map/');
   await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
-  const toggleBtn = page.locator('#map-canvas .maplibre-control-hill-country');
+  const toggleBtn = page.locator('.map-layer-bar .layer-pill', { hasText: 'Hill Country' });
   await expect(toggleBtn).toBeVisible();
-  await expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
-  await expect.poll(() => page.evaluate(() => {
-    const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
-    return adapter.map?.getLayer('hill-country-line') ? adapter.map.getLayoutProperty('hill-country-line', 'visibility') : null;
-  })).toBe('visible');
-  await toggleBtn.click();
   await expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => page.evaluate(() => {
     const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
-    return adapter.map.getLayoutProperty('hill-country-line', 'visibility');
+    return adapter.map?.getLayer('hill-country-line') ? adapter.map.getLayoutProperty('hill-country-line', 'visibility') : null;
   })).toBe('none');
   await toggleBtn.click();
   await expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
@@ -81,4 +75,10 @@ test('Hill Country boundary layer renders and toggles on and off', async ({ page
     const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
     return adapter.map.getLayoutProperty('hill-country-line', 'visibility');
   })).toBe('visible');
+  await toggleBtn.click();
+  await expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => page.evaluate(() => {
+    const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
+    return adapter.map.getLayoutProperty('hill-country-line', 'visibility');
+  })).toBe('none');
 });

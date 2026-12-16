@@ -58,6 +58,7 @@ pub struct CatalogState {
     pub panel: PanelSection,
     pub conditions_overlay_visible: bool,
     pub conditions_filter: ConditionsFilter,
+    pub hill_country_visible: bool,
     pub nearby_routes_visible: bool,
     pub saved_keys: HashSet<ObjectKey>,
     pub remembered_route_categories: Vec<String>,
@@ -83,10 +84,11 @@ impl Default for CatalogState {
             filter_generation: 0,
             prior_results_context: None,
             return_route_key: None,
-            places_overlay_visible: true,
+            places_overlay_visible: false,
             panel: PanelSection::Catalog,
-            conditions_overlay_visible: true,
+            conditions_overlay_visible: false,
             conditions_filter: ConditionsFilter::All,
+            hill_country_visible: false,
             nearby_routes_visible: false,
             saved_keys: HashSet::new(),
             remembered_route_categories: Vec::new(),
@@ -348,6 +350,10 @@ impl CatalogState {
 
     pub fn set_conditions_filter(&mut self, filter: ConditionsFilter) {
         self.conditions_filter = filter;
+    }
+
+    pub fn set_hill_country_visible(&mut self, visible: bool) {
+        self.hill_country_visible = visible;
     }
 
     pub fn visible_place_keys(&self, index: &CatalogIndex) -> Vec<ObjectKey> {

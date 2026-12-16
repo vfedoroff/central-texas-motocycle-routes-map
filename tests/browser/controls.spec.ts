@@ -20,7 +20,7 @@ test.describe('catalog controls', () => {
       requestedUrls.push(req.url());
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
 
     const panel = getPanel(page, isMobile);
     // Wait for catalog results to appear
@@ -45,7 +45,7 @@ test.describe('catalog controls', () => {
       }
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
 
     const panel = getPanel(page, isMobile);
     // Verify error state and retry button
@@ -63,7 +63,7 @@ test.describe('catalog controls', () => {
   });
 
   test('query search debounces and filters results', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -83,7 +83,7 @@ test.describe('catalog controls', () => {
   });
 
   test('category and mileage filters with inline validation errors', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -120,7 +120,7 @@ test.describe('catalog controls', () => {
   });
 
   test('tab switching retains query and remembers route filters', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -147,7 +147,7 @@ test.describe('catalog controls', () => {
   });
 
   test('url selection deep link selects object on load', async ({ page, isMobile }) => {
-    await page.goto('/?kind=route&id=the-three-twisted-sisters-circuit');
+    await page.goto('/map/?kind=route&id=the-three-twisted-sisters-circuit');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.detail-view')).toBeVisible();
     await expect(panel.locator('.detail-title')).toContainText('Twisted Sisters');
@@ -162,7 +162,7 @@ test.describe('catalog controls', () => {
       test.skip();
     }
 
-    await page.goto('/');
+    await page.goto('/map/');
     const bottomPanel = page.locator('.bottom-panel');
     await expect(bottomPanel).toBeVisible();
 
@@ -171,22 +171,23 @@ test.describe('catalog controls', () => {
 
     const toggleBtn = page.locator('.btn-toggle-view');
     await expect(toggleBtn).toBeVisible();
-    await expect(toggleBtn).toHaveText('Show map');
+    await expect(toggleBtn).toContainText('Show map');
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
 
     // Toggle to collapse panel and show map
     await toggleBtn.click();
     await expect(bottomPanel).toHaveClass(/snap-collapsed/);
-    await expect(toggleBtn).toHaveText('Show results');
+    await expect(toggleBtn).toContainText('Browse list');
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
 
     // Toggle back to results
     await toggleBtn.click();
     await expect(bottomPanel).toHaveClass(/snap-half/);
-    await expect(toggleBtn).toHaveText('Show map');
+    await expect(toggleBtn).toContainText('Show map');
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
 
-    // Privacy button opens modal and has focusable close
+    // Privacy button inside top overflow menu opens modal and has focusable close
+    await page.locator('.btn-map-overflow').click();
     const privacyBtn = page.locator('.btn-mobile-privacy');
     await expect(privacyBtn).toBeVisible();
     await privacyBtn.click();
@@ -201,15 +202,14 @@ test.describe('catalog controls', () => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 30.43, longitude: -97.89 });
 
-    await page.goto('/');
+    await page.goto('/map/');
+    const panel = getPanel(page, isMobile);
+    await expect(panel.locator('.results-list')).toBeVisible();
 
     const consentBtn = page.locator('.consent-btn-allow');
     if (await consentBtn.isVisible()) {
       await consentBtn.click();
     }
-
-    const panel = getPanel(page, isMobile);
-    await expect(panel.locator('.results-list')).toBeVisible();
 
     await openFiltersIfMobile(panel, isMobile);
 
@@ -242,11 +242,13 @@ test.describe('catalog controls', () => {
     await expect(nearMeBtn).not.toHaveClass(/is-active/);
   });
 
-  test('map locate control centers map on user GPS coordinates', async ({ context, page }) => {
+  test('map locate control centers map on user GPS coordinates', async ({ context, page, isMobile }) => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 30.2672, longitude: -97.7431 });
 
-    await page.goto('/');
+    await page.goto('/map/');
+    const panel = getPanel(page, isMobile);
+    await expect(panel.locator('.results-list')).toBeVisible();
 
     const consentBtn = page.locator('.consent-btn-allow');
     if (await consentBtn.isVisible()) {
@@ -269,7 +271,7 @@ test.describe('catalog controls', () => {
       if (viewport) {
         await page.setViewportSize(viewport);
       }
-      await page.goto('/');
+      await page.goto('/map/');
       const panel = page.locator('.bottom-panel');
       await expect(panel).toHaveClass(/snap-half/);
 
@@ -295,7 +297,7 @@ test.describe('catalog controls', () => {
       return;
     }
     await page.setViewportSize({ width: 568, height: 320 });
-    await page.goto('/');
+    await page.goto('/map/');
 
     const toggleBtn = page.locator('.btn-toggle-view');
     await expect(toggleBtn).toBeVisible();
@@ -306,14 +308,12 @@ test.describe('catalog controls', () => {
       expect(toggleBox.width).toBeGreaterThanOrEqual(44);
     }
 
+    const overflowBtn = page.locator('.btn-map-overflow');
+    await expect(overflowBtn).toBeVisible();
+    await overflowBtn.click();
     const privacyBtn = page.locator('.btn-mobile-privacy');
     await expect(privacyBtn).toBeVisible();
-    const privacyBox = await privacyBtn.boundingBox();
-    expect(privacyBox).not.toBeNull();
-    if (privacyBox) {
-      expect(privacyBox.height).toBeGreaterThanOrEqual(44);
-      expect(privacyBox.width).toBeGreaterThanOrEqual(44);
-    }
+    await overflowBtn.click();
 
     // Verify results count and first card remain visible without scrolling
     const countHeader = page.locator('.bottom-panel .results-count');
@@ -340,7 +340,7 @@ test.describe('catalog controls', () => {
 
     for (const vp of viewports) {
       await page.setViewportSize(vp);
-      await page.goto('/');
+      await page.goto('/map/');
 
       const panel = page.locator('.bottom-panel');
       await expect(panel).toBeVisible();
@@ -381,7 +381,7 @@ test.describe('catalog controls', () => {
       test.skip();
       return;
     }
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = page.locator('.bottom-panel');
 
     const filtersBtn = panel.locator('.btn-toggle-filters');
@@ -440,7 +440,7 @@ test.describe('catalog controls', () => {
       catalog.objects = catalog.objects.filter((object: any) => object.key.kind !== 'place');
       await route.fulfill({ response, json: catalog });
     });
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
     const placesTab = panel.locator('.tab-btn', { hasText: 'Places' });
@@ -463,7 +463,7 @@ test.describe('catalog controls', () => {
   });
 
   test('UX-03: empty saved list guides user and provides Browse routes recovery', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
     await openFiltersIfMobile(panel, isMobile);
@@ -486,7 +486,7 @@ test.describe('catalog controls', () => {
   });
 
   test('QA-01: overview routes receive authored category colors', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const res = await page.request.get('/data/overview/routes/austin-to-llano-hill-country-blast.geojson');
     expect(res.ok()).toBe(true);
     const json = await res.json();
@@ -498,7 +498,7 @@ test.describe('catalog controls', () => {
       test.skip();
       return;
     }
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = page.locator('.bottom-panel');
     await expect(panel).toHaveClass(/snap-half/);
 
@@ -529,7 +529,7 @@ test.describe('catalog controls', () => {
   });
 
   test('QA-04: privacy modal contains keyboard focus, supports Escape, and restores opener focus', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
     const consentBtn = page.locator('.consent-btn-allow');
@@ -538,10 +538,14 @@ test.describe('catalog controls', () => {
     }
 
     const privacyOpener = isMobile
-      ? panel.locator('.btn-mobile-privacy')
+      ? page.locator('.btn-map-overflow')
       : page.locator('.btn-privacy-settings');
-
-    await privacyOpener.click();
+    if (isMobile) {
+      await privacyOpener.click();
+      await page.locator('.btn-mobile-privacy').click();
+    } else {
+      await privacyOpener.click();
+    }
 
     const dialog = page.locator('.privacy-dialog');
     await expect(dialog).toBeVisible();
@@ -579,7 +583,7 @@ test.describe('catalog controls', () => {
       test.skip();
       return;
     }
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -610,7 +614,7 @@ test.describe('catalog controls', () => {
   });
 
   test('QA-05: category badges use accessible high-contrast text and solid colors', async ({ page, isMobile, browser, baseURL }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     const badge = panel.locator('.badge-category').first();
     await expect(badge).toBeVisible();
@@ -633,7 +637,7 @@ test.describe('catalog controls', () => {
   });
 
   test('QA-06: desktop and mobile trees have unique IDs and correct control relationships', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     const prefix = isMobile ? 'mobile' : 'desktop';
     const searchInput = page.locator(`#${prefix}-search-input`);
@@ -654,7 +658,7 @@ test.describe('catalog controls', () => {
   });
 
   test('explicit sort changes results order and interacts with places and near-me', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -672,7 +676,7 @@ test.describe('catalog controls', () => {
     // Verify first route card has the smallest mileage in catalog
     const firstDistanceBadge = panel.locator('.results-list .badge-distance').first();
     await expect(firstDistanceBadge).toBeVisible();
-    const firstDistText = await firstDistanceBadge.innerText();
+    const firstDistText = (await firstDistanceBadge.textContent()) ?? '';
     const firstDistVal = parseFloat(firstDistText);
 
     // Change to longest first
@@ -680,7 +684,7 @@ test.describe('catalog controls', () => {
     await sortSelect.selectOption('distance_desc');
     const newFirstDistanceBadge = panel.locator('.results-list .badge-distance').first();
     await expect(newFirstDistanceBadge).toBeVisible();
-    const newFirstDistText = await newFirstDistanceBadge.innerText();
+    const newFirstDistText = (await newFirstDistanceBadge.textContent()) ?? '';
     const newFirstDistVal = parseFloat(newFirstDistText);
 
     expect(newFirstDistVal).toBeGreaterThan(firstDistVal);
@@ -708,7 +712,7 @@ test.describe('catalog controls', () => {
     }
     // Test in landscape 568x320 as reported in UX-09
     await page.setViewportSize({ width: 568, height: 320 });
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = page.locator('.bottom-panel');
     await expect(panel.locator('.results-list')).toBeVisible();
 

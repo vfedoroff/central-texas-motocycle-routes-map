@@ -1,0 +1,34 @@
+title = "Ride Atlas Secret Detection Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "cloud-run-service-url"
+description = "Private Google Cloud Run service URL"
+regex = '''https?://[A-Za-z0-9-]+\.a\.run\.app\b'''
+tags = ["gcp", "cloud-run"]
+
+[[rules]]
+id = "gcp-service-account-email"
+description = "Google Cloud service account email"
+regex = '''[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.iam\.gserviceaccount\.com'''
+tags = ["gcp", "iam"]
+
+[[rules]]
+id = "hardcoded-firebase-project-id"
+description = "Hardcoded Firebase/GCP projectId"
+regex = '''projectId\s*:\s*['"]?[a-z0-9-]{6,}['"]?'''
+tags = ["gcp", "firebase"]
+
+[allowlist]
+description = "Allow documentation placeholders, GitHub Secrets expressions, and scanner definitions"
+paths = [
+  '''^crates/xtask/src/secrets\.rs$''',
+  '''^\.gitleaks\.toml$''',
+]
+regexes = [
+  '''<YOUR_[A-Z0-9_]+>''',
+  '''\$\{\{\s*secrets\.[A-Z0-9_]+\s*\}\}''',
+  '''example\.com''',
+]

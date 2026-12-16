@@ -39,7 +39,7 @@ test.describe('PWA and Offline Capabilities', () => {
     }
 
     // 2. Check HTML document metadata
-    await page.goto('/');
+    await page.goto('/map/');
     const manifestLink = page.locator('link[rel="manifest"]');
     await expect(manifestLink).toHaveAttribute('href', '/manifest.webmanifest');
 
@@ -48,7 +48,7 @@ test.describe('PWA and Offline Capabilities', () => {
   });
 
   test('IndexedDB saved objects persistence and filtering', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -103,7 +103,7 @@ test.describe('PWA and Offline Capabilities', () => {
   });
 
   test('DetailView save button synchronizes with card and IndexedDB', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -135,7 +135,7 @@ test.describe('PWA and Offline Capabilities', () => {
   });
 
   test('Unavailable saved objects display cleanly with remove action', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     // Inject unavailable object directly into IndexedDB
     await page.evaluate(async () => {
@@ -217,7 +217,7 @@ test.describe('PWA and Offline Capabilities', () => {
   });
 
   test('Offline pack download cancel rolls back and purges cache', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     await page.evaluate(async () => {
       const pwa = (window as any).CatalogPWA;

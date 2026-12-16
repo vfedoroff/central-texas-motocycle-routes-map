@@ -14,5 +14,11 @@
   },
   "pwa": {
     "enabled": true
-  }
+  },
+  "featured_routes": [
+    "the-three-twisted-sisters-circuit",
+    "willow-city-loop-enchanted-rock-run",
+    "blanco-river-valley-fm-165-loop",
+    "lime-creek-road-lake-travis-loop"
+  ]
 }

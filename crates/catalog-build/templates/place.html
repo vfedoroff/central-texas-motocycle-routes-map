@@ -32,10 +32,10 @@
 <body>
   <main>
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Ride Atlas</a> &rsaquo; <a href="/">Places</a> &rsaquo; <span aria-current="page">{{ detail.title }}</span>
+    <a href="/">Ride Atlas</a> &rsaquo; <a href="/map/">Places</a> &rsaquo; <span aria-current="page">{{ detail.title }}</span>
   </nav>
   <header>
-    <p><a href="/">&larr; Back to Map</a></p>
+    <p><a href="/map/?kind=place&amp;id={{ detail.key.id }}">&larr; Open on Map</a></p>
     <h1>{{ detail.title }}</h1>
     <p class="summary">{{ detail.summary }}</p>
 
@@ -106,7 +106,10 @@
   {% endif %}
   </main>
   <footer>
-    <a href="/">Explore Interactive Map</a>
+    <a href="/">Home</a>
+    <a href="/map/">Explore Interactive Map</a>
+    <a href="/blog/">Blog</a>
+    <a href="/about/">About</a>
     <a href="/privacy/">Privacy Policy</a>
   </footer>
 </body>

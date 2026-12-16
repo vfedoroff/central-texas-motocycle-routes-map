@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Blog — Ride Atlas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Announcements, road notices, and ride stories for Central Texas motorcyclists.">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ride Atlas">
+    <meta property="og:title" content="Blog — Ride Atlas">
+    <meta property="og:description" content="Announcements, road notices, and ride stories for Central Texas motorcyclists.">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
+    <link rel="stylesheet" href="/static/site.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link">
+                <span class="brand-mark" aria-hidden="true">RA</span>
+                <span>Ride Atlas</span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/blog/" class="nav-link is-active" aria-current="page">Blog</a>
+                <a href="/about/" class="nav-link">About</a>
+                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="site-wrap page-main">
+        <section>
+            <div class="section-head">
+                <div>
+                    <h1 class="hero-title" style="margin-bottom: 6px;">Ride Log: Announcements &amp; Stories</h1>
+                    <p class="hero-lead" style="margin-bottom: 0;">Catalog updates, notices, and stories from Central Texas roads.</p>
+                </div>
+                <a href="/blog/feed.xml" class="btn-secondary">RSS Feed</a>
+            </div>
+
+            <div class="blog-filter-bar">
+                <div class="filter-tabs" role="group" aria-label="Filter posts by type">
+                    <button type="button" class="filter-tab is-active" data-filter="all">All Posts</button>
+                    <button type="button" class="filter-tab" data-filter="announcement">Announcements</button>
+                    <button type="button" class="filter-tab" data-filter="story">Stories</button>
+                </div>
+            </div>
+
+            {% if posts.is_empty() %}
+            <div class="empty-state">
+                <p>No published posts yet. Explore the routes on the <a href="/map/">interactive map</a> or check back soon.</p>
+            </div>
+            {% else %}
+            <div class="posts-grid" id="blog-posts-grid">
+                {% for post in &posts %}
+                <article class="post-card {% if post.pinned %}is-pinned{% endif %}" data-kind="{{ post.kind_slug }}">
+                    <div class="post-card-top">
+                        <div>
+                            <span class="badge {% if post.is_announcement %}badge-announcement{% else %}badge-story{% endif %}">{{ post.kind_label }}</span>
+                            {% if post.draft %}<span class="badge badge-draft">Draft</span>{% endif %}
+                        </div>
+                        <time class="post-date" datetime="{{ post.published_on }}">{{ post.published_on }}</time>
+                    </div>
+                    <h2 class="post-card-title"><a href="{{ post.url }}">{{ post.title }}</a></h2>
+                    <p class="post-card-summary">{{ post.summary }}</p>
+                    <div class="post-card-footer">
+                        <a href="{{ post.url }}" class="section-link">Read more &rarr;</a>
+                        {% if post.related_count > 0 %}
+                        <span class="post-date">{{ post.related_count }} linked route(s)</span>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            <div class="empty-state" id="blog-filter-empty" style="display: none;">
+                <p>No posts match this filter yet.</p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/">Home</a>
+                <a href="/map/">Map</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="/about/">About</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+      (function () {
+        var buttons = document.querySelectorAll('.filter-tab[data-filter]');
+        var cards = document.querySelectorAll('#blog-posts-grid .post-card[data-kind]');
+        var emptyEl = document.getElementById('blog-filter-empty');
+        if (!buttons.length) return;
+
+        function applyFilter(kind) {
+          buttons.forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-filter') === kind);
+          });
+          var visible = 0;
+          cards.forEach(function (card) {
+            var show = kind === 'all' || card.getAttribute('data-kind') === kind;
+            card.style.display = show ? '' : 'none';
+            if (show) visible++;
+          });
+          if (emptyEl) {
+            emptyEl.style.display = visible === 0 && cards.length > 0 ? '' : 'none';
+          }
+        }
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var kind = btn.getAttribute('data-filter');
+            applyFilter(kind);
+            var url = kind === 'all' ? '/blog/' : '/blog/?type=' + encodeURIComponent(kind);
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, '', url);
+            }
+          });
+        });
+
+        var params = new URLSearchParams(window.location.search);
+        var initial = params.get('type');
+        if (initial === 'announcement' || initial === 'story') {
+          applyFilter(initial);
+        }
+      })();
+    </script>
+</body>
+</html>

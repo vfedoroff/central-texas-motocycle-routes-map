@@ -1,7 +1,8 @@
 use anyhow::{Context, Result, bail};
 use catalog_model::{
-    Catalog, CatalogPayload, ObjectDetail, ObjectKind, RelatedObject, Severity, load_catalog,
-    validate_catalog_with_options,
+    BlogPost, BlogPostDetail, BlogPostSummary, Catalog, CatalogPayload, ManualConditionsPayload,
+    ObjectDetail, ObjectKind, RelatedObject, Severity, load_catalog, load_posts,
+    load_road_advisories, validate_catalog_with_options, validate_posts, validate_road_advisories,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -42,6 +43,10 @@ pub struct SiteConfig {
     pub results_page_size: usize,
     pub analytics: AnalyticsConfig,
     pub pwa: PwaConfig,
+    #[serde(default)]
+    pub featured_routes: Vec<String>,
+    #[serde(default)]
+    pub api_base_url: Option<String>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -203,6 +208,52 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         bail!("Catalog validation failed with schema/topology error(s)");
     }
 
+    // 3. Load and validate blog posts (content/posts/*.md)
+    let all_posts = match load_posts(&canonical_root) {
+        Ok(p) => p,
+        Err(diags) => {
+            for d in &diags {
+                eprintln!("[{:?}] {}: {} ({})", d.severity, d.code, d.message, d.file);
+            }
+            bail!("Failed to load blog posts with {} error(s)", diags.len());
+        }
+    };
+    let post_diags = validate_posts(&all_posts, &catalog, &canonical_root);
+    if post_diags.iter().any(|d| d.severity == Severity::Error) {
+        for d in &post_diags {
+            if d.severity == Severity::Error {
+                eprintln!("[{:?}] {}: {} ({})", d.severity, d.code, d.message, d.file);
+            }
+        }
+        bail!("Blog post validation failed with error(s)");
+    }
+    let visible_posts: Vec<BlogPost> = all_posts
+        .into_iter()
+        .filter(|p| !is_production || !p.draft)
+        .collect();
+
+    // 3b. Load and validate curated non-TxDOT road advisories (content/road-advisories.json)
+    let advisories_file = match load_road_advisories(&canonical_root) {
+        Ok(f) => f,
+        Err(diags) => {
+            for d in &diags {
+                eprintln!("[{:?}] {}: {} ({})", d.severity, d.code, d.message, d.file);
+            }
+            bail!(
+                "Failed to load road advisories with {} error(s)",
+                diags.len()
+            );
+        }
+    };
+    let (resolved_advisories, advisory_diags) =
+        validate_road_advisories(&advisories_file, &catalog);
+    for d in &advisory_diags {
+        eprintln!("[{:?}] {}: {} ({})", d.severity, d.code, d.message, d.file);
+    }
+    if advisory_diags.iter().any(|d| d.severity == Severity::Error) {
+        bail!("Road advisories validation failed with error(s)");
+    }
+
     // 4. Staging transaction
     let staging = StagingDirectory::new(&target_out)?;
     let staging_root = &staging.staging_path;
@@ -222,6 +273,16 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     fs::write(
         staging_root.join("catalog-index.json"),
         serde_json::to_string(&index)?,
+    )?;
+
+    // 5b. Write validated curated non-TxDOT road advisories
+    let manual_conditions = ManualConditionsPayload {
+        schema_version: 1,
+        advisories: resolved_advisories,
+    };
+    fs::write(
+        staging_root.join("data/manual-conditions.json"),
+        serde_json::to_string(&manual_conditions)?,
     )?;
 
     // 6. Generate details and geometries for each object
@@ -301,6 +362,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     title: obj.title.clone(),
                     summary: obj.summary.clone(),
                     body_html: crate::pages::render_markdown(&obj.body_markdown),
+                    body_markdown: obj.body_markdown.clone(),
                     tags: obj.tags.clone(),
                     sources: obj.sources.clone(),
                     photos,
@@ -399,6 +461,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     title: obj.title.clone(),
                     summary: obj.summary.clone(),
                     body_html: crate::pages::render_markdown(&obj.body_markdown),
+                    body_markdown: obj.body_markdown.clone(),
                     tags: obj.tags.clone(),
                     sources: obj.sources.clone(),
                     photos,
@@ -460,6 +523,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     title: obj.title.clone(),
                     summary: obj.summary.clone(),
                     body_html: crate::pages::render_markdown(&obj.body_markdown),
+                    body_markdown: obj.body_markdown.clone(),
                     tags: obj.tags.clone(),
                     sources: obj.sources.clone(),
                     photos,
@@ -502,13 +566,106 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         }
     }
 
-    // 7. Generate sitemap.xml and robots.txt
-    let sitemap = crate::pages::generate_sitemap(production_url, &catalog.objects);
+    // 7. Generate static CSS, Home page (/), Blog (/blog/, /blog/{id}/, /blog/feed.xml, /data/posts-index.json), About (/about/), and Privacy (/privacy/)
+    fs::create_dir_all(staging_root.join("static"))?;
+    fs::write(staging_root.join("static/site.css"), crate::pages::SITE_CSS)?;
+
+    let home_html = crate::pages::render_home_page(
+        production_url,
+        &catalog.objects,
+        &site_config.featured_routes,
+        &visible_posts,
+    )?;
+    fs::write(staging_root.join("index.html"), home_html)?;
+
+    let blog_dir = staging_root.join("blog");
+    fs::create_dir_all(&blog_dir)?;
+    let blog_index_html = crate::pages::render_blog_index(production_url, &visible_posts)?;
+    fs::write(blog_dir.join("index.html"), blog_index_html)?;
+
+    let blog_rss = crate::pages::render_blog_rss(production_url, &visible_posts);
+    fs::write(blog_dir.join("feed.xml"), blog_rss)?;
+
+    let posts_data_dir = staging_root.join("data/posts");
+    fs::create_dir_all(&posts_data_dir)?;
+
+    let mut post_summaries = Vec::with_capacity(visible_posts.len());
+    for post in &visible_posts {
+        let cover_processed = if let Some(ref photo) = post.cover_photo {
+            let processed =
+                process_photos(std::slice::from_ref(photo), &canonical_root, staging_root)?;
+            processed.into_iter().next()
+        } else {
+            None
+        };
+        let post_dir = blog_dir.join(&post.id);
+        fs::create_dir_all(&post_dir)?;
+        let post_html = crate::pages::render_blog_post(
+            post,
+            production_url,
+            &catalog.objects,
+            cover_processed.as_ref(),
+        )?;
+        fs::write(post_dir.join("index.html"), post_html)?;
+
+        let post_detail = BlogPostDetail {
+            schema_version: 1,
+            id: post.id.clone(),
+            kind: post.kind,
+            title: post.title.clone(),
+            summary: post.summary.clone(),
+            published_on: post.published_on.clone(),
+            updated_on: post.updated_on.clone(),
+            pinned: post.pinned,
+            expires_on: post.expires_on.clone(),
+            draft: post.draft,
+            url: format!("/blog/{}/", post.id),
+            cover_photo: cover_processed,
+            related_routes: post.related_routes.clone(),
+            related_places: post.related_places.clone(),
+            tags: post.tags.clone(),
+            body_markdown: post.body_markdown.clone(),
+            body_html: crate::pages::render_markdown(&post.body_markdown),
+        };
+        fs::write(
+            posts_data_dir.join(format!("{}.json", post.id)),
+            serde_json::to_string(&post_detail)?,
+        )?;
+
+        post_summaries.push(BlogPostSummary {
+            id: post.id.clone(),
+            kind: post.kind,
+            title: post.title.clone(),
+            summary: post.summary.clone(),
+            published_on: post.published_on.clone(),
+            updated_on: post.updated_on.clone(),
+            pinned: post.pinned,
+            expires_on: post.expires_on.clone(),
+            draft: post.draft,
+            url: format!("/blog/{}/", post.id),
+            related_routes: post.related_routes.clone(),
+            related_places: post.related_places.clone(),
+            tags: post.tags.clone(),
+        });
+    }
+    fs::write(
+        staging_root.join("data/posts-index.json"),
+        serde_json::to_string(&post_summaries)?,
+    )?;
+
+    let about_dir = staging_root.join("about");
+    fs::create_dir_all(&about_dir)?;
+    let about_html = crate::pages::render_about_page(production_url)?;
+    fs::write(about_dir.join("index.html"), about_html)?;
+
+    // 8. Generate sitemap.xml and robots.txt
+    let sitemap =
+        crate::pages::generate_sitemap_with_posts(production_url, &catalog.objects, &visible_posts);
     fs::write(staging_root.join("sitemap.xml"), sitemap)?;
     let robots_txt = crate::pages::generate_robots_txt(production_url, is_production);
     fs::write(staging_root.join("robots.txt"), robots_txt)?;
 
-    // 8. Generate privacy/index.html
+    // 9. Generate privacy/index.html
     let privacy_dir = staging_root.join("privacy");
     fs::create_dir_all(&privacy_dir)?;
     let privacy_html = crate::pages::render_privacy_page(
@@ -530,6 +687,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     let client_config = json!({
         "environment": build_config.environment,
         "analytics": effective_analytics,
+        "api_base_url": site_config.api_base_url,
     });
     let config_json = serde_json::to_string(&client_config)?;
     fs::write(staging_root.join("data/site-config.json"), &config_json)?;
@@ -750,7 +908,9 @@ fn compose_ui(
         serde_json::to_vec_pretty(&manifest)?,
     )?;
 
-    // Render the root map template into staging_root/index.html
+    // Render the interactive map template into staging_root/map/index.html
+    let map_dir = staging_root.join("map");
+    fs::create_dir_all(&map_dir)?;
     let root_html = crate::pages::render_root_map(
         &head_assets,
         development_preview,
@@ -758,7 +918,7 @@ fn compose_ui(
         production_url,
         catalog_objects,
     )?;
-    fs::write(staging_root.join("index.html"), root_html)?;
+    fs::write(map_dir.join("index.html"), root_html)?;
 
     Ok(())
 }

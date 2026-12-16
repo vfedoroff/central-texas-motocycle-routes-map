@@ -45,6 +45,10 @@ Choose colors to distinguish individual routes, independently of their categorie
 
 References: [ColorBrewer map color guidance](https://colorbrewer2.org/) and [Esri: Cartographic creations—Style thematic data](https://learn.arcgis.com/en/projects/cartographic-creations-style-thematic-data/).
 
+### Road advisories
+
+Curated non-TxDOT road status advisories live in `content/road-advisories.json` and follow `config/road-advisories.schema.json` and `ROAD_ADVISORIES.md`. Read `ROAD_ADVISORIES.md` and `config/road-advisories.schema.json` before generating or updating entries: cite a factual `source_label` (and HTTPS `source_url` when available), set `verified_on` plus either `valid_for_days` or `valid_until` (max 180 days), keep editorial/agent notes in the internal `comment` field (stripped from public outputs), and run `cargo xtask validate`.
+
 ## Git and release
 
 Shared route links must use `/routes/{id}/` so social crawlers can read the static page without JavaScript. Keep Open Graph and X card metadata specific to the ride, with absolute image URLs. Generate preview images from route geometry during the catalog build; do not edit generated images by hand. Preview images include the ride title, distance, and Ride Atlas branding. Shared pages open the selected ride on the interactive map for visitors; retain a readable page and preview image when JavaScript is unavailable. Use one Share ride action with native sharing and a clipboard fallback.

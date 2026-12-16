@@ -15,7 +15,7 @@ test.describe('catalog analytics', () => {
       return route.abort();
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -25,10 +25,10 @@ test.describe('catalog analytics', () => {
     await firstCard.scrollIntoViewIfNeeded();
     await firstCard.click();
     await expect(panel.locator('.detail-title')).toBeVisible();
-    await panel.locator('.btn-close-detail').click();
+    await panel.locator('.btn-back-to-results').click();
 
     await panel.locator('.btn-toggle-filters').click();
-    const twistiesPill = panel.locator('.cat-pill', { hasText: 'Twisties & Canyons' });
+    const twistiesPill = panel.locator('.filters-disclosure .cat-pill', { hasText: 'Twisties & Canyons' });
     if (await twistiesPill.isVisible()) {
       await twistiesPill.click();
     }
@@ -52,7 +52,7 @@ test.describe('catalog analytics', () => {
       localStorage.setItem('catalog_analytics_consent', 'declined');
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -81,7 +81,7 @@ test.describe('catalog analytics', () => {
       };
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -110,7 +110,7 @@ test.describe('catalog analytics', () => {
       };
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -139,7 +139,7 @@ test.describe('catalog analytics', () => {
       };
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -150,7 +150,7 @@ test.describe('catalog analytics', () => {
   });
 
   test('consent banner appears when consent is unset and allows acceptance/declining', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -172,7 +172,7 @@ test.describe('catalog analytics', () => {
   });
 
   test('consent banner allow button stores allowed preference', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -189,7 +189,7 @@ test.describe('catalog analytics', () => {
   });
 
   test('privacy settings modal allows changing consent and stops further tracking when declined', async ({ page, isMobile }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -200,10 +200,12 @@ test.describe('catalog analytics', () => {
     }
 
     // Open Privacy Settings dialog
-    const privacyBtn = isMobile
-      ? page.locator('.btn-mobile-privacy')
-      : page.locator('.sidebar-footer .btn-privacy-settings');
-    await privacyBtn.click();
+    if (isMobile) {
+      await page.locator('.btn-map-overflow').click();
+      await page.locator('.btn-mobile-privacy').click();
+    } else {
+      await page.locator('.sidebar-footer .btn-privacy-settings').click();
+    }
 
     const dialog = page.locator('.privacy-dialog');
     await expect(dialog).toBeVisible();
@@ -269,7 +271,7 @@ test.describe('catalog analytics', () => {
       };
     });
 
-    await page.goto('/');
+    await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
@@ -329,13 +331,13 @@ test.describe('catalog analytics', () => {
     }
 
     // Close details
-    await panel.locator('.btn-close-detail').click();
+    await panel.locator('.btn-back-to-results').click();
     await expect(panel.locator('.results-list')).toBeVisible();
 
     // 4. catalog_filter_apply event
     await page.evaluate(() => { window['__gtag_calls'] = []; });
     await panel.locator('.btn-toggle-filters').click();
-    const twistiesPill = panel.locator('.cat-pill', { hasText: 'Twisties & Canyons' });
+    const twistiesPill = panel.locator('.filters-disclosure .cat-pill', { hasText: 'Twisties & Canyons' });
     await twistiesPill.click();
 
     const filterEvents = await page.evaluate(() => {

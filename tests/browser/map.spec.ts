@@ -2,7 +2,7 @@ import { test, expect } from './fixtures';
 
 test.describe('map adapter', () => {
   test('map container initializes Leaflet with canvas renderer, controls, and base layers', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     const mapCanvas = page.locator('#map-canvas');
     await expect(mapCanvas).toBeVisible();
@@ -20,7 +20,7 @@ test.describe('map adapter', () => {
   });
 
   test('line selection renders line, triggers onSelect, and popup uses textContent', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     const result = await page.evaluate(async () => {
       let selectedKey = null;
@@ -73,7 +73,7 @@ test.describe('map adapter', () => {
   });
 
   test('place markers clustering, popup textContent, and selection', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     const result = await page.evaluate(async () => {
       let selectedKey = null;
@@ -119,7 +119,7 @@ test.describe('map adapter', () => {
   });
 
   test('clearSelection removes selection layer', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     const result = await page.evaluate(async () => {
       const testContainer = document.createElement('div');
@@ -156,7 +156,7 @@ test.describe('map adapter', () => {
   });
 
   test('boundsChanged event fires with GeoJSON [lon, lat] ordering', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     await page.waitForFunction(() => !!(window as any).maplibregl);
 
     const boundsResult = await page.evaluate(async () => {
@@ -195,7 +195,7 @@ test.describe('map adapter', () => {
   });
 
   test('removeOverview removes specific keyed layer', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
 
     const result = await page.evaluate(async () => {
       const testContainer = document.createElement('div');
@@ -236,7 +236,7 @@ test.describe('map adapter', () => {
   });
 
   test('teardown removes map and repeat mount succeeds without error', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     await page.waitForFunction(() => !!(window as any).maplibregl);
 
     const result = await page.evaluate(async () => {
@@ -278,7 +278,7 @@ test.describe('map adapter', () => {
   });
 
   test('selected route displays start marker matching first coordinate and removes on clear', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/map/');
     await page.waitForFunction(() => !!(window as any).maplibregl);
 
     const result = await page.evaluate(async () => {
@@ -342,7 +342,7 @@ test.describe('map adapter', () => {
         return;
       }
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto('/');
+      await page.goto('/map/');
 
       const panel = page.locator('.bottom-panel');
       await expect(panel).toBeVisible();
@@ -376,7 +376,7 @@ test.describe('map adapter', () => {
       return;
     }
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto('/');
+    await page.goto('/map/');
 
     const panel = page.locator('.bottom-panel');
     await expect(panel).toBeVisible();

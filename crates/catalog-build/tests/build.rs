@@ -234,9 +234,16 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
 
     build_site(&cfg)?;
 
-    // Root map index.html rendered
+    // Home Hub rendered at index.html; interactive map rendered at map/index.html
     assert!(out.join("index.html").exists());
-    let index_html = fs::read_to_string(out.join("index.html"))?;
+    let home_html = fs::read_to_string(out.join("index.html"))?;
+    assert!(home_html.contains("Curated Paved Motorcycle Routes in Central Texas"));
+    assert!(home_html.contains("window.location.replace('/map/'"));
+    assert!(home_html.contains("/blog/"));
+    assert!(home_html.contains("/about/"));
+
+    assert!(out.join("map/index.html").exists());
+    let index_html = fs::read_to_string(out.join("map/index.html"))?;
     assert!(index_html.contains("Ride Atlas — Central Texas Motorcycle Routes"));
     assert!(index_html.contains("<noscript>"));
     assert!(index_html.contains("/routes/test-route/"));
@@ -244,6 +251,11 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     assert!(index_html.contains("/app/catalog-ui-mock123.js"));
     assert!(index_html.contains("/app/style-mock123.css"));
     assert!(out.join("robots.txt").exists());
+    assert!(out.join("static/site.css").exists());
+    assert!(out.join("about/index.html").exists());
+    assert!(out.join("blog/index.html").exists());
+    assert!(out.join("blog/feed.xml").exists());
+    assert!(out.join("data/posts-index.json").exists());
 
     // UI assets copied into dist/app
     assert!(out.join("app/catalog-ui-mock123.js").exists());
@@ -410,5 +422,84 @@ fn production_publishes_catalog() -> Result<()> {
     let html = fs::read_to_string(cfg.out.join("routes/test-route/index.html"))?;
     assert!(html.contains("Test Route"));
     assert!(cfg.out.join("catalog-index.json").exists());
+    Ok(())
+}
+
+#[test]
+fn draft_posts_visible_in_dev_and_excluded_in_production() -> Result<()> {
+    let dir = setup_fixture()?;
+    let root = dir.path().to_path_buf();
+    fs::create_dir_all(root.join("content/posts"))?;
+
+    fs::write(
+        root.join("content/posts/draft-notice.md"),
+        r#"---
+schema_version: 1
+id: draft-notice
+kind: announcement
+title: "Draft Notice"
+summary: "Draft summary."
+published_on: 2026-12-16
+pinned: true
+draft: true
+related_routes: [test-route]
+---
+
+Draft body.
+"#,
+    )?;
+    fs::write(
+        root.join("content/posts/live-story.md"),
+        r#"---
+schema_version: 1
+id: live-story
+kind: story
+title: "Live Story"
+summary: "Published story."
+published_on: 2026-12-15
+draft: false
+related_routes: [test-route]
+---
+
+Live story body.
+"#,
+    )?;
+
+    // Development includes both draft and live posts
+    let dev_out = root.join("dist-dev");
+    build_site(&BuildConfig {
+        root: root.clone(),
+        out: dev_out.clone(),
+        environment: "development".into(),
+        ui_dir: None,
+    })?;
+    assert!(dev_out.join("blog/draft-notice/index.html").exists());
+    assert!(dev_out.join("blog/live-story/index.html").exists());
+    let dev_blog = fs::read_to_string(dev_out.join("blog/index.html"))?;
+    assert!(dev_blog.contains("Draft Notice"));
+    assert!(dev_blog.contains("Live Story"));
+    let dev_home = fs::read_to_string(dev_out.join("index.html"))?;
+    assert!(dev_home.contains("Draft Notice"));
+
+    // Production excludes draft posts
+    let prod_out = root.join("dist-prod");
+    build_site(&BuildConfig {
+        root,
+        out: prod_out.clone(),
+        environment: "production".into(),
+        ui_dir: None,
+    })?;
+    assert!(!prod_out.join("blog/draft-notice/index.html").exists());
+    assert!(prod_out.join("blog/live-story/index.html").exists());
+    let prod_blog = fs::read_to_string(prod_out.join("blog/index.html"))?;
+    assert!(!prod_blog.contains("Draft Notice"));
+    assert!(prod_blog.contains("Live Story"));
+    let prod_rss = fs::read_to_string(prod_out.join("blog/feed.xml"))?;
+    assert!(!prod_rss.contains("Draft Notice"));
+    assert!(prod_rss.contains("Live Story"));
+    let prod_posts_json = fs::read_to_string(prod_out.join("data/posts-index.json"))?;
+    assert!(!prod_posts_json.contains("draft-notice"));
+    assert!(prod_posts_json.contains("live-story"));
+
     Ok(())
 }

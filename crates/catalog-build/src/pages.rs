@@ -1,8 +1,13 @@
 use askama::Template;
-use catalog_model::{CatalogObject, NavigationMode, ObjectDetail, ObjectKind, RouteType};
+use catalog_model::{
+    BlogPost, CatalogObject, CatalogPayload, NavigationMode, ObjectDetail, ObjectKind, OutputPhoto,
+    PostKind, RouteType,
+};
 use pulldown_cmark::{Event, Parser, Tag, TagEnd, html};
 use serde_json::{Value, json};
 use url::Url;
+
+pub const SITE_CSS: &str = include_str!("../assets/site.css");
 
 fn serialize_json_ld(value: &Value) -> String {
     serde_json::to_string(value)
@@ -371,7 +376,7 @@ pub fn render_root_map(
     objects: &[CatalogObject],
 ) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
-    let canonical_url = format!("{trimmed_base}/");
+    let canonical_url = format!("{trimmed_base}/map/");
 
     let mut routes = Vec::new();
     let mut roads = Vec::new();
@@ -452,19 +457,410 @@ pub fn render_privacy_page(
     template.render()
 }
 
+#[derive(Clone, Debug)]
+pub struct FeaturedRouteCard {
+    pub id: String,
+    pub title: String,
+    pub summary: String,
+    pub category: String,
+    pub color: String,
+    pub distance_label: String,
+    pub route_type_label: String,
+    pub map_url: String,
+    pub image_url: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct PostCardView {
+    pub id: String,
+    pub title: String,
+    pub summary: String,
+    pub published_on: String,
+    pub kind_slug: String,
+    pub kind_label: String,
+    pub is_announcement: bool,
+    pub pinned: bool,
+    pub draft: bool,
+    pub url: String,
+    pub related_count: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct RelatedPlaceCard {
+    pub title: String,
+    pub map_url: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct CoverPhotoView {
+    pub src: String,
+    pub alt: String,
+    pub caption: String,
+}
+
+fn post_to_card(post: &BlogPost) -> PostCardView {
+    PostCardView {
+        id: post.id.clone(),
+        title: post.title.clone(),
+        summary: post.summary.clone(),
+        published_on: post.published_on.clone(),
+        kind_slug: post.kind.to_string(),
+        kind_label: post.kind.label().to_string(),
+        is_announcement: post.kind == PostKind::Announcement,
+        pinned: post.pinned,
+        draft: post.draft,
+        url: format!("/blog/{}/", post.id),
+        related_count: post.related_routes.len(),
+    }
+}
+
+fn route_to_featured_card(obj: &CatalogObject) -> Option<FeaturedRouteCard> {
+    if let CatalogPayload::Route {
+        category,
+        color,
+        distance_mi,
+        route_type,
+        ..
+    } = &obj.payload
+    {
+        let route_type_label = match route_type {
+            RouteType::Loop => "Loop".to_string(),
+            RouteType::Corridor => "Corridor".to_string(),
+        };
+        Some(FeaturedRouteCard {
+            id: obj.key.id.clone(),
+            title: obj.title.clone(),
+            summary: obj.summary.clone(),
+            category: category.clone(),
+            color: color.clone(),
+            distance_label: format!("{:.1} mi", distance_mi),
+            route_type_label,
+            map_url: format!("/map/?kind=route&id={}", obj.key.id),
+            image_url: format!("/social/routes/{}.png", obj.key.id),
+        })
+    } else {
+        None
+    }
+}
+
+#[derive(Template)]
+#[template(path = "home.html")]
+pub struct HomePageTemplate {
+    pub canonical_url: String,
+    pub json_ld: String,
+    pub route_count: usize,
+    pub place_count: usize,
+    pub pinned_notice: Option<PostCardView>,
+    pub featured_routes: Vec<FeaturedRouteCard>,
+    pub recent_posts: Vec<PostCardView>,
+}
+
+pub fn render_home_page(
+    production_url: &str,
+    objects: &[CatalogObject],
+    featured_ids: &[String],
+    visible_posts: &[BlogPost],
+) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/");
+
+    let route_count = objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Route)
+        .count();
+    let place_count = objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Place)
+        .count();
+
+    let mut featured_routes = Vec::new();
+    for fid in featured_ids {
+        if let Some(obj) = objects
+            .iter()
+            .find(|o| o.key.kind == ObjectKind::Route && o.key.id == *fid)
+            && let Some(card) = route_to_featured_card(obj)
+        {
+            featured_routes.push(card);
+        }
+    }
+    if featured_routes.is_empty() {
+        for obj in objects
+            .iter()
+            .filter(|o| o.key.kind == ObjectKind::Route)
+            .take(4)
+        {
+            if let Some(card) = route_to_featured_card(obj) {
+                featured_routes.push(card);
+            }
+        }
+    }
+
+    let pinned_notice = visible_posts
+        .iter()
+        .find(|p| p.pinned && p.kind == PostKind::Announcement)
+        .map(post_to_card);
+
+    let recent_posts: Vec<PostCardView> = visible_posts.iter().take(3).map(post_to_card).collect();
+
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Ride Atlas",
+        "url": &canonical_url,
+        "description": "Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country."
+    }));
+
+    let template = HomePageTemplate {
+        canonical_url,
+        json_ld,
+        route_count,
+        place_count,
+        pinned_notice,
+        featured_routes,
+        recent_posts,
+    };
+    template.render()
+}
+
+#[derive(Template)]
+#[template(path = "blog_index.html")]
+pub struct BlogIndexTemplate {
+    pub canonical_url: String,
+    pub posts: Vec<PostCardView>,
+}
+
+pub fn render_blog_index(
+    production_url: &str,
+    visible_posts: &[BlogPost],
+) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/blog/");
+    let posts: Vec<PostCardView> = visible_posts.iter().map(post_to_card).collect();
+    let template = BlogIndexTemplate {
+        canonical_url,
+        posts,
+    };
+    template.render()
+}
+
+#[derive(Template)]
+#[template(path = "blog_post.html")]
+pub struct BlogPostTemplate {
+    pub title: String,
+    pub description: String,
+    pub canonical_url: String,
+    pub json_ld: String,
+    pub kind_label: String,
+    pub is_announcement: bool,
+    pub draft: bool,
+    pub published_on: String,
+    pub updated_on: Option<String>,
+    pub cover_photo: Option<CoverPhotoView>,
+    pub cover_image_url: Option<String>,
+    pub body_html: String,
+    pub related_routes: Vec<FeaturedRouteCard>,
+    pub related_places: Vec<RelatedPlaceCard>,
+}
+
+pub fn render_blog_post(
+    post: &BlogPost,
+    production_url: &str,
+    objects: &[CatalogObject],
+    cover_output: Option<&OutputPhoto>,
+) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/blog/{}/", post.id);
+    let body_html = render_markdown(&post.body_markdown);
+
+    let related_routes: Vec<FeaturedRouteCard> = post
+        .related_routes
+        .iter()
+        .filter_map(|rid| {
+            objects
+                .iter()
+                .find(|o| o.key.kind == ObjectKind::Route && o.key.id == *rid)
+                .and_then(route_to_featured_card)
+        })
+        .collect();
+
+    let related_places: Vec<RelatedPlaceCard> = post
+        .related_places
+        .iter()
+        .filter_map(|pid| {
+            objects
+                .iter()
+                .find(|o| o.key.kind == ObjectKind::Place && o.key.id == *pid)
+                .map(|o| RelatedPlaceCard {
+                    title: o.title.clone(),
+                    map_url: format!("/map/?kind=place&id={}", o.key.id),
+                })
+        })
+        .collect();
+
+    let cover_photo = cover_output.and_then(|out| {
+        let src = out
+            .variants
+            .last()
+            .or_else(|| out.variants.first())
+            .map(|v| v.url.clone())?;
+        let caption = if !out.credit.is_empty() && !out.rights.is_empty() {
+            format!("{} ({})", out.credit, out.rights)
+        } else {
+            out.credit.clone()
+        };
+        Some(CoverPhotoView {
+            src,
+            alt: out.alt.clone(),
+            caption,
+        })
+    });
+    let cover_image_url = cover_photo
+        .as_ref()
+        .map(|c| format!("{trimmed_base}{}", c.src));
+
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": &post.title,
+        "description": &post.summary,
+        "datePublished": &post.published_on,
+        "dateModified": post.updated_on.as_deref().unwrap_or(&post.published_on),
+        "url": &canonical_url,
+        "isPartOf": {
+            "@type": "Blog",
+            "name": "Ride Atlas Blog",
+            "url": format!("{trimmed_base}/blog/")
+        }
+    }));
+
+    let template = BlogPostTemplate {
+        title: post.title.clone(),
+        description: post.summary.clone(),
+        canonical_url,
+        json_ld,
+        kind_label: post.kind.label().to_string(),
+        is_announcement: post.kind == PostKind::Announcement,
+        draft: post.draft,
+        published_on: post.published_on.clone(),
+        updated_on: post.updated_on.clone(),
+        cover_photo,
+        cover_image_url,
+        body_html,
+        related_routes,
+        related_places,
+    };
+    template.render()
+}
+
+fn xml_escape(input: &str) -> String {
+    input
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+}
+
+pub fn render_blog_rss(production_url: &str, visible_posts: &[BlogPost]) -> String {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let mut out = String::new();
+    out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    out.push_str("<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n");
+    out.push_str("  <channel>\n");
+    out.push_str("    <title>Ride Atlas Blog</title>\n");
+    out.push_str(&format!(
+        "    <link>{}/blog/</link>\n",
+        xml_escape(trimmed_base)
+    ));
+    out.push_str(&format!(
+        "    <atom:link href=\"{}/blog/feed.xml\" rel=\"self\" type=\"application/rss+xml\" />\n",
+        xml_escape(trimmed_base)
+    ));
+    out.push_str("    <description>Announcements, road notices, and ride stories from Ride Atlas.</description>\n");
+    out.push_str("    <language>en-us</language>\n");
+
+    for post in visible_posts {
+        let post_url = format!("{}/blog/{}/", trimmed_base, post.id);
+        out.push_str("    <item>\n");
+        out.push_str(&format!(
+            "      <title>{}</title>\n",
+            xml_escape(&post.title)
+        ));
+        out.push_str(&format!("      <link>{}</link>\n", xml_escape(&post_url)));
+        out.push_str(&format!(
+            "      <guid isPermaLink=\"true\">{}</guid>\n",
+            xml_escape(&post_url)
+        ));
+        out.push_str(&format!(
+            "      <category>{}</category>\n",
+            xml_escape(post.kind.label())
+        ));
+        out.push_str(&format!(
+            "      <description>{}</description>\n",
+            xml_escape(&post.summary)
+        ));
+        out.push_str(&format!(
+            "      <pubDate>{}</pubDate>\n",
+            xml_escape(&post.published_on)
+        ));
+        out.push_str("    </item>\n");
+    }
+
+    out.push_str("  </channel>\n");
+    out.push_str("</rss>\n");
+    out
+}
+
+#[derive(Template)]
+#[template(path = "about.html")]
+pub struct AboutPageTemplate {
+    pub canonical_url: String,
+}
+
+pub fn render_about_page(production_url: &str) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let template = AboutPageTemplate {
+        canonical_url: format!("{trimmed_base}/about/"),
+    };
+    template.render()
+}
+
 /// Generate sitemap.xml for all catalog objects.
 /// Uses authored `updated_on` only; omits lastmod when no date is supplied.
 pub fn generate_sitemap(base_url: &str, objects: &[CatalogObject]) -> String {
+    generate_sitemap_with_posts(base_url, objects, &[])
+}
+
+pub fn generate_sitemap_with_posts(
+    base_url: &str,
+    objects: &[CatalogObject],
+    visible_posts: &[BlogPost],
+) -> String {
     let mut out = String::new();
     out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     out.push_str("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
     let trimmed_base = base_url.trim_end_matches('/');
 
     out.push_str(&format!("  <url><loc>{}/</loc></url>\n", trimmed_base));
+    out.push_str(&format!("  <url><loc>{}/map/</loc></url>\n", trimmed_base));
+    out.push_str(&format!("  <url><loc>{}/blog/</loc></url>\n", trimmed_base));
+    out.push_str(&format!(
+        "  <url><loc>{}/about/</loc></url>\n",
+        trimmed_base
+    ));
     out.push_str(&format!(
         "  <url><loc>{}/privacy/</loc></url>\n",
         trimmed_base
     ));
+
+    for post in visible_posts {
+        let post_url = format!("{}/blog/{}/", trimmed_base, post.id);
+        out.push_str("  <url>\n");
+        out.push_str(&format!("    <loc>{}</loc>\n", post_url));
+        let lastmod = post.updated_on.as_deref().unwrap_or(&post.published_on);
+        out.push_str(&format!("    <lastmod>{}</lastmod>\n", lastmod));
+        out.push_str("  </url>\n");
+    }
 
     for obj in objects {
         let kind_dir = match obj.key.kind {

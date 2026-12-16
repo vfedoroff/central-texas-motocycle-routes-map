@@ -370,8 +370,30 @@ pub fn generate_global_offline_manifest(
         shell_urls.push("/index.html".to_string());
     }
 
+    // 1b. Map shell (/map/ and /map/index.html)
+    let map_index = staging_root.join("map/index.html");
+    if map_index.is_file() {
+        let (hash, size) = file_sha256(&map_index)?;
+        shell_resources.push(ShellResource {
+            url: "/map/".to_string(),
+            sha256: hash.clone(),
+            size_bytes: size,
+        });
+        shell_resources.push(ShellResource {
+            url: "/map/index.html".to_string(),
+            sha256: hash,
+            size_bytes: size,
+        });
+        shell_urls.push("/map/".to_string());
+        shell_urls.push("/map/index.html".to_string());
+    }
+
     // 2. Specific shell metadata files
     let shell_candidates = [
+        "/blog/index.html",
+        "/about/index.html",
+        "/static/site.css",
+        "/data/posts-index.json",
         "/catalog-index.json",
         "/manifest.webmanifest",
         "/data/site-config.json",
@@ -384,7 +406,7 @@ pub fn generate_global_offline_manifest(
 
     for rel_url in shell_candidates {
         let path = staging_root.join(rel_url.strip_prefix('/').unwrap());
-        if path.exists() {
+        if path.is_file() {
             let (hash, size) = file_sha256(&path)?;
             shell_resources.push(ShellResource {
                 url: rel_url.to_string(),
@@ -500,9 +522,10 @@ self.addEventListener("fetch", (event) => {{
 
   const url = new URL(req.url);
 
-  // Exclude external origins, analytics, and third-party map tiles
+  // Exclude external origins, API routes (preserve HTTP/ETag caching), analytics, and tiles
   if (url.origin !== self.location.origin) return;
   if (
+    url.pathname.startsWith("/api/") ||
     url.pathname.includes("google-analytics") ||
     url.pathname.includes("googletagmanager") ||
     url.pathname.includes("openstreetmap") ||

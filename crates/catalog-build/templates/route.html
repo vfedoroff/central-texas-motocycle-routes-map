@@ -45,15 +45,15 @@
     footer { margin-top: 2.5rem; border-top: 1px solid #eee; padding-top: 1rem; font-size: 0.9rem; color: #555; }
     footer a { color: #1d4ed8; text-decoration: none; margin-right: 1rem; }
   </style>
-  <script>window.location.replace("/?kind=route&id={{ detail.key.id }}");</script>
+  <script>window.location.replace("/map/?kind=route&id={{ detail.key.id }}");</script>
 </head>
 <body>
   <main>
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Ride Atlas</a> &rsaquo; <a href="/">Routes</a> &rsaquo; <span aria-current="page">{{ detail.title }}</span>
+    <a href="/">Ride Atlas</a> &rsaquo; <a href="/map/">Routes</a> &rsaquo; <span aria-current="page">{{ detail.title }}</span>
   </nav>
   <header>
-    <p><a href="/?kind=route&amp;id={{ detail.key.id }}">Open ride on map</a></p>
+    <p><a href="/map/?kind=route&amp;id={{ detail.key.id }}">Open ride on map</a></p>
     <h1>{{ detail.title }}</h1>
     {% if let Some(cat) = &detail.category %}
       {% match cat.as_str() %}
@@ -72,7 +72,7 @@
       {% endmatch %}
     {% endif %}
     <p class="summary">{{ detail.summary }}</p>
-    <a href="/?kind=route&amp;id={{ detail.key.id }}" aria-label="Open {{ title }} on map">
+    <a href="/map/?kind=route&amp;id={{ detail.key.id }}" aria-label="Open {{ title }} on map">
       <img class="route-preview" src="/social/routes/{{ detail.key.id }}.png" width="1200" height="630" alt="{{ title }} route on a geographic map, with its starting point marked">
     </a>
     <div class="meta">
@@ -208,7 +208,10 @@
   {% endif %}
   </main>
   <footer>
-    <a href="/">Explore Interactive Map</a>
+    <a href="/">Home</a>
+    <a href="/map/">Explore Interactive Map</a>
+    <a href="/blog/">Blog</a>
+    <a href="/about/">About</a>
     <a href="/privacy/">Privacy Policy</a>
   </footer>
 </body>

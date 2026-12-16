@@ -21,6 +21,22 @@ export default defineConfig({
       name: 'mobile-chrome',
       use: { ...devices['Pixel 5'] },
     },
+    ...(process.env.PLAYWRIGHT_CROSS_BROWSER
+      ? [
+          {
+            name: 'webkit',
+            use: { ...devices['Desktop Safari'] },
+          },
+          {
+            name: 'firefox',
+            use: { ...devices['Desktop Firefox'] },
+          },
+          {
+            name: 'mobile-webkit',
+            use: { ...devices['iPhone 13'] },
+          },
+        ]
+      : []),
   ],
   webServer: {
     command: 'npm run preview',
