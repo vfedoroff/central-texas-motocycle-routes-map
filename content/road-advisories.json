@@ -1,12 +1,12 @@
 {
   "advisories": [
     {
-      "comment": "From the Kerr County standing closures table dated 2026-10-06. The same table's Cade Loop row is stale (bridge reopened 2026-11-19); Vadym chose on 2026-12-16 to include these three closed rows anyway. Re-verify weekly and drop any row the county removes or contradicts. Marker: street-level geocode of Arcadia Loop, Kerrville TX. Nearest route (guadalupe-river-road-hunt-sweep) passes ~0.3 km away; route_ids intentionally empty.",
+      "comment": "From the Kerr County standing closures table dated 2026-10-06. The same table's Cade Loop row is stale (bridge reopened 2026-11-19); Vadym chose on 2026-12-16 to include these three closed rows anyway. Re-verify weekly and drop any row the county removes or contradicts. Marker: midpoint of Bear Creek Bridge on Bear Creek Rd (OSM way 1051159757, bridge=yes, ~150 m south of Bear Creek Rd x Arcadia Loop). Nearest route (guadalupe-river-road-hunt-sweep) passes ~0.52 km away; route_ids intentionally empty.",
       "desc": "Bear Creek Bridge, where Bear Creek Rd meets Arcadia Loop near Kerrville, is closed. The county lists flood damage from July 2026 and says the bridge stays closed until Arcadia Loop is open.",
       "detour": false,
       "id": "kerr-bear-creek-bridge-closure",
-      "lat": 30.06879,
-      "lon": -99.19043,
+      "lat": 30.06787,
+      "lon": -99.19326,
       "road": "Bear Creek Rd at Arcadia Loop",
       "seal": false,
       "source_label": "Kerr County Road & Bridge",
@@ -16,7 +16,7 @@
       "verified_on": "2026-12-16"
     },
     {
-      "comment": "Source: the dated Cade Loop repair-status section of the Kerr R&B page, updated 2026-11-19 (within the 30-day freshness window). NOT a closure: the standing closures table on the same page (updated 2026-10-06) still lists Cade Loop as closed, but that entry is stale and superseded by the Nov 19 reopening notice. Recheck by 2026-12-30. Marker: street-level geocode of Cade Loop, Ingram TX. Nearest route (guadalupe-river-road-hunt-sweep, TX 39) passes ~540 m away and does not use Cade Loop; route_ids intentionally empty.",
+      "comment": "Source: the dated Cade Loop repair-status section of the Kerr R&B page, updated 2026-11-19 (within the 30-day freshness window). NOT a closure: the standing closures table on the same page (updated 2026-10-06) still lists Cade Loop as closed, but that entry is stale and superseded by the Nov 19 reopening notice. Recheck by 2026-12-30. Marker: midpoint of Cade Loop Bridge on Cade Loop South (OSM way 1218118021, bridge=yes, immediately east of Ingram Dam off TX 39). Nearest route (guadalupe-river-road-hunt-sweep, TX 39) passes ~97 m north and does not use Cade Loop; route_ids intentionally empty.",
       "desc": "The bridge on Cade Loop near Hunt is open again — it reopened on Nov 19, 2026. Crews are still working at the bridge, and flaggers stop traffic at times, so expect short waits.",
       "detour": false,
       "id": "kerr-cade-loop-bridge-repairs",
@@ -27,16 +27,16 @@
       "type": "C",
       "valid_for_days": 14,
       "verified_on": "2026-12-16",
-      "lat": 30.06866,
-      "lon": -99.26571
+      "lat": 30.0703,
+      "lon": -99.25431
     },
     {
-      "comment": "From the Kerr County standing closures table dated 2026-10-06. The same table's Cade Loop row is stale (bridge reopened 2026-11-19); Vadym chose on 2026-12-16 to include these three closed rows anyway. Re-verify weekly and drop any row the county removes or contradicts. Marker: street-level geocode of Ehlers Rd, Comfort TX. Nearest route (sh-16-bandera-to-fredericksburg) passes ~15.0 km away; route_ids intentionally empty.",
+      "comment": "From the Kerr County standing closures table dated 2026-10-06. The same table's Cade Loop row is stale (bridge reopened 2026-11-19); Vadym chose on 2026-12-16 to include these three closed rows anyway. Re-verify weekly and drop any row the county removes or contradicts. Marker: midpoint of Ehlers Bridge on Ehlers Rd East (OSM way 966550505, bridge=yes). Nearest route (sh-16-bandera-to-fredericksburg) passes ~15.0 km away; route_ids intentionally empty.",
       "desc": "Ehlers Bridge in Kerr County is closed. The county lists flood damage and says repairs wait until the water goes down.",
       "detour": false,
       "id": "kerr-ehlers-bridge-closure",
-      "lat": 29.93647,
-      "lon": -98.94782,
+      "lat": 29.9397,
+      "lon": -98.94823,
       "road": "Ehlers Bridge",
       "seal": false,
       "source_label": "Kerr County Road & Bridge",
@@ -46,7 +46,7 @@
       "verified_on": "2026-12-16"
     },
     {
-      "comment": "From the Kerr County standing closures table dated 2026-10-06. The same table's Cade Loop row is stale (bridge reopened 2026-11-19); Vadym chose on 2026-12-16 to include these three closed rows anyway. Re-verify weekly and drop any row the county removes or contradicts. Marker: street-level geocode of Town Creek Rd, Kerrville TX. Nearest route (guadalupe-river-road-hunt-sweep) passes ~1.4 km away; route_ids intentionally empty.",
+      "comment": "From the Kerr County standing closures table dated 2026-10-06. The same table's Cade Loop row is stale (bridge reopened 2026-11-19); Vadym chose on 2026-12-16 to include these three closed rows anyway. Re-verify weekly and drop any row the county removes or contradicts. Marker: verified on Town Creek Rd centerline (OSM way 759948378, 1.5 m offset; county lists the Town Creek city/county corridor awaiting spring sealcoat). Nearest route (guadalupe-river-road-hunt-sweep) passes ~1.4 km away; route_ids intentionally empty.",
       "desc": "The Town Creek crossing in Kerrville is closed. The county lists flood damage from July 2026 and says the crossing waits for sealcoat work in spring.",
       "detour": false,
       "id": "kerr-town-creek-closure",
@@ -61,13 +61,13 @@
       "verified_on": "2026-12-16"
     },
     {
-      "comment": "County project page gives no start or end dates; closures apply during active construction phases (Phase 1 map posted). Re-verify weekly; drop when the project page no longer shows active construction. Marker: street-level geocode of CR-239, Georgetown TX (30.78187,-97.67291). Nearest route (taylor-tech-corridor-granger-dam-loop) passes ~1.5 km away and does not use CR 239; route_ids intentionally empty.",
+      "comment": "County project page gives no start or end dates; closures apply during active construction phases (Phase 1 map posted). Re-verify weekly; drop when the project page no longer shows active construction. Marker: geometric midpoint on CR 239 centerline between Ronald W. Reagan Blvd (30.77166,-97.68444) and CR 234 (30.78440,-97.66543). Nearest route (taylor-tech-corridor-granger-dam-loop) passes ~1.0 km away and does not use CR 239; route_ids intentionally empty.",
       "desc": "The county is rebuilding CR 239 between Ronald Reagan Blvd and CR 234, in four phases. While crews work, the road is closed to through traffic on weekdays, 8 AM to 4 PM, and open the rest of the time. Detour signs are posted.",
       "detour": true,
       "from": "Ronald W. Reagan Blvd",
       "id": "williamson-cr-239-stabilization",
-      "lat": 30.78187,
-      "lon": -97.67291,
+      "lat": 30.77992,
+      "lon": -97.67935,
       "road": "CR 239",
       "seal": false,
       "source_label": "Williamson County Road & Bridge",
@@ -78,7 +78,7 @@
       "verified_on": "2026-12-16"
     },
     {
-      "comment": "County Road Closures & Detours page lists the closure as Nov 1, 2026 through Jan 15, 2027, reopening weather permitting; detour map is linked from the county page. Marker: estimated segment midpoint from geocoded anchors — CR 267 at Equine Rd (30.63208,-97.83859; address point reverse-geocodes to 2113 Equine Rd) and Larkspur Park Blvd (30.62918,-97.85979). No catalog route within 1.6 km; route_ids intentionally empty.",
+      "comment": "County Road Closures & Detours page lists the closure as Nov 1, 2026 through Jan 15, 2027, reopening weather permitting; detour map is linked from the county page. Marker: midpoint of closed segment along CR 267 centerline (OSM way 1548489936) between 0.5 mi south of Equine Rd (30.62474,-97.83937) and CR 267 x Larkspur Park Blvd / Bar W Ranch Blvd (30.62069,-97.84096). Nearest route (saturday-dawn-lake-granger-loop) passes ~1.49 km away; route_ids intentionally empty.",
       "desc": "CR 267 in Leander is closed while the county rebuilds the road, from south of Equine Rd down to Larkspur Park Blvd. Local traffic only — everyone else follows the posted detour.",
       "detour": true,
       "from": "0.5 mi south of Equine Rd",
@@ -91,16 +91,16 @@
       "type": "Z",
       "valid_until": "2027-01-15",
       "verified_on": "2026-12-16",
-      "lat": 30.6309,
-      "lon": -97.8471
+      "lat": 30.62271,
+      "lon": -97.84015
     },
     {
-      "comment": "The county closures page text says substantial completion was expected in summer 2026, but the county Projects & Construction page still lists the construction as currently underway on 2026-12-16. Recorded as ongoing work; re-verify weekly and drop when the county pages no longer list it. Marker: street-level geocode of Skyview Dr, Cedar Park TX (30.52329,-97.80366). Nearest route (central-texas-harley-plains-loop) passes ~1.5 km away; route_ids intentionally empty.",
+      "comment": "The county closures page text says substantial completion was expected in summer 2026, but the county Projects & Construction page still lists the construction as currently underway on 2026-12-16. Recorded as ongoing work; re-verify weekly and drop when the county pages no longer list it. Marker: crossing of Skyview Dr (OSM way 15423614) over Spanish Oak Creek culvert (OSM way 1021007365) in Cedar Park TX. Nearest route (central-texas-harley-plains-loop) passes ~1.55 km away; route_ids intentionally empty.",
       "desc": "Crews are rebuilding the crossing on Skyview Drive in Cedar Park, in The Place subdivision — the old culvert is being replaced with a bridge. Traffic is one-way through the work zone, with flaggers at times and short delays.",
       "detour": false,
       "id": "williamson-skyview-drive-bridge-work",
-      "lat": 30.52329,
-      "lon": -97.80366,
+      "lat": 30.52306,
+      "lon": -97.80354,
       "road": "Skyview Drive",
       "seal": false,
       "source_label": "Williamson County Road & Bridge",

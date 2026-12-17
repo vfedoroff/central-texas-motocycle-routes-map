@@ -392,6 +392,7 @@ pub fn generate_global_offline_manifest(
     let shell_candidates = [
         "/blog/index.html",
         "/about/index.html",
+        "/alerts/index.html",
         "/static/site.css",
         "/data/posts-index.json",
         "/catalog-index.json",
@@ -491,7 +492,7 @@ self.addEventListener("install", (event) => {{
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) => {{
       return cache.addAll(SHELL_URLS);
-    }})
+    }}).then(() => self.skipWaiting())
   );
 }});
 
@@ -534,10 +535,10 @@ self.addEventListener("fetch", (event) => {{
     return;
   }}
 
-  // Navigation mode (HTML pages): try network first, then cache, fallback to /
+  // Navigation mode (HTML pages): try network first (bypassing HTTP cache), then cache, fallback to /
   if (req.mode === "navigate") {{
     event.respondWith(
-      fetch(req)
+      fetch(req, {{ cache: "no-cache" }})
         .then((response) => {{
           if (response && response.status === 200) {{
             const copy = response.clone();

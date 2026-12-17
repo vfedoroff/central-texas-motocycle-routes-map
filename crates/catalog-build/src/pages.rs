@@ -1,7 +1,7 @@
 use askama::Template;
 use catalog_model::{
     BlogPost, CatalogObject, CatalogPayload, NavigationMode, ObjectDetail, ObjectKind, OutputPhoto,
-    PostKind, RouteType,
+    PostKind, ResolvedRoadAdvisory, RouteType,
 };
 use pulldown_cmark::{Event, Parser, Tag, TagEnd, html};
 use serde_json::{Value, json};
@@ -825,6 +825,53 @@ pub fn render_about_page(production_url: &str) -> Result<String, askama::Error> 
     template.render()
 }
 
+#[derive(Template)]
+#[template(path = "alerts.html")]
+pub struct AlertsPageTemplate<'a> {
+    pub title: &'a str,
+    pub description: &'a str,
+    pub canonical_url: String,
+    pub social_image_url: String,
+    pub image_alt: &'a str,
+    pub json_ld: String,
+    pub advisories: &'a [ResolvedRoadAdvisory],
+}
+
+pub fn render_alerts_page(
+    production_url: &str,
+    advisories: &[ResolvedRoadAdvisory],
+) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/alerts/");
+    let social_image_url = format!("{trimmed_base}/social/alerts.png");
+    let title = "Central Texas Road Alerts & Closures";
+    let description = "Live TxDOT DriveTexas road work, chip seal, and curated Hill Country county road closures on the Ride Atlas motorcycle map.";
+    let image_alt = "Central Texas motorcycle route map with road alert locations marked across the Hill Country";
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": title,
+        "description": description,
+        "url": canonical_url,
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": "Ride Atlas",
+            "url": format!("{trimmed_base}/")
+        }
+    }));
+
+    let template = AlertsPageTemplate {
+        title,
+        description,
+        canonical_url,
+        social_image_url,
+        image_alt,
+        json_ld,
+        advisories,
+    };
+    template.render()
+}
+
 /// Generate sitemap.xml for all catalog objects.
 /// Uses authored `updated_on` only; omits lastmod when no date is supplied.
 pub fn generate_sitemap(base_url: &str, objects: &[CatalogObject]) -> String {
@@ -843,6 +890,10 @@ pub fn generate_sitemap_with_posts(
 
     out.push_str(&format!("  <url><loc>{}/</loc></url>\n", trimmed_base));
     out.push_str(&format!("  <url><loc>{}/map/</loc></url>\n", trimmed_base));
+    out.push_str(&format!(
+        "  <url><loc>{}/alerts/</loc></url>\n",
+        trimmed_base
+    ));
     out.push_str(&format!("  <url><loc>{}/blog/</loc></url>\n", trimmed_base));
     out.push_str(&format!(
         "  <url><loc>{}/about/</loc></url>\n",

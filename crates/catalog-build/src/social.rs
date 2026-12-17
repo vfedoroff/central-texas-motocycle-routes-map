@@ -14,6 +14,212 @@ use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::{fs, time::Duration};
 
+pub const DEFAULT_ALERTS_VIEWPORT_POINTS: &[[f64; 2]] = &[[-100.1, 29.4], [-97.5, 31.1]];
+
+fn parse_hex_color(color: &str, fallback: Rgb<u8>) -> Rgb<u8> {
+    let hex = color.strip_prefix('#').unwrap_or(color);
+    if hex.len() == 6 {
+        Rgb([
+            u8::from_str_radix(&hex[0..2], 16).unwrap_or(fallback[0]),
+            u8::from_str_radix(&hex[2..4], 16).unwrap_or(fallback[1]),
+            u8::from_str_radix(&hex[4..6], 16).unwrap_or(fallback[2]),
+        ])
+    } else {
+        fallback
+    }
+}
+
+/// Compute the combined map viewport covering all routes (or Central Texas defaults).
+pub fn alerts_viewport(route_coords: &[&[[f64; 2]]]) -> Result<MapViewport> {
+    let mut min_lon = f64::INFINITY;
+    let mut min_lat = f64::INFINITY;
+    let mut max_lon = f64::NEG_INFINITY;
+    let mut max_lat = f64::NEG_INFINITY;
+    let mut count = 0usize;
+
+    for coords in route_coords {
+        for &[lon, lat] in *coords {
+            if !lon.is_finite() || !lat.is_finite() {
+                continue;
+            }
+            min_lon = min_lon.min(lon);
+            min_lat = min_lat.min(lat);
+            max_lon = max_lon.max(lon);
+            max_lat = max_lat.max(lat);
+            count += 1;
+        }
+    }
+
+    if count == 0 {
+        MapViewport::for_route(DEFAULT_ALERTS_VIEWPORT_POINTS)
+    } else {
+        MapViewport::for_route(&[[min_lon, min_lat], [max_lon, max_lat]])
+    }
+}
+
+fn fill_triangle(image: &mut RgbImage, p0: [f64; 2], p1: [f64; 2], p2: [f64; 2], color: Rgb<u8>) {
+    let min_x = p0[0].min(p1[0]).min(p2[0]).floor().max(0.0) as u32;
+    let max_x = p0[0]
+        .max(p1[0])
+        .max(p2[0])
+        .ceil()
+        .min(f64::from(image.width() - 1)) as u32;
+    let min_y = p0[1].min(p1[1]).min(p2[1]).floor().max(0.0) as u32;
+    let max_y = p0[1]
+        .max(p1[1])
+        .max(p2[1])
+        .ceil()
+        .min(f64::from(image.height() - 1)) as u32;
+
+    let edge = |a: [f64; 2], b: [f64; 2], c: [f64; 2]| -> f64 {
+        (c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])
+    };
+    let area = edge(p0, p1, p2);
+    if area.abs() < 1e-6 {
+        return;
+    }
+
+    for y in min_y..=max_y {
+        for x in min_x..=max_x {
+            let p = [f64::from(x) + 0.5, f64::from(y) + 0.5];
+            let w0 = edge(p1, p2, p);
+            let w1 = edge(p2, p0, p);
+            let w2 = edge(p0, p1, p);
+            if (area > 0.0 && w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0)
+                || (area < 0.0 && w0 <= 0.0 && w1 <= 0.0 && w2 <= 0.0)
+            {
+                image.put_pixel(x, y, color);
+            }
+        }
+    }
+}
+
+fn draw_warning_triangle(image: &mut RgbImage, cx: f64, cy: f64, size: f64, fill: Rgb<u8>) {
+    let outer = size + 4.0;
+    fill_triangle(
+        image,
+        [cx, cy - outer * 0.95],
+        [cx - outer, cy + outer * 0.70],
+        [cx + outer, cy + outer * 0.70],
+        Rgb([255, 255, 255]),
+    );
+    fill_triangle(
+        image,
+        [cx, cy - size * 0.95],
+        [cx - size, cy + size * 0.70],
+        [cx + size, cy + size * 0.70],
+        fill,
+    );
+    let glyph_color = Rgb([26, 26, 26]);
+    let stroke_r = (size * 0.11).max(2.0);
+    stroke(
+        image,
+        [cx, cy - size * 0.35],
+        [cx, cy + size * 0.12],
+        stroke_r,
+        glyph_color,
+    );
+    stroke(
+        image,
+        [cx, cy + size * 0.38],
+        [cx, cy + size * 0.38],
+        stroke_r,
+        glyph_color,
+    );
+}
+
+/// Render the 1200x630 Central Texas Road Alerts social preview over a cached USGS National Map export.
+pub fn render_alerts_image(
+    routes: &[(&[[f64; 2]], &str)],
+    alert_pins: &[([f64; 2], bool)],
+    path: &Path,
+    cache_dir: &Path,
+) -> Result<()> {
+    let mut image = RgbImage::from_pixel(2400, 1260, Rgb([246, 248, 245]));
+    let route_slices: Vec<&[[f64; 2]]> = routes.iter().map(|(c, _)| *c).collect();
+    let requested = alerts_viewport(&route_slices)?;
+    let (background, viewport) = load_background(&requested, cache_dir)?;
+    let background = image::imageops::resize(
+        &background,
+        MAP_WIDTH,
+        MAP_HEIGHT,
+        image::imageops::FilterType::Lanczos3,
+    );
+    image::imageops::replace(&mut image, &background, 0, 340);
+
+    for (coords, color) in routes {
+        let route_color = parse_hex_color(color, Rgb([60, 80, 100]));
+        let projected: Vec<_> = coords
+            .iter()
+            .map(|&p| {
+                let [x, y] = viewport.pixel(p);
+                [x, y + 340.0]
+            })
+            .collect();
+        for segment in projected.windows(2) {
+            stroke(
+                &mut image,
+                segment[0],
+                segment[1],
+                5.0,
+                Rgb([255, 255, 255]),
+            );
+        }
+        for segment in projected.windows(2) {
+            stroke(&mut image, segment[0], segment[1], 3.0, route_color);
+        }
+    }
+
+    for &(coord, is_closure) in alert_pins {
+        let [px, py_raw] = viewport.pixel(coord);
+        let py = py_raw + 340.0;
+        if (40.0..=2360.0).contains(&px) && (360.0..=1160.0).contains(&py) {
+            let fill = if is_closure {
+                Rgb([192, 57, 43])
+            } else {
+                Rgb([243, 156, 18])
+            };
+            draw_warning_triangle(&mut image, px, py, 24.0, fill);
+        }
+    }
+
+    let font = fontdue::Font::from_bytes(
+        include_bytes!("../assets/fonts/Roboto.ttf") as &[u8],
+        fontdue::FontSettings::default(),
+    )
+    .map_err(|e| anyhow::anyhow!(e))?;
+
+    draw_warning_triangle(&mut image, 125.0, 175.0, 42.0, Rgb([243, 156, 18]));
+    draw_text(
+        &mut image,
+        &font,
+        "Central Texas Road Alerts",
+        200,
+        205,
+        96.0,
+    );
+    draw_text_color(
+        &mut image,
+        &font,
+        "Live TxDOT & County Closures · Hill Country",
+        200,
+        300,
+        46.0,
+        Rgb([146, 64, 14]),
+    );
+    draw_text(&mut image, &font, "RIDE ATLAS", 60, 1235, 30.0);
+    draw_text(
+        &mut image,
+        &font,
+        "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
+        750,
+        1235,
+        26.0,
+    );
+    image::imageops::resize(&image, 1200, 630, image::imageops::FilterType::Lanczos3).save(path)?;
+    Ok(())
+}
+
 /// Render a route over a cached USGS National Map export.
 pub fn render_route_image(
     coords: &[[f64; 2]],
@@ -25,15 +231,7 @@ pub fn render_route_image(
 ) -> Result<()> {
     let mut image = RgbImage::from_pixel(2400, 1260, Rgb([246, 248, 245]));
     let color = color.strip_prefix('#').unwrap_or(color);
-    let route_color = if color.len() == 6 {
-        Rgb([
-            u8::from_str_radix(&color[0..2], 16).unwrap_or(60),
-            u8::from_str_radix(&color[2..4], 16).unwrap_or(80),
-            u8::from_str_radix(&color[4..6], 16).unwrap_or(100),
-        ])
-    } else {
-        Rgb([60, 80, 100])
-    };
+    let route_color = parse_hex_color(color, Rgb([60, 80, 100]));
     let requested = MapViewport::for_route(coords)?;
     let (background, viewport) = load_background(&requested, cache_dir)?;
     let background = image::imageops::resize(

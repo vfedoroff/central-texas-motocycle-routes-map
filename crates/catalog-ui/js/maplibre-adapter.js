@@ -246,10 +246,12 @@
     return { type: 'FeatureCollection', features: [] };
   }
 
-  function fetchJsonWithTimeout(url, timeoutMs) {
+  function fetchJsonWithTimeout(url, timeoutMs, extraOpts) {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs) : null;
-    return fetch(url, controller ? { signal: controller.signal } : undefined)
+    const fetchOpts = (extraOpts && typeof extraOpts === 'object') ? Object.assign({}, extraOpts) : {};
+    if (controller) fetchOpts.signal = controller.signal;
+    return fetch(url, Object.keys(fetchOpts).length ? fetchOpts : undefined)
       .then(function (resp) {
         if (!resp.ok) throw new Error('Service returned HTTP ' + resp.status);
         return resp.json();
@@ -343,6 +345,7 @@
     let placesList = [];
     let selectionState = null; // { key, feature }
     let userLocationState = null; // { lat, lon, accuracy }
+    let locationProbeInFlight = false;
     let pendingFitBounds = null;
     let lastOverviewBounds = config.initialBounds || DEFAULT_OVERVIEW_BOUNDS;
     let userPannedOverview = false;
@@ -378,6 +381,13 @@
     let conditionsTimer = null;
     let conditionsDataVersion = 0;
     let lastSyncedConditionsKey = null;
+    let routeMetaById = Object.create(null);
+    let routeIndexList = [];
+    let routeIndexVersion = 0;
+    let activeAlertRouteIds = [];
+    let lastPublishedConditionsSig = null;
+
+    const ROUTE_ALERT_BOUNDS_PAD_DEG = 0.03;
 
     const CONDITIONS_URL = 'https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/HCRS_CC/FeatureServer/1/query';
     const CONDITIONS_CACHE_KEY = 'ride_atlas_conditions_cache_v1';
@@ -424,6 +434,23 @@
       return null;
     }
 
+    function getAdvisoriesVersion() {
+      if (window.__CATALOG_CONFIG__) {
+        const raw = window.__CATALOG_CONFIG__.advisories_version;
+        return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+      }
+      const elem = document.getElementById('catalog-config');
+      if (elem && elem.textContent) {
+        try {
+          const parsed = JSON.parse(elem.textContent);
+          if (parsed && typeof parsed.advisories_version === 'string' && parsed.advisories_version.trim()) {
+            return parsed.advisories_version.trim();
+          }
+        } catch (_e) { /* ignore malformed inline config */ }
+      }
+      return null;
+    }
+
     function todayCentralYyyyMmDd() {
       try {
         return new Intl.DateTimeFormat('en-CA', {
@@ -456,7 +483,9 @@
     function normalizeManualAdvisory(adv) {
       if (!adv || typeof adv.road !== 'string' || typeof adv.type !== 'string') return null;
       const hasCoords = typeof adv.lat === 'number' && Number.isFinite(adv.lat) && typeof adv.lon === 'number' && Number.isFinite(adv.lon);
+      const fallbackId = adv.road + '|' + adv.type + '|' + (adv.from || '') + '|' + (adv.to || '');
       const alert = {
+        id: (typeof adv.id === 'string' && adv.id.trim()) ? adv.id.trim() : fallbackId,
         road: adv.road,
         type: adv.type,
         seal: !!adv.seal,
@@ -482,7 +511,7 @@
     }
 
     function fetchManualConditions() {
-      return fetchJsonWithTimeout('/data/manual-conditions.json', 5000)
+      return fetchJsonWithTimeout('/data/manual-conditions.json', 5000, { cache: 'no-cache' })
         .then(function (data) {
           return data && Array.isArray(data.advisories) ? data.advisories : [];
         })
@@ -495,12 +524,16 @@
       const p = (feature && feature.properties) || {};
       const mid = conditionMidpoint(feature && feature.geometry);
       if (typeof p.road === 'string' && typeof p.type === 'string') {
+        const from = p.from || '';
+        const to = p.to || '';
+        const fallbackId = p.road + '|' + p.type + '|' + from + '|' + to;
         return {
+          id: (typeof p.id === 'string' && p.id.trim()) ? p.id.trim() : fallbackId,
           road: p.road,
           type: p.type,
           seal: !!p.seal,
-          from: p.from || '',
-          to: p.to || '',
+          from: from,
+          to: to,
           desc: p.desc || '',
           detour: !!p.detour,
           lat: mid ? mid[1] : null,
@@ -515,12 +548,16 @@
       }
       const code = p.CNSTRNT_TYPE_CD || 'C';
       const desc = stripHtml(p.COND_DSCR);
+      const road = prettifyRoute(p.RTE_NM);
+      const from = stripHtml(p.COND_LMT_FROM_DSCR);
+      const to = stripHtml(p.COND_LMT_TO_DSCR);
       return {
-        road: prettifyRoute(p.RTE_NM),
+        id: road + '|' + code + '|' + from + '|' + to,
+        road: road,
         type: code,
         seal: /seal|chip|loose aggregate/i.test(desc),
-        from: stripHtml(p.COND_LMT_FROM_DSCR),
-        to: stripHtml(p.COND_LMT_TO_DSCR),
+        from: from,
+        to: to,
         desc: desc,
         detour: p.CNSTRNT_DETOUR_FLAG === 'Y',
         lat: mid ? mid[1] : null,
@@ -532,6 +569,125 @@
         source_label: 'TxDOT DriveTexas',
         source_url: 'https://drivetexas.org'
       };
+    }
+
+    function roadNameVariants(road) {
+      if (!road) return [];
+      const trimmed = String(road).trim().toLowerCase();
+      if (!trimmed || trimmed === 'texas highway') return [];
+      const tokens = trimmed.split(/[\s-]+/).filter(Boolean);
+      if (!tokens.length) return [];
+      const variants = [];
+      function pushUnique(candidate) {
+        if (candidate.length >= 2 && /[a-z0-9]/.test(candidate) && variants.indexOf(candidate) === -1) {
+          variants.push(candidate);
+        }
+      }
+      pushUnique(trimmed);
+      pushUnique(tokens.join(' '));
+      pushUnique(tokens.join('-'));
+      pushUnique(tokens.join(''));
+      if (tokens.length === 1) {
+        const m = /^([a-z]+)(\d.*)$/.exec(tokens[0]);
+        if (m) {
+          pushUnique(m[1] + ' ' + m[2]);
+          pushUnique(m[1] + '-' + m[2]);
+        }
+      }
+      return variants;
+    }
+
+    function isAsciiAlphaNum(ch) {
+      if (!ch) return false;
+      const code = ch.charCodeAt(0);
+      return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+    }
+
+    function roadNameMatchesText(road, text) {
+      const variants = roadNameVariants(road);
+      if (!variants.length || !text) return false;
+      const haystack = String(text).toLowerCase();
+      for (let i = 0; i < variants.length; i++) {
+        const needle = variants[i];
+        let pos = haystack.indexOf(needle);
+        while (pos !== -1) {
+          const prevCh = pos > 0 ? haystack.charAt(pos - 1) : '';
+          const nextCh = (pos + needle.length) < haystack.length ? haystack.charAt(pos + needle.length) : '';
+          if (!isAsciiAlphaNum(prevCh) && !isAsciiAlphaNum(nextCh)) {
+            return true;
+          }
+          pos = haystack.indexOf(needle, pos + 1);
+        }
+      }
+      return false;
+    }
+
+    function alertWithinBounds(alert, bounds) {
+      if (!Array.isArray(bounds) || bounds.length < 4) return true;
+      if (typeof alert.lat !== 'number' || typeof alert.lon !== 'number') return true;
+      return alert.lon >= bounds[0] - ROUTE_ALERT_BOUNDS_PAD_DEG
+        && alert.lon <= bounds[2] + ROUTE_ALERT_BOUNDS_PAD_DEG
+        && alert.lat >= bounds[1] - ROUTE_ALERT_BOUNDS_PAD_DEG
+        && alert.lat <= bounds[3] + ROUTE_ALERT_BOUNDS_PAD_DEG;
+    }
+
+    function resolveAlertRouteIds(alert) {
+      if (!alert) return [];
+      if (Array.isArray(alert.route_ids) && alert.route_ids.length > 0) {
+        const out = [];
+        for (let i = 0; i < alert.route_ids.length; i++) {
+          const id = alert.route_ids[i];
+          if (!id || out.indexOf(id) !== -1) continue;
+          if (routeIndexList.length === 0 || routeMetaById[id]) {
+            out.push(id);
+          }
+        }
+        return out;
+      }
+      if (alert.source === 'curated') return [];
+      const matched = [];
+      for (let i = 0; i < routeIndexList.length; i++) {
+        const r = routeIndexList[i];
+        if (alertWithinBounds(alert, r.bounds) && roadNameMatchesText(alert.road, r.search_text)) {
+          matched.push(r.id);
+        }
+      }
+      return matched;
+    }
+
+    function geometryBounds(geom) {
+      if (!geom || !geom.coordinates) return null;
+      let lines = null;
+      if (geom.type === 'LineString') {
+        lines = [geom.coordinates];
+      } else if (geom.type === 'MultiLineString') {
+        lines = geom.coordinates;
+      } else {
+        return null;
+      }
+      let minLon = Infinity;
+      let minLat = Infinity;
+      let maxLon = -Infinity;
+      let maxLat = -Infinity;
+      let count = 0;
+      for (let li = 0; li < lines.length; li++) {
+        const line = lines[li];
+        if (!Array.isArray(line)) continue;
+        for (let i = 0; i < line.length; i++) {
+          const pt = line[i];
+          if (!Array.isArray(pt) || pt.length < 2) continue;
+          const lon = pt[0];
+          const lat = pt[1];
+          if (typeof lon !== 'number' || typeof lat !== 'number') continue;
+          if (lon < minLon) minLon = lon;
+          if (lat < minLat) minLat = lat;
+          if (lon > maxLon) maxLon = lon;
+          if (lat > maxLat) maxLat = lat;
+          count += 1;
+        }
+      }
+      if (!count) return null;
+      return [[minLon, minLat], [maxLon, maxLat]];
     }
 
     function conditionMidpoint(geom) {
@@ -567,6 +723,38 @@
         const det = document.createElement('div');
         det.textContent = 'Detour in place';
         box.appendChild(det);
+      }
+      const matchedIds = resolveAlertRouteIds(alert);
+      if (matchedIds.length > 0) {
+        const routesWrap = document.createElement('div');
+        routesWrap.className = 'condition-popup-routes';
+        const routesLbl = document.createElement('div');
+        routesLbl.className = 'condition-popup-routes-label';
+        routesLbl.textContent = 'Affected routes';
+        routesWrap.appendChild(routesLbl);
+        matchedIds.forEach(function (routeId) {
+          const meta = routeMetaById[routeId];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'condition-popup-route-btn';
+          const dot = document.createElement('span');
+          dot.className = 'condition-route-dot';
+          dot.style.backgroundColor = (meta && meta.color) ? meta.color : '#2563eb';
+          dot.setAttribute('aria-hidden', 'true');
+          btn.appendChild(dot);
+          const txt = document.createElement('span');
+          txt.textContent = (meta && meta.title) ? meta.title : routeId;
+          btn.appendChild(txt);
+          btn.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            closeConditionPopup();
+            if (typeof config.onSelect === 'function') {
+              config.onSelect({ kind: 'route', id: routeId });
+            }
+          });
+          routesWrap.appendChild(btn);
+        });
+        box.appendChild(routesWrap);
       }
       const src = document.createElement('div');
       src.className = 'condition-popup-source';
@@ -606,12 +794,16 @@
         minute: '2-digit',
         timeZone: 'America/Chicago'
       }) + ' CT');
+      const total = alerts ? alerts.length : 0;
+      const sig = conditionsDataVersion + '|' + (errorMsg || '') + '|' + updated + '|' + total;
+      if (sig === lastPublishedConditionsSig) return;
+      lastPublishedConditionsSig = sig;
       queueMicrotask(function () {
         if (destroyed) return;
         config.onConditionsUpdate({
           alerts: alerts || [],
           updated: updated,
-          total: alerts ? alerts.length : 0,
+          total: total,
           error: errorMsg || null
         });
       });
@@ -630,6 +822,10 @@
         if ((parsed.apiBaseUrl || '__txdot__') !== expectedApi) {
           return null;
         }
+        const expectedAdvVer = getAdvisoriesVersion();
+        if (expectedAdvVer !== null && parsed.advisoriesVersion !== expectedAdvVer) {
+          return null;
+        }
         const fetchedAt = Number(parsed.fetchedAt || 0);
         if (!fetchedAt || (Date.now() - fetchedAt) > CONDITIONS_STALE_MAX_MS) {
           return null;
@@ -646,6 +842,7 @@
         localStorage.setItem(CONDITIONS_CACHE_KEY, JSON.stringify({
           version: 1,
           apiBaseUrl: apiBaseUrl || '__txdot__',
+          advisoriesVersion: getAdvisoriesVersion(),
           fetchedAt: fetchedAt,
           etag: etag || null,
           updatedLabel: updatedLabel || null,
@@ -695,7 +892,49 @@
     }
     hydrateConditionsFromCache();
 
-    function closeConditionPopup() {
+    function notifyConditionSelect(alertId) {
+      if (typeof config.onConditionSelect === 'function') {
+        const val = alertId || null;
+        queueMicrotask(function () {
+          if (!destroyed) config.onConditionSelect(val);
+        });
+      }
+    }
+
+    function applyOverviewHighlight() {
+      if (!map || !mapReady || destroyed || !map.getLayer('overview-lines')) return;
+      if (!selectionState && activeAlertRouteIds.length > 0) {
+        map.setPaintProperty('overview-lines', 'line-opacity', [
+          'case',
+          ['in', ['get', '_keyId'], ['literal', activeAlertRouteIds]],
+          0.95,
+          0.2
+        ]);
+        map.setPaintProperty('overview-lines', 'line-width', [
+          'case',
+          ['boolean', ['feature-state', 'hover'], false],
+          5.5,
+          ['in', ['get', '_keyId'], ['literal', activeAlertRouteIds]],
+          4.5,
+          2.5
+        ]);
+      } else {
+        map.setPaintProperty('overview-lines', 'line-opacity', selectionState ? 0.18 : 0.6);
+        map.setPaintProperty('overview-lines', 'line-width', [
+          'case',
+          ['boolean', ['feature-state', 'hover'], false],
+          5,
+          2.5
+        ]);
+      }
+    }
+
+    function setActiveConditionHalo(condIdx) {
+      if (!map || !mapReady || destroyed || !map.getLayer('conditions-active-halo')) return;
+      map.setFilter('conditions-active-halo', ['==', ['get', '_condIdx'], Number.isInteger(condIdx) ? condIdx : -1]);
+    }
+
+    function closeConditionPopup(keepSelection) {
       if (activeConditionPopup) {
         const popup = activeConditionPopup;
         activeConditionPopup = null;
@@ -704,16 +943,25 @@
         } catch (_e) { /* ignore detached popup */ }
       }
       if (activeConditionEntry && activeConditionEntry.el) {
+        activeConditionEntry.el.classList.remove('is-active');
         activeConditionEntry.el.setAttribute('aria-expanded', 'false');
       }
       activeConditionEntry = null;
+      setActiveConditionHalo(-1);
+      if (activeAlertRouteIds.length > 0) {
+        activeAlertRouteIds = [];
+        applyOverviewHighlight();
+      }
+      if (!keepSelection) {
+        notifyConditionSelect(null);
+      }
     }
 
     function openConditionPopup(entry, lngLatOverride) {
       if (!map || !window.maplibregl || !entry || !entry.alert) return;
       const targetLngLat = lngLatOverride || entry.lngLat;
       if (!targetLngLat) return;
-      closeConditionPopup();
+      closeConditionPopup(true);
       if (hoverPopup) {
         hoverPopup.remove();
       }
@@ -729,19 +977,40 @@
         if (activeConditionPopup === popup) {
           activeConditionPopup = null;
           if (activeConditionEntry && activeConditionEntry.el) {
+            activeConditionEntry.el.classList.remove('is-active');
             activeConditionEntry.el.setAttribute('aria-expanded', 'false');
           }
           activeConditionEntry = null;
+          setActiveConditionHalo(-1);
+          if (activeAlertRouteIds.length > 0) {
+            activeAlertRouteIds = [];
+            applyOverviewHighlight();
+          }
+          notifyConditionSelect(null);
         }
       });
       activeConditionPopup = popup;
       activeConditionEntry = entry;
       if (entry.el) {
+        entry.el.classList.add('is-active');
         entry.el.setAttribute('aria-expanded', 'true');
       }
+      setActiveConditionHalo(entry.idx);
+      activeAlertRouteIds = resolveAlertRouteIds(entry.alert);
+      applyOverviewHighlight();
+      notifyConditionSelect(entry.alert.id || null);
     }
 
-    function findConditionEntry(lat, lon) {
+    function findConditionEntry(lat, lon, id) {
+      if (typeof id === 'string' && id.trim()) {
+        const needle = id.trim();
+        for (let i = 0; i < conditionEntries.length; i++) {
+          const entry = conditionEntries[i];
+          if (entry.alert && entry.alert.id === needle) {
+            return entry;
+          }
+        }
+      }
       let best = null;
       let bestDist2 = Infinity;
       for (let i = 0; i < conditionEntries.length; i++) {
@@ -761,8 +1030,31 @@
       return best && bestDist2 <= (0.02 * 0.02) ? best : null;
     }
 
-    function clearConditionMarkers() {
-      closeConditionPopup();
+    function frameConditionEntry(entry, fallbackLat, fallbackLon) {
+      if (!map || !mapReady || destroyed) return;
+      userPannedOverview = true;
+      if (selectionState) userPannedSelection = true;
+      isProgrammaticMove = true;
+      try {
+        const b = entry && entry.bounds;
+        if (b && ((b[1][0] - b[0][0]) > 0.004 || (b[1][1] - b[0][1]) > 0.004)) {
+          map.fitBounds(
+            [[b[0][0], b[0][1]], [b[1][0], b[1][1]]],
+            { padding: computeFitPadding(), animate: false, maxZoom: 14 }
+          );
+        } else {
+          const target = (entry && entry.lngLat) ? entry.lngLat : [fallbackLon, fallbackLat];
+          if (target && typeof target[0] === 'number' && typeof target[1] === 'number') {
+            map.jumpTo({ center: target, zoom: Math.max(map.getZoom(), 13) });
+          }
+        }
+      } finally {
+        queueMicrotask(function () { isProgrammaticMove = false; });
+      }
+    }
+
+    function clearConditionMarkers(keepSelection) {
+      closeConditionPopup(keepSelection);
       conditionEntries.forEach(function (entry) {
         if (entry.marker) entry.marker.remove();
       });
@@ -771,16 +1063,35 @@
 
     function syncConditionsToMap(forceResync) {
       if (!map || !mapReady || destroyed) return;
-      const syncKey = (conditionsVisible ? '1' : '0') + '|' + conditionsFilter + '|' + conditionsDataVersion;
+      const selectedRouteId = (selectionState && selectionState.key && selectionState.key.kind === 'route')
+        ? selectionState.key.id
+        : null;
+      const routeOnlyMode = !conditionsVisible && !!selectedRouteId;
+      const shouldRender = conditionsVisible || routeOnlyMode;
+      const syncKey = (shouldRender ? '1' : '0')
+        + '|' + (routeOnlyMode ? ('R:' + selectedRouteId) : conditionsFilter)
+        + '|' + conditionsDataVersion
+        + '|' + routeIndexVersion;
       if (!forceResync && syncKey === lastSyncedConditionsKey) {
         return;
       }
       lastSyncedConditionsKey = syncKey;
-      clearConditionMarkers();
+
+      let reopenTarget = null;
+      if (shouldRender && activeConditionEntry && activeConditionEntry.alert && !pendingFocusCondition) {
+        reopenTarget = {
+          id: activeConditionEntry.alert.id || null,
+          lat: activeConditionEntry.lat,
+          lon: activeConditionEntry.lon
+        };
+      }
+
+      clearConditionMarkers(!!reopenTarget || !!pendingFocusCondition);
       const bandSrc = map.getSource('conditions-src');
       if (!bandSrc) return;
-      if (!conditionsVisible || !conditionsFeatures) {
+      if (!shouldRender || !conditionsFeatures) {
         bandSrc.setData(emptyFC());
+        if (reopenTarget) notifyConditionSelect(null);
         return;
       }
       const filtered = [];
@@ -789,10 +1100,16 @@
         try {
           const alert = normalizeCondition(feature);
           if (!isAdvisoryActive(alert)) return;
-          if (conditionsFilter === 'closed' && alert.type !== 'Z') return;
-          if (conditionsFilter === 'seal' && !alert.seal) return;
+          if (routeOnlyMode) {
+            if (resolveAlertRouteIds(alert).indexOf(selectedRouteId) === -1) return;
+          } else {
+            if (conditionsFilter === 'closed' && alert.type !== 'Z') return;
+            if (conditionsFilter === 'seal' && !alert.seal) return;
+            if (conditionsFilter === 'routes' && resolveAlertRouteIds(alert).length === 0) return;
+          }
           const color = CONDITION_COLORS[alert.type] || '#e67e22';
           const mid = conditionMidpoint(feature.geometry);
+          const bounds = geometryBounds(feature.geometry);
           const entryIdx = conditionEntries.length;
           if (feature.geometry.type !== 'Point') {
             filtered.push({
@@ -823,10 +1140,12 @@
               .addTo(map);
           }
           const entry = {
+            idx: entryIdx,
             alert: alert,
             lngLat: mid,
             lat: mid ? mid[1] : null,
             lon: mid ? mid[0] : null,
+            bounds: bounds,
             marker: marker,
             el: el
           };
@@ -844,11 +1163,26 @@
         } catch (_e) { /* skip malformed feature */ }
       });
       bandSrc.setData({ type: 'FeatureCollection', features: filtered });
-      if (pendingFocusCondition && conditionsVisible) {
-        const match = findConditionEntry(pendingFocusCondition.lat, pendingFocusCondition.lon);
+      if (pendingFocusCondition && shouldRender) {
+        const match = findConditionEntry(
+          pendingFocusCondition.lat,
+          pendingFocusCondition.lon,
+          pendingFocusCondition.id
+        );
         if (match) {
+          const shouldFrame = pendingFocusCondition.shouldFrame !== false;
           pendingFocusCondition = null;
+          if (shouldFrame) {
+            frameConditionEntry(match, match.lat, match.lon);
+          }
           openConditionPopup(match);
+        }
+      } else if (reopenTarget) {
+        const match = findConditionEntry(reopenTarget.lat, reopenTarget.lon, reopenTarget.id);
+        if (match) {
+          openConditionPopup(match);
+        } else {
+          notifyConditionSelect(null);
         }
       }
     }
@@ -1061,7 +1395,8 @@
       if (typeof filter === 'string' && filter) conditionsFilter = filter;
       conditionsWanted = conditionsVisible || !!shouldFetch || !!force;
 
-      if (!conditionsVisible) {
+      const hasSelectedRoute = !!(selectionState && selectionState.key && selectionState.key.kind === 'route');
+      if (!conditionsVisible && !hasSelectedRoute) {
         pendingFocusCondition = null;
         closeConditionPopup();
       }
@@ -1113,9 +1448,7 @@
         features.push(feat);
       });
       src.setData({ type: 'FeatureCollection', features: features });
-      if (map.getLayer('overview-lines')) {
-        map.setPaintProperty('overview-lines', 'line-opacity', selectionState ? 0.18 : 0.6);
-      }
+      applyOverviewHighlight();
     }
 
     function syncPlacesToMap() {
@@ -1151,9 +1484,7 @@
         }
         if (lineSrc) lineSrc.setData(emptyFC());
         if (ptSrc) ptSrc.setData(emptyFC());
-        if (mapReady && map.getLayer('overview-lines')) {
-          map.setPaintProperty('overview-lines', 'line-opacity', 0.6);
-        }
+        applyOverviewHighlight();
         return;
       }
 
@@ -1192,9 +1523,7 @@
           }
         }
       }
-      if (mapReady && map.getLayer('overview-lines')) {
-        map.setPaintProperty('overview-lines', 'line-opacity', 0.18);
-      }
+      applyOverviewHighlight();
     }
 
     function syncUserLocationToMap() {
@@ -1643,6 +1972,18 @@
           }
         });
         map.addLayer({
+          id: 'conditions-active-halo',
+          type: 'line',
+          source: 'conditions-src',
+          filter: ['==', ['get', '_condIdx'], -1],
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': 16,
+            'line-opacity': 0.5
+          },
+          layout: { 'line-cap': 'round', 'line-join': 'round' }
+        });
+        map.addLayer({
           id: 'conditions-dots',
           type: 'line',
           source: 'conditions-src',
@@ -1885,7 +2226,8 @@
             }
           }
 
-          if (conditionsVisible && map.getLayer('conditions-band') && map.getLayer('conditions-dots')) {
+          const hasRenderedConditions = conditionsVisible || (selectionState && selectionState.key && selectionState.key.kind === 'route');
+          if (hasRenderedConditions && map.getLayer('conditions-band') && map.getLayer('conditions-dots')) {
             const condBbox = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]];
             const condFeats = map.queryRenderedFeatures(condBbox, { layers: ['conditions-band', 'conditions-dots'] });
             if (condFeats && condFeats.length > 0) {
@@ -2017,22 +2359,47 @@
         setHillCountryVisible(visible);
       },
 
-      focusCondition: function (lat, lon) {
-        if (destroyed || !map) return;
+      setRouteIndex: function (routes) {
+        if (destroyed) return;
+        routeMetaById = Object.create(null);
+        routeIndexList = [];
+        if (Array.isArray(routes)) {
+          for (let i = 0; i < routes.length; i++) {
+            const r = routes[i];
+            if (!r || !r.id) continue;
+            const entry = {
+              id: String(r.id),
+              title: String(r.title || r.id),
+              color: r.color || '#2563eb',
+              bounds: Array.isArray(r.bounds) ? r.bounds : null,
+              search_text: String(r.search_text || '')
+            };
+            routeMetaById[entry.id] = entry;
+            routeIndexList.push(entry);
+          }
+        }
+        routeIndexVersion += 1;
+        if (map && mapReady) {
+          syncConditionsToMap();
+          applyOverviewHighlight();
+        }
+      },
+
+      focusCondition: function (lat, lon, id) {
+        if (destroyed) return;
         userPannedOverview = true;
         if (selectionState) userPannedSelection = true;
-        isProgrammaticMove = true;
-        try {
-          map.jumpTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 12) });
-        } finally {
-          queueMicrotask(function () { isProgrammaticMove = false; });
+        if (!map || !mapReady) {
+          pendingFocusCondition = { lat: lat, lon: lon, id: id || null, shouldFrame: true };
+          return;
         }
-        const entry = findConditionEntry(lat, lon);
+        const entry = findConditionEntry(lat, lon, id);
+        frameConditionEntry(entry, lat, lon);
         if (entry) {
           pendingFocusCondition = null;
           openConditionPopup(entry);
         } else {
-          pendingFocusCondition = { lat: lat, lon: lon };
+          pendingFocusCondition = { lat: lat, lon: lon, id: id || null, shouldFrame: true };
         }
       },
 
@@ -2043,11 +2410,22 @@
 
       setSelection: function (key, feature) {
         if (destroyed) return;
-        this.clearSelection();
-        if (!key || !feature) return;
+        const prevKeyStr = selectionState && selectionState.key ? keyToString(selectionState.key) : null;
+        const nextKeyStr = key ? keyToString(key) : null;
+        if (prevKeyStr !== nextKeyStr) {
+          closeConditionPopup();
+        }
+        selectionState = null;
+        lastSelectionBounds = null;
         userPannedSelection = false;
+        if (!key || !feature) {
+          syncSelectionToMap();
+          syncConditionsToMap();
+          return;
+        }
         selectionState = { key: key, feature: feature };
         syncSelectionToMap();
+        syncConditionsToMap();
       },
 
       hasSelection: function () {
@@ -2068,6 +2446,7 @@
         lastSelectionBounds = null;
         userPannedSelection = false;
         syncSelectionToMap();
+        syncConditionsToMap();
       },
 
       fitBounds: function (bounds) {
@@ -2105,6 +2484,96 @@
         fitOverview();
       },
 
+      reframeForPanelSnap: function () {
+        if (destroyed || !map || window.innerWidth >= 768) return;
+        const bottomPanel = document.querySelector('.bottom-panel');
+        if (bottomPanel && bottomPanel.classList.contains('snap-expanded')) return;
+        this.resize();
+        if (activeConditionPopup || pendingFocusCondition) return;
+        if (this.hasSelection() && !userPannedSelection && lastSelectionBounds) {
+          this.fitBounds(lastSelectionBounds);
+        } else if (!this.hasSelection() && !userPannedOverview && lastOverviewBounds) {
+          fitOverview();
+        }
+      },
+
+      probeGrantedLocation: function () {
+        if (
+          destroyed
+          || userLocationState
+          || locationProbeInFlight
+          || typeof navigator === 'undefined'
+          || !navigator.geolocation
+          || !navigator.permissions
+          || typeof navigator.permissions.query !== 'function'
+        ) {
+          return;
+        }
+        locationProbeInFlight = true;
+        try {
+          navigator.permissions.query({ name: 'geolocation' })
+            .then(function (status) {
+              if (destroyed || userLocationState || !status || status.state !== 'granted') {
+                locationProbeInFlight = false;
+                return;
+              }
+              navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                  locationProbeInFlight = false;
+                  if (destroyed || userLocationState) return;
+                  const lat = pos.coords.latitude;
+                  const lon = pos.coords.longitude;
+                  const accuracy = pos.coords.accuracy || 0;
+                  adapter.setUserLocation(lat, lon, accuracy, false);
+                  if (typeof config.onPassiveUserLocation === 'function') {
+                    config.onPassiveUserLocation(lat, lon, accuracy);
+                  }
+                },
+                function () {
+                  locationProbeInFlight = false;
+                },
+                { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+              );
+            })
+            .catch(function () {
+              locationProbeInFlight = false;
+            });
+        } catch (_err) {
+          locationProbeInFlight = false;
+        }
+      },
+
+      locateUserForAlerts: function () {
+        if (destroyed) return;
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+          if (typeof config.onLocationError === 'function') {
+            config.onLocationError('Geolocation is not supported by your browser');
+          }
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            if (destroyed) return;
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const accuracy = pos.coords.accuracy || 0;
+            adapter.setUserLocation(lat, lon, accuracy, false);
+            if (typeof config.onPassiveUserLocation === 'function') {
+              config.onPassiveUserLocation(lat, lon, accuracy);
+            }
+          },
+          function (err) {
+            if (destroyed) return;
+            let msg = 'Unable to retrieve your location';
+            if (err.code === 1) msg = 'Location access was denied. Please allow location permissions to sort alerts near you.';
+            else if (err.code === 2) msg = 'Location information is currently unavailable.';
+            else if (err.code === 3) msg = 'Location request timed out. Please try again.';
+            if (typeof config.onLocationError === 'function') config.onLocationError(msg);
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+      },
+
       locateUser: function (onSuccess, onError) {
         if (destroyed) return;
         if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -2136,11 +2605,11 @@
         );
       },
 
-      setUserLocation: function (lat, lon, accuracy) {
+      setUserLocation: function (lat, lon, accuracy, recenter) {
         if (destroyed) return;
         userLocationState = { lat: lat, lon: lon, accuracy: accuracy || 0 };
         syncUserLocationToMap();
-        if (map) {
+        if (map && recenter !== false) {
           const currentZoom = map.getZoom();
           map.jumpTo({ center: [lon, lat], zoom: currentZoom < 10 ? 11 : currentZoom });
         }
@@ -2188,13 +2657,7 @@
       if (destroyed) return;
       if (e.target && e.target.classList && e.target.classList.contains('bottom-panel')) {
         if (e.propertyName === 'height') {
-          if (e.target.classList.contains('snap-expanded')) return;
-          adapter.resize();
-          if (adapter.hasSelection() && !userPannedSelection) {
-            adapter.reframeSelection();
-          } else if (!adapter.hasSelection() && !userPannedOverview) {
-            adapter.reframeOverview();
-          }
+          adapter.reframeForPanelSnap();
         }
       }
     }

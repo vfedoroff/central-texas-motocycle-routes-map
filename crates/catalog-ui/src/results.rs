@@ -3,7 +3,7 @@ use catalog_model::{CatalogSummary, ObjectKey};
 #[cfg(target_arch = "wasm32")]
 use leptos::prelude::*;
 #[cfg(target_arch = "wasm32")]
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsCast;
 
@@ -42,6 +42,9 @@ pub fn Results(
     catalog_places_count: Signal<usize>,
     on_browse_routes: Callback<()>,
     on_disable_saved_only: Callback<()>,
+    #[prop(default = Signal::derive(HashMap::new))] route_alert_counts: Signal<
+        HashMap<String, (usize, bool)>,
+    >,
     #[prop(default = "desktop")] id_prefix: &'static str,
 ) -> impl IntoView {
     let is_prev_disabled = move || page.get() == 0;
@@ -292,6 +295,35 @@ pub fn Results(
                                     None
                                 };
 
+                                let route_alert_badge = if summary.key.kind == catalog_model::ObjectKind::Route {
+                                    let route_id = summary.key.id.clone();
+                                    view! {
+                                        {move || {
+                                            route_alert_counts.get().get(&route_id).copied().and_then(|(count, has_closure)| {
+                                                (count > 0).then(|| {
+                                                    let cls = if has_closure {
+                                                        "badge-route-alert is-closure"
+                                                    } else {
+                                                        "badge-route-alert"
+                                                    };
+                                                    let text = if has_closure && count == 1 {
+                                                        "⚠ Closure".to_string()
+                                                    } else if has_closure {
+                                                        format!("⚠ {count} alerts (closure)")
+                                                    } else if count == 1 {
+                                                        "⚠ 1 alert".to_string()
+                                                    } else {
+                                                        format!("⚠ {count} alerts")
+                                                    };
+                                                    view! { <span class=cls>{text}</span> }
+                                                })
+                                            })
+                                        }}
+                                    }.into_any()
+                                } else {
+                                    ().into_any()
+                                };
+
                                 let card_id = format!("{}-card-{}", id_prefix, summary.key.id);
                                 let title_for_save = summary.title.clone();
                                 let on_keydown_select = {
@@ -366,6 +398,7 @@ pub fn Results(
                                                 {start_badge}
                                                 {place_badge}
                                                 {proximity_badge}
+                                                {route_alert_badge}
                                             </div>
                                             <p class="card-summary">{summary.summary.clone()}</p>
                                             {summary.address.as_ref().filter(|a| !a.trim().is_empty()).map(|addr| {

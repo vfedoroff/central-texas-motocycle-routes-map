@@ -180,6 +180,8 @@ test.describe('PWA and Offline Capabilities', () => {
 
     expect(swContent).toContain('SHELL_CACHE');
     expect(swContent).toContain('SITE_VERSION');
+    expect(swContent).toContain('self.skipWaiting()');
+    expect(swContent).toContain('cache: "no-cache"');
     // Verifies security rule: map tiles and analytics are never cached
     expect(swContent).toContain('openstreetmap');
     expect(swContent).toContain('google-analytics');

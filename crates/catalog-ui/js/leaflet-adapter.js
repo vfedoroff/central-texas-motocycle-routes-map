@@ -87,6 +87,8 @@
     }
 
     let destroyed = false;
+    let hasUserLocation = false;
+    let locationProbeInFlight = false;
 
     // Canvas renderer for performance with many route lines
     // Keep thin route strokes legible while allowing imprecise mouse/touch selection.
@@ -780,6 +782,22 @@
         setConditions(visible, filter, force);
       },
 
+      setRouteIndex: function (_routes) {
+        // No-op in legacy Leaflet adapter
+      },
+
+      focusCondition: function (lat, lon) {
+        if (destroyed || !map) return;
+        userPannedOverview = true;
+        if (selectionLayer) userPannedSelection = true;
+        isProgrammaticMove = true;
+        try {
+          map.setView([lat, lon], Math.max(map.getZoom(), 12));
+        } finally {
+          queueMicrotask(() => { isProgrammaticMove = false; });
+        }
+      },
+
       setSelection: function (key, feature) {
         if (destroyed) return;
         this.clearSelection();
@@ -923,6 +941,96 @@
         fitOverview();
       },
 
+      reframeForPanelSnap: function () {
+        if (destroyed || window.innerWidth >= 768) return;
+        const bottomPanel = document.querySelector('.bottom-panel');
+        if (bottomPanel && bottomPanel.classList.contains('snap-expanded')) return;
+        this.resize();
+        if (this.hasSelection() && lastSelectionBounds && !userPannedSelection) {
+          this.fitBounds(lastSelectionBounds);
+        } else if (!this.hasSelection() && lastOverviewBounds && !userPannedOverview) {
+          fitOverview();
+        }
+      },
+
+      probeGrantedLocation: function () {
+        if (
+          destroyed
+          || hasUserLocation
+          || locationProbeInFlight
+          || typeof navigator === 'undefined'
+          || !navigator.geolocation
+          || !navigator.permissions
+          || typeof navigator.permissions.query !== 'function'
+        ) {
+          return;
+        }
+        locationProbeInFlight = true;
+        try {
+          navigator.permissions.query({ name: 'geolocation' })
+            .then(function (status) {
+              if (destroyed || hasUserLocation || !status || status.state !== 'granted') {
+                locationProbeInFlight = false;
+                return;
+              }
+              navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                  locationProbeInFlight = false;
+                  if (destroyed || hasUserLocation) return;
+                  const lat = pos.coords.latitude;
+                  const lon = pos.coords.longitude;
+                  const accuracy = pos.coords.accuracy || 0;
+                  adapter.setUserLocation(lat, lon, accuracy, false);
+                  if (typeof config.onPassiveUserLocation === 'function') {
+                    config.onPassiveUserLocation(lat, lon, accuracy);
+                  }
+                },
+                function () {
+                  locationProbeInFlight = false;
+                },
+                { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+              );
+            })
+            .catch(function () {
+              locationProbeInFlight = false;
+            });
+        } catch (_err) {
+          locationProbeInFlight = false;
+        }
+      },
+
+      locateUserForAlerts: function () {
+        if (destroyed) return;
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+          if (typeof config.onLocationError === 'function') {
+            config.onLocationError('Geolocation is not supported by your browser');
+          }
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            if (destroyed) return;
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const accuracy = pos.coords.accuracy || 0;
+            adapter.setUserLocation(lat, lon, accuracy, false);
+            if (typeof config.onPassiveUserLocation === 'function') {
+              config.onPassiveUserLocation(lat, lon, accuracy);
+            }
+          },
+          function (err) {
+            if (destroyed) return;
+            let msg = 'Unable to retrieve your location';
+            if (err.code === 1) msg = 'Location access was denied. Please allow location permissions to sort alerts near you.';
+            else if (err.code === 2) msg = 'Location information is currently unavailable.';
+            else if (err.code === 3) msg = 'Location request timed out. Please try again.';
+            if (typeof config.onLocationError === 'function') config.onLocationError(msg);
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+      },
+
       locateUser: function (onSuccess, onError) {
         if (destroyed) return;
         if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -955,8 +1063,9 @@
         );
       },
 
-      setUserLocation: function (lat, lon, accuracy) {
+      setUserLocation: function (lat, lon, accuracy, recenter) {
         if (destroyed) return;
+        hasUserLocation = true;
         userLocationGroup.clearLayers();
 
         if (typeof accuracy === 'number' && accuracy > 0) {
@@ -988,12 +1097,15 @@
           zIndexOffset: 1000
         }).addTo(userLocationGroup);
 
-        const currentZoom = map.getZoom();
-        map.setView([lat, lon], currentZoom < 10 ? 11 : currentZoom);
+        if (recenter !== false) {
+          const currentZoom = map.getZoom();
+          map.setView([lat, lon], currentZoom < 10 ? 11 : currentZoom);
+        }
       },
 
       clearUserLocation: function () {
         if (destroyed) return;
+        hasUserLocation = false;
         userLocationGroup.clearLayers();
       },
 
@@ -1059,14 +1171,7 @@
       if (destroyed) return;
       if (e.target && e.target.classList && e.target.classList.contains('bottom-panel')) {
         if (e.propertyName === 'height') {
-          if (e.target.classList.contains('snap-expanded')) {
-            return;
-          }
-          if (adapter.hasSelection() && lastSelectionBounds && !userPannedSelection) {
-            adapter.fitBounds(lastSelectionBounds);
-          } else if (!adapter.hasSelection() && lastOverviewBounds && !userPannedOverview) {
-            fitOverview();
-          }
+          adapter.reframeForPanelSnap();
         }
       }
     }

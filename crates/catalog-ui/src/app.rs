@@ -3,14 +3,17 @@ use catalog_model::{BlogPostSummary, CatalogIndex, ObjectKey, ObjectKind};
 #[cfg(target_arch = "wasm32")]
 use leptos::prelude::*;
 #[cfg(target_arch = "wasm32")]
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::JsCast;
 #[cfg(target_arch = "wasm32")]
 use web_sys::{UrlSearchParams, window};
 
 #[cfg(target_arch = "wasm32")]
-use crate::conditions::{ConditionAlert, ConditionsPanel, ConditionsStatus, ConditionsUpdate};
+use crate::conditions::{
+    ConditionAlert, ConditionsPanel, ConditionsStatus, ConditionsUpdate, FocusAlertRequest,
+    matching_alerts_for_route, route_alert_summary_map,
+};
 #[cfg(target_arch = "wasm32")]
 use crate::controls::Controls;
 #[cfg(target_arch = "wasm32")]
@@ -60,7 +63,41 @@ fn parse_url_selection() -> Result<Option<ObjectKey>, String> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn update_url_selection(selection: Option<&ObjectKey>) {
+fn parse_url_panel() -> Option<PanelSection> {
+    let win = window()?;
+    let search = win.location().search().ok()?;
+    if search.is_empty() {
+        return None;
+    }
+    let params = UrlSearchParams::new_with_str(&search).ok()?;
+    let tab = params.get("tab")?;
+    match tab.trim().to_ascii_lowercase().as_str() {
+        "alerts" | "conditions" => Some(PanelSection::Conditions),
+        "catalog" | "routes" | "places" => Some(PanelSection::Catalog),
+        _ => None,
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn parse_url_conditions_filter() -> Option<ConditionsFilter> {
+    let win = window()?;
+    let search = win.location().search().ok()?;
+    if search.is_empty() {
+        return None;
+    }
+    let params = UrlSearchParams::new_with_str(&search).ok()?;
+    let raw = params.get("filter")?;
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "all" => Some(ConditionsFilter::All),
+        "routes" | "on_routes" => Some(ConditionsFilter::OnRoutes),
+        "closed" | "closures" => Some(ConditionsFilter::Closures),
+        "seal" | "chip_seal" => Some(ConditionsFilter::ChipSeal),
+        _ => None,
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn update_url_selection(selection: Option<&ObjectKey>, panel: PanelSection) {
     if let Some(win) = window() {
         if let Ok(history) = win.history() {
             let url = match selection {
@@ -68,9 +105,23 @@ fn update_url_selection(selection: Option<&ObjectKey>) {
                     let k = format!("{:?}", key.kind).to_lowercase();
                     format!("/map/?kind={}&id={}", k, key.id)
                 }
+                None if panel == PanelSection::Conditions => "/map/?tab=alerts".to_string(),
                 None => "/map/".to_string(),
             };
             let _ = history.push_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&url));
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn update_url_panel(panel: PanelSection) {
+    if let Some(win) = window() {
+        if let Ok(history) = win.history() {
+            let url = match panel {
+                PanelSection::Conditions => "/map/?tab=alerts",
+                PanelSection::Catalog => "/map/",
+            };
+            let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(url));
         }
     }
 }
@@ -149,7 +200,17 @@ pub fn App() -> impl IntoView {
     let (load_error, set_load_error) = signal(Option::<String>::None);
     let (url_error, set_url_error) = signal(Option::<String>::None);
 
-    let (state, set_state) = signal(CatalogState::new());
+    let mut initial_state = CatalogState::new();
+    if matches!(parse_url_selection(), Ok(None))
+        && parse_url_panel() == Some(PanelSection::Conditions)
+    {
+        initial_state.set_panel(PanelSection::Conditions);
+        initial_state.set_conditions_overlay_visible(true);
+        if let Some(filter) = parse_url_conditions_filter() {
+            initial_state.set_conditions_filter(filter);
+        }
+    }
+    let (state, set_state) = signal(initial_state);
     let (mobile_snap, set_mobile_snap) = signal(MobileSnapState::Half);
     let (posts_index, set_posts_index) = signal(Vec::<BlogPostSummary>::new());
     let (overflow_menu_open, set_overflow_menu_open) = signal(false);
@@ -252,7 +313,17 @@ pub fn App() -> impl IntoView {
                         });
                     }
                     Ok(None) => {
-                        set_state.update(|s| s.select_key(None));
+                        let next_panel = parse_url_panel().unwrap_or(PanelSection::Catalog);
+                        set_state.update(|s| {
+                            s.select_key(None);
+                            s.set_panel(next_panel);
+                            if next_panel == PanelSection::Conditions {
+                                s.set_conditions_overlay_visible(true);
+                                if let Some(filter) = parse_url_conditions_filter() {
+                                    s.set_conditions_filter(filter);
+                                }
+                            }
+                        });
                     }
                     Err(err) => {
                         set_url_error.set(Some(err));
@@ -487,6 +558,8 @@ pub fn App() -> impl IntoView {
     let map_cell_back = map_cell.clone();
     let map_cell_detail = map_cell.clone();
     let map_cell_locate = map_cell.clone();
+    let map_cell_locate_alerts = map_cell.clone();
+    let map_cell_probe = map_cell.clone();
 
     let (location_notice, set_location_notice) = signal(Option::<String>::None);
     let is_near_me_sig = Signal::derive(move || state.get().sort_by_near_me);
@@ -501,6 +574,13 @@ pub fn App() -> impl IntoView {
         set_location_notice.set(None);
     });
 
+    let on_passive_user_location = Callback::new(move |(lat, lon): (f64, f64)| {
+        set_state.update(|s| {
+            s.set_user_location(Some([lon, lat]));
+        });
+        set_location_notice.set(None);
+    });
+
     let on_location_error = Callback::new(move |msg: String| {
         set_location_notice.set(Some(msg));
     });
@@ -509,6 +589,14 @@ pub fn App() -> impl IntoView {
         if let Ok(lock) = map_cell_locate.lock() {
             if let Some(ref m) = *lock {
                 m.locate_user(&wasm_bindgen::JsValue::NULL, &wasm_bindgen::JsValue::NULL);
+            }
+        }
+    });
+
+    let on_locate_for_alerts = Callback::new(move |_| {
+        if let Ok(lock) = map_cell_locate_alerts.lock() {
+            if let Some(ref m) = *lock {
+                m.locate_user_for_alerts();
             }
         }
     });
@@ -533,14 +621,14 @@ pub fn App() -> impl IntoView {
         };
         crate::analytics::track_object_open(kind_str, &key.id);
         set_state.update(|s| s.select_with_prior_context(key.clone()));
-        update_url_selection(Some(&key));
+        update_url_selection(Some(&key), state.get_untracked().panel);
         set_mobile_snap.set(MobileSnapState::Half);
     });
 
     let on_back_to_results = Callback::new(move |_| {
         let prior_vp = state.get().prior_viewport_bounds;
         set_state.update(|s| s.restore_back_to_results());
-        update_url_selection(None);
+        update_url_selection(None, state.get_untracked().panel);
         if let Ok(m_lock) = map_cell_back.lock() {
             if let Some(ref m) = *m_lock {
                 m.clear_selection();
@@ -555,10 +643,11 @@ pub fn App() -> impl IntoView {
 
     let on_back_to_route = Callback::new(move |_| {
         set_state.update(|s| s.restore_back_to_route());
+        let panel = state.get_untracked().panel;
         if let Some(ref r_key) = state.get().selected_key {
-            update_url_selection(Some(r_key));
+            update_url_selection(Some(r_key), panel);
         } else {
-            update_url_selection(None);
+            update_url_selection(None, panel);
         }
     });
 
@@ -570,7 +659,7 @@ pub fn App() -> impl IntoView {
         } else {
             set_state.update(|s| s.select_with_prior_context(place_key.clone()));
         }
-        update_url_selection(Some(&place_key));
+        update_url_selection(Some(&place_key), state.get_untracked().panel);
         set_mobile_snap.set(MobileSnapState::Half);
     });
 
@@ -613,16 +702,31 @@ pub fn App() -> impl IntoView {
     // ---- Road conditions (TxDOT DriveTexas) ----
     let (conditions_alerts, set_conditions_alerts) = signal(Vec::<ConditionAlert>::new());
     let (conditions_status, set_conditions_status) = signal(ConditionsStatus::Loading);
+    let (active_alert_id, set_active_alert_id) = signal(Option::<String>::None);
+    let (map_mounted, set_map_mounted) = signal(false);
+    let catalog_sig = Signal::derive(move || catalog.get());
+    let active_alert_id_sig = Signal::derive(move || active_alert_id.get());
+    let route_alert_counts = Memo::new(move |_| {
+        let alerts = conditions_alerts.get();
+        if let Some(ref cat) = catalog.get() {
+            route_alert_summary_map(&alerts, cat)
+        } else {
+            HashMap::new()
+        }
+    });
+    let route_alert_counts_sig = Signal::from(route_alert_counts);
     let conditions_active_memo = Memo::new(move |_| state.get().panel == PanelSection::Conditions);
     let conditions_active_sig = Signal::from(conditions_active_memo);
     let on_conditions_change = Callback::new(move |active: bool| {
-        set_state.update(|s| {
-            s.set_panel(if active {
-                PanelSection::Conditions
-            } else {
-                PanelSection::Catalog
-            })
-        });
+        let next_panel = if active {
+            PanelSection::Conditions
+        } else {
+            PanelSection::Catalog
+        };
+        set_state.update(|s| s.set_panel(next_panel));
+        if state.get_untracked().selected_key.is_none() {
+            update_url_panel(next_panel);
+        }
     });
     let conditions_overlay_sig = Signal::derive(move || state.get().conditions_overlay_visible);
     let on_conditions_overlay_toggle = Callback::new(move |v| {
@@ -652,18 +756,28 @@ pub fn App() -> impl IntoView {
         }
     });
     let map_cell_focus_alert = map_cell.clone();
-    let on_focus_alert = Callback::new(move |(lat, lon): (f64, f64)| {
-        set_state.update(|s| s.set_conditions_overlay_visible(true));
-        set_mobile_snap.set(MobileSnapState::Collapsed);
+    let on_focus_alert = Callback::new(move |req: FocusAlertRequest| {
+        set_active_alert_id.set(req.id.clone());
+        let st = state.get_untracked();
+        let route_selected = st
+            .selected_key
+            .as_ref()
+            .is_some_and(|k| k.kind == ObjectKind::Route);
+        if !route_selected && !st.conditions_overlay_visible {
+            set_state.update(|s| s.set_conditions_overlay_visible(true));
+        }
+        if mobile_snap.get_untracked() != MobileSnapState::Collapsed {
+            set_mobile_snap.set(MobileSnapState::Collapsed);
+        }
+        let next_visible = if route_selected {
+            st.conditions_overlay_visible
+        } else {
+            true
+        };
         if let Ok(lock) = map_cell_focus_alert.lock() {
             if let Some(map) = lock.as_ref() {
-                map.set_conditions(
-                    true,
-                    state.get_untracked().conditions_filter.as_str(),
-                    false,
-                    true,
-                );
-                map.focus_condition(lat, lon);
+                map.set_conditions(next_visible, st.conditions_filter.as_str(), false, true);
+                map.focus_condition(req.lat, req.lon, req.id.as_deref());
             }
         }
     });
@@ -885,6 +999,22 @@ pub fn App() -> impl IntoView {
         );
         loc_cb.forget();
 
+        // onPassiveUserLocation callback (non-jumping location updates, e.g. Alerts tab)
+        let on_passive_loc = on_passive_user_location;
+        let passive_loc_cb = wasm_bindgen::closure::Closure::<
+            dyn Fn(wasm_bindgen::JsValue, wasm_bindgen::JsValue, wasm_bindgen::JsValue),
+        >::wrap(Box::new(move |lat_val, lon_val, _acc| {
+            if let (Some(lat), Some(lon)) = (lat_val.as_f64(), lon_val.as_f64()) {
+                on_passive_loc.run((lat, lon));
+            }
+        }));
+        let _ = js_sys::Reflect::set(
+            &config,
+            &wasm_bindgen::JsValue::from_str("onPassiveUserLocation"),
+            passive_loc_cb.as_ref().unchecked_ref(),
+        );
+        passive_loc_cb.forget();
+
         // onLocationError callback
         let on_loc_err = on_location_error;
         let loc_err_cb = wasm_bindgen::closure::Closure::<dyn Fn(wasm_bindgen::JsValue)>::wrap(
@@ -929,14 +1059,80 @@ pub fn App() -> impl IntoView {
         );
         cond_cb.forget();
 
+        // onConditionSelect callback
+        let cond_sel_cb = wasm_bindgen::closure::Closure::<dyn Fn(wasm_bindgen::JsValue)>::wrap(
+            Box::new(move |val| {
+                let next = val
+                    .as_string()
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty());
+                set_active_alert_id.set(next);
+            }),
+        );
+        let _ = js_sys::Reflect::set(
+            &config,
+            &wasm_bindgen::JsValue::from_str("onConditionSelect"),
+            cond_sel_cb.as_ref().unchecked_ref(),
+        );
+        cond_sel_cb.forget();
+
         match crate::map::LeafletMap::new("map-canvas", &config) {
             Ok(m) => {
+                let initial_state = state.get_untracked();
+                if initial_state.panel == PanelSection::Conditions
+                    && initial_state.user_location.is_none()
+                {
+                    m.probe_granted_location();
+                }
                 if let Ok(mut lock) = map_cell_mount.lock() {
                     *lock = Some(m);
                 }
+                set_map_mounted.set(true);
             }
             Err(e) => {
                 web_sys::console::error_1(&e);
+            }
+        }
+    });
+
+    Effect::new(move |_| {
+        if map_mounted.get() && conditions_active_sig.get() && !has_user_location_sig.get() {
+            if let Ok(lock) = map_cell_probe.lock() {
+                if let Some(ref m) = *lock {
+                    m.probe_granted_location();
+                }
+            }
+        }
+    });
+
+    let map_cell_routes_idx = map_cell.clone();
+    Effect::new(move |_| {
+        if !map_mounted.get() {
+            return;
+        }
+        if let Some(ref cat) = catalog.get() {
+            let routes: Vec<serde_json::Value> = cat
+                .objects
+                .iter()
+                .filter(|o| o.key.kind == ObjectKind::Route)
+                .map(|o| {
+                    serde_json::json!({
+                        "id": o.key.id,
+                        "title": o.title,
+                        "color": o.color,
+                        "bounds": o.bounds,
+                        "search_text": o.search_text,
+                    })
+                })
+                .collect();
+            if let Ok(json_str) = serde_json::to_string(&routes) {
+                if let Ok(js_routes) = js_sys::JSON::parse(&json_str) {
+                    if let Ok(lock) = map_cell_routes_idx.lock() {
+                        if let Some(map) = lock.as_ref() {
+                            map.set_route_index(&js_routes);
+                        }
+                    }
+                }
             }
         }
     });
@@ -946,7 +1142,11 @@ pub fn App() -> impl IntoView {
         let st = state.get();
         let visible = st.conditions_overlay_visible;
         let filter = st.conditions_filter;
-        let should_fetch = visible || st.panel == PanelSection::Conditions;
+        let route_selected = st
+            .selected_key
+            .as_ref()
+            .is_some_and(|k| k.kind == ObjectKind::Route);
+        let should_fetch = visible || st.panel == PanelSection::Conditions || route_selected;
         (visible, filter, should_fetch)
     });
     let map_cell_cond_sync = map_cell.clone();
@@ -996,7 +1196,18 @@ pub fn App() -> impl IntoView {
         {
             parts.push("● Stops".to_string());
         }
-        if visible {
+        let has_route_alerts = det.as_ref().is_some_and(|d| {
+            d.key.kind == ObjectKind::Route
+                && !matching_alerts_for_route(
+                    &conditions_alerts.get(),
+                    &d.key.id,
+                    d.via.as_deref(),
+                    &d.title,
+                    Some(d.bounds),
+                )
+                .is_empty()
+        });
+        if visible || has_route_alerts {
             parts.push("▲ Road alerts".to_string());
         }
         if hill_visible {
@@ -1011,16 +1222,20 @@ pub fn App() -> impl IntoView {
         }
     });
 
-    // Reframe selection when mobile panel snap state changes
+    // Reframe selection when mobile panel snap state actually changes
     let map_cell_snap = map_cell.clone();
+    let prev_snap = std::cell::Cell::new(mobile_snap.get_untracked());
     Effect::new(move |_| {
-        let _ = mobile_snap.get();
+        let next = mobile_snap.get();
+        if next == prev_snap.get() {
+            return;
+        }
+        prev_snap.set(next);
         let map_cell_inner = map_cell_snap.clone();
         gloo_timers::callback::Timeout::new(320, move || {
             if let Ok(lock) = map_cell_inner.lock() {
                 if let Some(map) = lock.as_ref() {
-                    map.reframe_selection();
-                    map.reframe_overview();
+                    map.reframe_for_panel_snap();
                 }
             }
         })
@@ -1703,6 +1918,11 @@ pub fn App() -> impl IntoView {
                                         filter=conditions_filter_sig
                                         on_filter_change=on_conditions_filter_change
                                         on_retry=on_conditions_retry
+                                        catalog=catalog_sig
+                                        active_alert_id=active_alert_id_sig
+                                        user_location=user_location_sig
+                                        on_locate_me=on_locate_for_alerts
+                                        on_select_route=on_select
                                         on_focus_alert=on_focus_alert
                                         id_prefix="desktop"
                                     />
@@ -1731,6 +1951,7 @@ pub fn App() -> impl IntoView {
                                 catalog_places_count=catalog_places_count
                                 on_browse_routes=on_browse_routes
                                 on_disable_saved_only=on_disable_saved_only
+                                route_alert_counts=route_alert_counts_sig
                                 id_prefix="desktop"
                             />
                                 }.into_any()
@@ -1971,6 +2192,11 @@ pub fn App() -> impl IntoView {
                                             filter=conditions_filter_sig
                                             on_filter_change=on_conditions_filter_change
                                             on_retry=on_conditions_retry
+                                            catalog=catalog_sig
+                                            active_alert_id=active_alert_id_sig
+                                            user_location=user_location_sig
+                                            on_locate_me=on_locate_for_alerts
+                                            on_select_route=on_select
                                             on_focus_alert=on_focus_alert
                                             id_prefix="mobile"
                                         />
@@ -1999,6 +2225,7 @@ pub fn App() -> impl IntoView {
                                     catalog_places_count=catalog_places_count
                                     on_browse_routes=on_browse_routes
                                     on_disable_saved_only=on_disable_saved_only
+                                    route_alert_counts=route_alert_counts_sig
                                     id_prefix="mobile"
                                 />
                                     }.into_any()

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Central Texas Road Alerts &amp; Closures - Ride Atlas</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ride Atlas">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ canonical_url }}">
+  <meta property="og:image" content="{{ social_image_url }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ image_alt }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:description" content="{{ description }}">
+  <meta name="twitter:image" content="{{ social_image_url }}">
+  <meta name="twitter:image:alt" content="{{ image_alt }}">
+  <script type="application/ld+json">{{ json_ld|safe }}</script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 1rem; color: #222; }
+    header { margin-bottom: 2rem; }
+    .alerts-preview { display: block; width: 100%; height: auto; border-radius: 12px; margin: 1rem 0; }
+    h1 { margin-bottom: 0.5rem; }
+    .badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; color: #fff; font-size: 0.75rem; font-weight: 700; margin-right: 0.4rem; }
+    .badge-closed { background-color: #c0392b; }
+    .badge-seal { background-color: #7d3c98; }
+    .badge-work { background-color: #e67e22; }
+    .advisory-list { list-style: none; padding: 0; margin: 1rem 0; display: flex; flex-direction: column; gap: 0.9rem; }
+    .advisory-item { border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.75rem 1rem; background: #fafafa; }
+    .advisory-meta { font-size: 0.85rem; color: #555; margin: 0.35rem 0 0; }
+    .advisory-meta a, .source-links a { color: #1d4ed8; }
+    .cta-open-map { display: inline-block; padding: 0.5rem 0.9rem; border-radius: 6px; background: #1d4ed8; color: #fff; text-decoration: none; font-weight: 600; }
+    .cta-open-map:hover { background: #1e40af; }
+    section { margin-top: 2rem; border-top: 1px solid #eee; padding-top: 1.5rem; }
+    .breadcrumb { font-size: 0.9rem; color: #555; margin-bottom: 0.75rem; }
+    .breadcrumb a { color: #1d4ed8; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    footer { margin-top: 2.5rem; border-top: 1px solid #eee; padding-top: 1rem; font-size: 0.9rem; color: #555; }
+    footer a { color: #1d4ed8; text-decoration: none; margin-right: 1rem; }
+  </style>
+  <script>window.location.replace("/map/?tab=alerts");</script>
+</head>
+<body>
+  <main>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Ride Atlas</a> &rsaquo; <a href="/map/?tab=alerts">Map</a> &rsaquo; <span aria-current="page">Road Alerts</span>
+    </nav>
+    <header>
+      <p><a class="cta-open-map" href="/map/?tab=alerts">Open live alerts on map</a></p>
+      <h1>Central Texas Road Alerts &amp; Closures</h1>
+      <p>{{ description }}</p>
+      <a href="/map/?tab=alerts" aria-label="Open Central Texas Road Alerts on map">
+        <img class="alerts-preview" src="/social/alerts.png" width="1200" height="630" alt="{{ image_alt }}">
+      </a>
+    </header>
+
+    {% if !advisories.is_empty() %}
+      <section>
+        <h2>Curated County &amp; Local Advisories</h2>
+        <ul class="advisory-list">
+          {% for adv in advisories %}
+            <li class="advisory-item">
+              <div>
+                {% if adv.kind == "Z" %}
+                  <span class="badge badge-closed">CLOSED</span>
+                {% else if adv.seal %}
+                  <span class="badge badge-seal">CHIP SEAL</span>
+                {% else %}
+                  <span class="badge badge-work">WORK</span>
+                {% endif %}
+                <strong>{{ adv.road }}</strong>
+              </div>
+              {% if !adv.from.is_empty() || !adv.to.is_empty() %}
+                <p style="margin: 0.25rem 0 0; color: #475569;">
+                  {% if adv.to.is_empty() %}
+                    {{ adv.from }}
+                  {% else %}
+                    {{ adv.from }} &rarr; {{ adv.to }}
+                  {% endif %}
+                </p>
+              {% endif %}
+              {% if !adv.desc.is_empty() %}
+                <p style="margin: 0.35rem 0 0;">{{ adv.desc }}</p>
+              {% endif %}
+              <p class="advisory-meta">
+                Source:
+                {% if let Some(url) = &adv.source_url %}
+                  <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ adv.source_label }}</a>
+                {% else %}
+                  <span>{{ adv.source_label }}</span>
+                {% endif %}
+                &middot; Verified {{ adv.verified_on }} &middot; valid thru {{ adv.valid_until }}
+              </p>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <section class="source-links">
+      <h2>Primary Road Status Feeds</h2>
+      <ul>
+        <li><a href="https://drivetexas.org" target="_blank" rel="noopener noreferrer">TxDOT DriveTexas</a> — Live state highway closures, construction, and chip seal notices</li>
+        <li><a href="https://www.txdot.gov/projects/project-tracker.html" target="_blank" rel="noopener noreferrer">TxDOT Project Tracker</a> — Planned and active state road projects</li>
+        <li><a href="https://www.atxfloods.com" target="_blank" rel="noopener noreferrer">ATXFloods</a> — Central Texas low-water crossings and flood closures</li>
+      </ul>
+    </section>
+
+    <footer>
+      <a href="/">Home</a>
+      <a href="/map/?tab=alerts">Alerts Map</a>
+      <a href="/blog/">Blog</a>
+      <a href="/about/">About</a>
+      <a href="/privacy/">Privacy Policy</a>
+    </footer>
+  </main>
+</body>
+</html>

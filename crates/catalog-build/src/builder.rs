@@ -280,9 +280,18 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         schema_version: 1,
         advisories: resolved_advisories,
     };
+    let manual_conditions_json = serde_json::to_string(&manual_conditions)?;
+    let advisories_version = {
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(manual_conditions_json.as_bytes());
+        digest[..8]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect::<String>()
+    };
     fs::write(
         staging_root.join("data/manual-conditions.json"),
-        serde_json::to_string(&manual_conditions)?,
+        &manual_conditions_json,
     )?;
 
     // 6. Generate details and geometries for each object
@@ -658,6 +667,42 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     let about_html = crate::pages::render_about_page(production_url)?;
     fs::write(about_dir.join("index.html"), about_html)?;
 
+    // 7b. Generate /alerts/ share landing page and /social/alerts.png preview image
+    let route_slices: Vec<(&[[f64; 2]], &str)> = catalog
+        .objects
+        .iter()
+        .filter_map(|obj| match &obj.payload {
+            CatalogPayload::Route { color, .. } => {
+                let coords = obj.geometry.as_deref().unwrap_or(&[]);
+                (!coords.is_empty()).then_some((coords, color.as_str()))
+            }
+            _ => None,
+        })
+        .collect();
+    let alert_pins: Vec<([f64; 2], bool)> = manual_conditions
+        .advisories
+        .iter()
+        .filter_map(|adv| {
+            adv.lat
+                .zip(adv.lon)
+                .map(|(lat, lon)| ([lon, lat], adv.kind == "Z"))
+        })
+        .collect();
+    let social_root_dir = staging_root.join("social");
+    fs::create_dir_all(&social_root_dir)?;
+    crate::social::render_alerts_image(
+        &route_slices,
+        &alert_pins,
+        &social_root_dir.join("alerts.png"),
+        &canonical_root.join(".cache/social-maps"),
+    )
+    .context("Failed to generate geographic preview for /alerts/")?;
+    let alerts_dir = staging_root.join("alerts");
+    fs::create_dir_all(&alerts_dir)?;
+    let alerts_html =
+        crate::pages::render_alerts_page(production_url, &manual_conditions.advisories)?;
+    fs::write(alerts_dir.join("index.html"), alerts_html)?;
+
     // 8. Generate sitemap.xml and robots.txt
     let sitemap =
         crate::pages::generate_sitemap_with_posts(production_url, &catalog.objects, &visible_posts);
@@ -688,6 +733,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         "environment": build_config.environment,
         "analytics": effective_analytics,
         "api_base_url": site_config.api_base_url,
+        "advisories_version": advisories_version,
     });
     let config_json = serde_json::to_string(&client_config)?;
     fs::write(staging_root.join("data/site-config.json"), &config_json)?;

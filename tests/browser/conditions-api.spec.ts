@@ -99,16 +99,13 @@ test('uses /api/v1/conditions, links route_ids, and reuses localStorage cache ac
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await expect(panel.locator('.detail-title')).toBeVisible();
 
-  // Zero calls until Road alerts are actually requested
-  expect(backendCalls).toBe(0);
+  // Selecting a route automatically fetches /api/v1/conditions once and reveals matching alerts on the map
+  await expect.poll(() => backendCalls).toBe(1);
 
   const consentDecline = page.locator('.consent-btn-decline');
   if (await consentDecline.isVisible()) {
     await consentDecline.click();
   }
-
-  await page.locator('.map-layer-bar .layer-pill', { hasText: 'Road alerts' }).click();
-  await expect.poll(() => backendCalls).toBe(1);
 
   const condBox = panel.locator('.detail-conditions-box');
   await expect(condBox).toBeVisible();
@@ -118,13 +115,25 @@ test('uses /api/v1/conditions, links route_ids, and reuses localStorage cache ac
   await expect(detailSourceLink).toHaveAttribute('href', 'https://drivetexas.org');
   await expect(detailSourceLink).toHaveAttribute('rel', 'noopener noreferrer');
 
-  // Focus the alert on the map and verify popup opens immediately with source link
-  await condBox.locator('.btn-focus-condition').click();
-  if (isMobile) {
-    await page.waitForTimeout(450);
-  }
   const warnMarker = page.locator('.condition-warn-icon').first();
   await expect(warnMarker).toBeVisible();
+
+  // Focus the alert on the map and verify it stays zoomed in on the road with popup open after 600ms
+  await condBox.locator('.btn-focus-condition').click();
+  await page.waitForTimeout(600);
+
+  const viewState = await page.evaluate(() => {
+    const container = document.getElementById('map-canvas') as any;
+    const map = container?._rideAtlasAdapter?.map;
+    if (!map) return null;
+    const c = map.getCenter();
+    return { zoom: map.getZoom(), lng: c.lng, lat: c.lat };
+  });
+  expect(viewState).not.toBeNull();
+  expect(viewState!.zoom).toBeGreaterThanOrEqual(11.5);
+  expect(Math.abs(viewState!.lng - (-99.75))).toBeLessThan(0.05);
+  expect(Math.abs(viewState!.lat - 29.73)).toBeLessThan(0.05);
+
   const popupSourceLink = page.locator('.maplibregl-popup .condition-popup-source a', { hasText: 'TxDOT DriveTexas' });
   await expect(popupSourceLink).toHaveAttribute('href', 'https://drivetexas.org');
   await expect(popupSourceLink).toHaveAttribute('rel', 'noopener noreferrer');
@@ -528,4 +537,647 @@ test('clicking alert pins, dashed alert lines, keyboard activation, and panning 
   await expect(popups).toHaveCount(1);
   await expect(popups.first()).toContainText('US 87');
   await expect(popups.first()).toContainText('Seal coat operations on eastbound lane');
+});
+
+test('clicking an alert card keeps the map focused on the road without resetting', async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    (window as any).__CATALOG_CONFIG__ = {
+      environment: 'development',
+      analytics: { enabled: false, measurement_id: null, production_host: 'ride.v79tx.com' },
+      api_base_url: '/api/v1',
+    };
+  });
+
+  await page.route('**/api/v1/conditions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schema_version: 1,
+        updated_at: '2026-12-17T14:50:00Z',
+        updated_label: '8:50 AM CT',
+        source: 'TxDOT DriveTexas',
+        stale: false,
+        total: 2,
+        alerts: [
+          {
+            id: 'williamson-cr-267-leander-closure',
+            road: 'CR 267',
+            type: 'Z',
+            severity: 'critical',
+            seal: false,
+            from: '0.5 mi south of Equine Rd',
+            to: 'Larkspur Park Blvd / Bar W Ranch Blvd',
+            desc: 'CR 267 in Leander is closed while the county rebuilds the road.',
+            detour: true,
+            lat: 30.62271,
+            lon: -97.84015,
+            route_ids: [],
+            source: 'curated',
+            source_label: 'Williamson County Road & Bridge',
+            source_url: 'https://www.wilcotx.gov/657/Road-Closures-Detours',
+            verified_on: '2026-12-16',
+            valid_until: '2099-12-31',
+          },
+          {
+            id: 'txdot-rm-336-seal',
+            road: 'RM 336',
+            type: 'C',
+            severity: 'warning',
+            seal: true,
+            from: 'Leakey',
+            to: 'PR 41',
+            desc: 'Chip seal operations near north switchbacks',
+            detour: false,
+            lat: 29.73,
+            lon: -99.75,
+            route_ids: ['the-three-twisted-sisters-circuit'],
+          },
+        ],
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'Point',
+              coordinates: [-97.84015, 30.62271],
+            },
+            properties: {
+              id: 'williamson-cr-267-leander-closure',
+              road: 'CR 267',
+              type: 'Z',
+              severity: 'critical',
+              seal: false,
+              from: '0.5 mi south of Equine Rd',
+              to: 'Larkspur Park Blvd / Bar W Ranch Blvd',
+              desc: 'CR 267 in Leander is closed while the county rebuilds the road.',
+              detour: true,
+              route_ids: [],
+              source: 'curated',
+              source_label: 'Williamson County Road & Bridge',
+              source_url: 'https://www.wilcotx.gov/657/Road-Closures-Detours',
+              verified_on: '2026-12-16',
+              valid_until: '2099-12-31',
+            },
+          },
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'LineString',
+              coordinates: [[-99.76, 29.71], [-99.75, 29.73], [-99.74, 29.75]],
+            },
+            properties: {
+              id: 'txdot-rm-336-seal',
+              road: 'RM 336',
+              type: 'C',
+              severity: 'warning',
+              seal: true,
+              from: 'Leakey',
+              to: 'PR 41',
+              desc: 'Chip seal operations near north switchbacks',
+              detour: false,
+              route_ids: ['the-three-twisted-sisters-circuit'],
+            },
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.goto('/map/');
+  const consentDecline = page.locator('.consent-btn-decline');
+  if (await consentDecline.isVisible()) {
+    await consentDecline.click();
+  }
+
+  const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
+  await panel.getByRole('tab', { name: 'Alerts' }).click();
+  const condPanel = panel.locator('.conditions-panel');
+  await expect(condPanel.locator('.condition-card')).toHaveCount(2);
+
+  // 1. Click Point alert card (CR 267) and verify map stays zoomed on CR 267 after 600ms
+  const cr267Card = condPanel.locator('.condition-card', { hasText: 'CR 267' });
+  await cr267Card.click();
+  await page.waitForTimeout(600);
+
+  const cr267View = await page.evaluate(() => {
+    const container = document.getElementById('map-canvas') as any;
+    const map = container?._rideAtlasAdapter?.map;
+    if (!map) return null;
+    const c = map.getCenter();
+    return { zoom: map.getZoom(), lng: c.lng, lat: c.lat };
+  });
+  expect(cr267View).not.toBeNull();
+  expect(cr267View!.zoom).toBeGreaterThanOrEqual(12);
+  expect(Math.abs(cr267View!.lng - (-97.84015))).toBeLessThan(0.02);
+  expect(Math.abs(cr267View!.lat - 30.62271)).toBeLessThan(0.02);
+
+  await expect(page.locator('.maplibregl-popup')).toContainText('CR 267');
+  await expect(page.locator('.condition-warn-icon.is-active')).toHaveCount(1);
+  if (isMobile) {
+    await panel.locator('.btn-toggle-view').click();
+    await page.waitForTimeout(350);
+  }
+  await expect(cr267Card).toHaveClass(/is-active/);
+
+  // 2. Click LineString alert card (RM 336) and verify map stays framed on RM 336 after 600ms
+  const rm336Card = condPanel.locator('.condition-card', { hasText: 'RM 336' });
+  await rm336Card.click();
+  await page.waitForTimeout(600);
+
+  const rm336View = await page.evaluate(() => {
+    const container = document.getElementById('map-canvas') as any;
+    const map = container?._rideAtlasAdapter?.map;
+    if (!map) return null;
+    const c = map.getCenter();
+    return { zoom: map.getZoom(), lng: c.lng, lat: c.lat };
+  });
+  expect(rm336View).not.toBeNull();
+  expect(rm336View!.zoom).toBeGreaterThanOrEqual(11.5);
+  expect(Math.abs(rm336View!.lng - (-99.75))).toBeLessThan(0.05);
+  expect(Math.abs(rm336View!.lat - 29.73)).toBeLessThan(0.05);
+  await expect(page.locator('.maplibregl-popup')).toContainText('RM 336');
+});
+
+test('links alerts and routes bidirectionally across Alerts tab, popup, route detail, and route cards', async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    (window as any).__CATALOG_CONFIG__ = {
+      environment: 'development',
+      analytics: { enabled: false, measurement_id: null, production_host: 'ride.v79tx.com' },
+      api_base_url: '/api/v1',
+    };
+  });
+
+  await page.route('**/api/v1/conditions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schema_version: 1,
+        updated_at: '2026-12-17T14:50:00Z',
+        updated_label: '8:50 AM CT',
+        source: 'TxDOT DriveTexas',
+        stale: false,
+        total: 2,
+        alerts: [
+          {
+            id: 'txdot-rm-336-seal',
+            road: 'RM 336',
+            type: 'C',
+            severity: 'warning',
+            seal: true,
+            from: 'Leakey',
+            to: 'PR 41',
+            desc: 'Chip seal operations near north switchbacks',
+            detour: false,
+            lat: 29.73,
+            lon: -99.75,
+            route_ids: ['the-three-twisted-sisters-circuit'],
+          },
+          {
+            id: 'off-route-county-closure',
+            road: 'CR 267',
+            type: 'Z',
+            severity: 'critical',
+            seal: false,
+            from: 'Equine Rd',
+            to: 'Larkspur Park Blvd',
+            desc: 'Off-route county rebuild',
+            detour: true,
+            lat: 30.62271,
+            lon: -97.84015,
+            route_ids: [],
+            source: 'curated',
+            source_label: 'Williamson County Road & Bridge',
+            verified_on: '2026-12-16',
+            valid_until: '2099-12-31',
+          },
+        ],
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'LineString',
+              coordinates: [[-99.75, 29.72], [-99.75, 29.74]],
+            },
+            properties: {
+              id: 'txdot-rm-336-seal',
+              road: 'RM 336',
+              type: 'C',
+              severity: 'warning',
+              seal: true,
+              from: 'Leakey',
+              to: 'PR 41',
+              desc: 'Chip seal operations near north switchbacks',
+              detour: false,
+              route_ids: ['the-three-twisted-sisters-circuit'],
+            },
+          },
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'Point',
+              coordinates: [-97.84015, 30.62271],
+            },
+            properties: {
+              id: 'off-route-county-closure',
+              road: 'CR 267',
+              type: 'Z',
+              severity: 'critical',
+              seal: false,
+              from: 'Equine Rd',
+              to: 'Larkspur Park Blvd',
+              desc: 'Off-route county rebuild',
+              detour: true,
+              route_ids: [],
+              source: 'curated',
+              source_label: 'Williamson County Road & Bridge',
+              verified_on: '2026-12-16',
+              valid_until: '2099-12-31',
+            },
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.goto('/map/');
+  const consentDecline = page.locator('.consent-btn-decline');
+  if (await consentDecline.isVisible()) {
+    await consentDecline.click();
+  }
+
+  const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
+  await panel.getByRole('tab', { name: 'Alerts' }).click();
+  await expect(page).toHaveURL(/\/map\/\?tab=alerts/);
+
+  // Verify Share alerts copies /alerts/ (with native share or clipboard)
+  await page.evaluate(() => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText = async (text: string) => {
+        (window as any).__copiedAlertsUrl = text;
+      };
+    }
+  });
+  await panel.getByRole('button', { name: 'Share alerts', exact: true }).click();
+  await expect(panel.locator('.conditions-share-status')).toHaveText('Link copied');
+  const copiedAlertsUrl = await page.evaluate(() => (window as any).__copiedAlertsUrl);
+  expect(copiedAlertsUrl).toMatch(/\/alerts\/$/);
+
+  const condPanel = panel.locator('.conditions-panel');
+  await expect(condPanel.locator('.condition-card')).toHaveCount(2);
+
+  // Verify Sources section includes state/regional and Hill Country county links
+  const sourcesBox = condPanel.locator('.conditions-sources');
+  await expect(sourcesBox).toContainText('State & Regional');
+  await expect(sourcesBox).toContainText('Hill Country Counties');
+  await expect(sourcesBox).toContainText('ATXFloods');
+  for (const county of [
+    'Williamson County',
+    'Kerr County',
+    'Gillespie County',
+    'Llano County',
+    'Burnet County',
+    'Blanco County',
+    'Bandera County',
+    'Medina County',
+    'Kimble County',
+    'Real County',
+    'Mason County',
+  ]) {
+    await expect(sourcesBox).toContainText(county);
+  }
+  const wilcoClosures = sourcesBox.locator('a[href="https://www.wilcotx.gov/657/Road-Closures-Detours"]');
+  await expect(wilcoClosures).toHaveAttribute('target', '_blank');
+  await expect(wilcoClosures).toHaveAttribute('rel', 'noopener noreferrer');
+  const kerrClosures = sourcesBox.locator(
+    'a[href="https://kerrcountytx.gov/kerr-county-all-departments/kerr-county-road-and-bridge"]',
+  );
+  await expect(kerrClosures).toHaveAttribute('target', '_blank');
+  await expect(kerrClosures).toHaveAttribute('rel', 'noopener noreferrer');
+
+  // Filter to alerts affecting catalog routes
+  await condPanel.locator('.cond-chip', { hasText: 'On routes' }).click();
+  await expect(condPanel.locator('.condition-card')).toHaveCount(1);
+  await expect(condPanel.locator('.condition-card')).toContainText('RM 336');
+
+  const routeChip = condPanel.locator('.condition-card .condition-route-chip', {
+    hasText: 'The Three Twisted Sisters Circuit',
+  });
+  await expect(routeChip).toBeVisible();
+
+  // Focus the alert card -> popup lists affected route and clicking it opens the route details
+  await condPanel.locator('.condition-card', { hasText: 'RM 336' }).click();
+  await page.waitForTimeout(450);
+
+  const popupRouteBtn = page.locator('.maplibregl-popup .condition-popup-route-btn', {
+    hasText: 'The Three Twisted Sisters Circuit',
+  });
+  await expect(popupRouteBtn).toBeVisible();
+  await popupRouteBtn.click();
+
+  await expect(panel.locator('.detail-title')).toContainText('The Three Twisted Sisters Circuit');
+  await expect(panel.locator('.detail-conditions-box')).toContainText('RM 336');
+  await expect(page.locator('.condition-warn-icon').first()).toBeVisible();
+
+  // Return to Routes list and verify route card displays the alert badge
+  await panel.locator('.btn-back-to-results').click();
+  await panel.getByRole('tab', { name: 'Routes' }).click();
+  await panel.locator('.input-search').fill('Three Twisted Sisters');
+  const routeCard = panel.locator('.result-card[data-id="the-three-twisted-sisters-circuit"]');
+  await expect(routeCard.locator('.badge-route-alert')).toContainText('1 alert');
+});
+
+test('sorts alerts by proximity when geolocation permission is granted and toggles back to severity order', async ({
+  context,
+  page,
+  isMobile,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 30.6227, longitude: -97.8401 });
+
+  await page.addInitScript(() => {
+    (window as any).__CATALOG_CONFIG__ = {
+      environment: 'development',
+      analytics: { enabled: false, measurement_id: null, production_host: 'ride.v79tx.com' },
+      api_base_url: '/api/v1',
+    };
+  });
+
+  await page.route('**/api/v1/conditions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schema_version: 1,
+        updated_at: '2026-12-17T14:50:00Z',
+        updated_label: '8:50 AM CT',
+        source: 'TxDOT DriveTexas',
+        stale: false,
+        total: 3,
+        alerts: [
+          {
+            id: 'kerr-cade-loop-bridge-repairs',
+            road: 'Cade Loop Bridge',
+            type: 'Z',
+            severity: 'critical',
+            seal: false,
+            from: 'Ingram',
+            to: 'Hunt',
+            desc: 'Far closed bridge in Kerr County',
+            detour: false,
+            lat: 30.0703,
+            lon: -99.25431,
+            route_ids: [],
+            source: 'curated',
+            source_label: 'Kerr County Road & Bridge',
+            verified_on: '2026-12-16',
+            valid_until: '2099-12-31',
+          },
+          {
+            id: 'txdot-i35-austin-work',
+            road: 'I-35',
+            type: 'C',
+            severity: 'info',
+            seal: false,
+            from: 'Martin Luther King Jr Blvd',
+            to: 'Cesar Chavez St',
+            desc: 'Austin lane closure',
+            detour: false,
+            lat: 30.2672,
+            lon: -97.7431,
+            route_ids: [],
+          },
+          {
+            id: 'williamson-cr-267-leander-closure',
+            road: 'CR 267',
+            type: 'C',
+            severity: 'info',
+            seal: false,
+            from: '0.5 mi south of Equine Rd',
+            to: 'Larkspur Park Blvd / Bar W Ranch Blvd',
+            desc: 'Road rebuild right next to user location in Leander',
+            detour: true,
+            lat: 30.62271,
+            lon: -97.84015,
+            route_ids: [],
+            source: 'curated',
+            source_label: 'Williamson County Road & Bridge',
+            verified_on: '2026-12-16',
+            valid_until: '2099-12-31',
+          },
+        ],
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [-99.25431, 30.0703] },
+            properties: {
+              id: 'kerr-cade-loop-bridge-repairs',
+              road: 'Cade Loop Bridge',
+              type: 'Z',
+              severity: 'critical',
+              seal: false,
+              from: 'Ingram',
+              to: 'Hunt',
+              desc: 'Far closed bridge in Kerr County',
+              detour: false,
+              route_ids: [],
+              source: 'curated',
+              source_label: 'Kerr County Road & Bridge',
+              verified_on: '2026-12-16',
+              valid_until: '2099-12-31',
+            },
+          },
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [-97.7431, 30.2672] },
+            properties: {
+              id: 'txdot-i35-austin-work',
+              road: 'I-35',
+              type: 'C',
+              severity: 'info',
+              seal: false,
+              from: 'Martin Luther King Jr Blvd',
+              to: 'Cesar Chavez St',
+              desc: 'Austin lane closure',
+              detour: false,
+              route_ids: [],
+            },
+          },
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [-97.84015, 30.62271] },
+            properties: {
+              id: 'williamson-cr-267-leander-closure',
+              road: 'CR 267',
+              type: 'C',
+              severity: 'info',
+              seal: false,
+              from: '0.5 mi south of Equine Rd',
+              to: 'Larkspur Park Blvd / Bar W Ranch Blvd',
+              desc: 'Road rebuild right next to user location in Leander',
+              detour: true,
+              route_ids: [],
+              source: 'curated',
+              source_label: 'Williamson County Road & Bridge',
+              verified_on: '2026-12-16',
+              valid_until: '2099-12-31',
+            },
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.goto('/map/?tab=alerts');
+  const consentDecline = page.locator('.consent-btn-decline');
+  if (await consentDecline.isVisible()) {
+    await consentDecline.click();
+  }
+
+  const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
+  const condPanel = panel.locator('.conditions-panel');
+  await expect(condPanel.locator('.condition-card')).toHaveCount(3);
+
+  const nearestBtn = condPanel.locator('.cond-sort-btn', { hasText: 'Nearest' });
+  const severityBtn = condPanel.locator('.cond-sort-btn', { hasText: 'Severity & road' });
+
+  // Geolocation permission is already granted -> Nearest activates automatically
+  await expect(nearestBtn).toHaveClass(/is-active/);
+  await expect(nearestBtn).toHaveAttribute('aria-pressed', 'true');
+
+  await expect(condPanel.locator('.condition-card .condition-road')).toHaveText([
+    'CR 267',
+    'I-35',
+    'Cade Loop Bridge',
+  ]);
+  await expect(condPanel.locator('.condition-distance-badge').first()).toContainText('mi away');
+
+  // Switch to Severity & road -> closed Kerr County alert moves first
+  await severityBtn.click();
+  await expect(severityBtn).toHaveClass(/is-active/);
+  await expect(condPanel.locator('.condition-card .condition-road')).toHaveText([
+    'Cade Loop Bridge',
+    'CR 267',
+    'I-35',
+  ]);
+
+  // Switch back to Nearest -> CR 267 returns to first
+  await nearestBtn.click();
+  await expect(nearestBtn).toHaveClass(/is-active/);
+  await expect(condPanel.locator('.condition-card .condition-road')).toHaveText([
+    'CR 267',
+    'I-35',
+    'Cade Loop Bridge',
+  ]);
+});
+
+test('invalidates fresh localStorage conditions cache when advisories_version changes', async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(({ cached }) => {
+    (window as any).__CATALOG_CONFIG__ = {
+      environment: 'development',
+      analytics: { enabled: false, measurement_id: null, production_host: 'ride.v79tx.com' },
+      api_base_url: '/api/v1',
+      advisories_version: 'new-version-2222',
+    };
+    if (!localStorage.getItem('ride_atlas_conditions_cache_v1')) {
+      localStorage.setItem('ride_atlas_conditions_cache_v1', JSON.stringify({
+        version: 1,
+        apiBaseUrl: '/api/v1',
+        advisoriesVersion: 'old-version-1111',
+        fetchedAt: Date.now(),
+        etag: '"cond-old-etag"',
+        updatedLabel: '8:50 AM CT',
+        alerts: [
+          {
+            id: 'old-stale-alert',
+            road: 'OLD ROAD 999',
+            type: 'Z',
+            severity: 'critical',
+            seal: false,
+            from: 'Old A',
+            to: 'Old B',
+            desc: 'Stale cached alert from previous build',
+            detour: false,
+            lat: 30.6309,
+            lon: -97.8471,
+            route_ids: [],
+          },
+        ],
+        features: cached.features,
+      }));
+    }
+  }, { cached: SAMPLE_BACKEND_CONDITIONS });
+
+  let backendCalls = 0;
+  await page.route('**/api/v1/conditions', async (route) => {
+    backendCalls += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { ETag: '"cond-fresh-etag"' },
+      body: JSON.stringify({
+        schema_version: 1,
+        updated_at: '2026-12-17T15:30:00Z',
+        updated_label: '9:30 AM CT',
+        source: 'TxDOT DriveTexas',
+        stale: false,
+        total: 1,
+        alerts: [
+          {
+            id: 'fresh-cr-267',
+            road: 'CR 267',
+            type: 'Z',
+            severity: 'critical',
+            seal: false,
+            from: '0.5 mi south of Equine Rd',
+            to: 'Larkspur Park Blvd / Bar W Ranch Blvd',
+            desc: 'Fresh build alert coordinates',
+            detour: true,
+            lat: 30.62271,
+            lon: -97.84015,
+            route_ids: [],
+          },
+        ],
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [-97.84015, 30.62271] },
+            properties: {
+              id: 'fresh-cr-267',
+              road: 'CR 267',
+              type: 'Z',
+              severity: 'critical',
+              seal: false,
+              from: '0.5 mi south of Equine Rd',
+              to: 'Larkspur Park Blvd / Bar W Ranch Blvd',
+              desc: 'Fresh build alert coordinates',
+              detour: true,
+              route_ids: [],
+            },
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.goto('/map/?tab=alerts');
+  const consentDecline = page.locator('.consent-btn-decline');
+  if (await consentDecline.isVisible()) {
+    await consentDecline.click();
+  }
+
+  const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
+  const condPanel = panel.locator('.conditions-panel');
+  await expect.poll(() => backendCalls).toBe(1);
+  await expect(condPanel).toContainText('CR 267');
+  await expect(condPanel).not.toContainText('OLD ROAD 999');
+
+  const storedVersion = await page.evaluate(() => {
+    const raw = localStorage.getItem('ride_atlas_conditions_cache_v1');
+    return raw ? JSON.parse(raw).advisoriesVersion : null;
+  });
+  expect(storedVersion).toBe('new-version-2222');
 });

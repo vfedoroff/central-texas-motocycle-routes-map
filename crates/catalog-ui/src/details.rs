@@ -18,7 +18,9 @@ pub fn DetailView(
         Vec<crate::conditions::ConditionAlert>,
     >,
     #[prop(default = Signal::derive(Vec::new))] posts: Signal<Vec<catalog_model::BlogPostSummary>>,
-    #[prop(default = Callback::new(|_| {}))] on_focus_alert: Callback<(f64, f64)>,
+    #[prop(default = Callback::new(|_| {}))] on_focus_alert: Callback<
+        crate::conditions::FocusAlertRequest,
+    >,
 ) -> impl IntoView {
     Effect::new(move |_| {
         // Move keyboard focus to primary back button when detail view opens
@@ -398,28 +400,22 @@ pub fn DetailView(
                                 }
                             })}
 
-                            // Conditions along route (exact route_ids when available, else road name in via/title)
+                            // Conditions along route (exact route_ids when available, else bounded road-name match)
                             {if d.key.kind == ObjectKind::Route {
                                 let route_id_match = d.key.id.clone();
-                                let via_upper = d.via.clone().unwrap_or_default().to_uppercase();
-                                let title_upper = d.title.to_uppercase();
+                                let via_opt = d.via.clone();
+                                let title_str = d.title.clone();
+                                let route_bounds = d.bounds;
                                 view! {
                                     {move || {
-                                        let matching: Vec<_> = conditions_alerts
-                                            .get()
-                                            .into_iter()
-                                            .filter(|a| {
-                                                if !a.route_ids.is_empty() {
-                                                    a.route_ids.iter().any(|id| id == &route_id_match)
-                                                } else {
-                                                    let road = a.road.trim().to_uppercase();
-                                                    !road.is_empty()
-                                                        && (via_upper.contains(&road)
-                                                            || title_upper.contains(&road))
-                                                }
-                                            })
-                                            .take(4)
-                                            .collect();
+                                        let alerts = conditions_alerts.get();
+                                        let matching = crate::conditions::matching_alerts_for_route(
+                                            &alerts,
+                                            &route_id_match,
+                                            via_opt.as_deref(),
+                                            &title_str,
+                                            Some(route_bounds),
+                                        );
                                         if matching.is_empty() {
                                             ().into_any()
                                         } else {
@@ -431,6 +427,14 @@ pub fn DetailView(
                                                     <ul class="detail-conditions-list">
                                                         {matching.into_iter().map(|a| {
                                                             let coords = a.lat.zip(a.lon);
+                                                            let focus_id = a.focus_id();
+                                                            let limits = if a.from.is_empty() && a.to.is_empty() {
+                                                                String::new()
+                                                            } else if a.to.is_empty() {
+                                                                a.from.clone()
+                                                            } else {
+                                                                format!("{} → {}", a.from, a.to)
+                                                            };
                                                             let source_label = a.display_source_label().to_string();
                                                             let safe_url = a.display_source_url().map(str::to_string);
                                                             let dates_text = a.display_dates_suffix();
@@ -438,8 +442,14 @@ pub fn DetailView(
                                                                 <li class="detail-condition-item">
                                                                     <span class=a.badge_class()>{a.badge_label()}</span>
                                                                     <span class="detail-condition-road">{a.road.clone()}</span>
+                                                                    {(!limits.is_empty()).then(|| view! {
+                                                                        <span class="detail-condition-limits">{format!(" ({})", limits)}</span>
+                                                                    })}
                                                                     {(!a.desc.is_empty()).then(|| view! {
                                                                         <span class="detail-condition-desc">{format!(" — {}", a.desc)}</span>
+                                                                    })}
+                                                                    {a.detour.then(|| view! {
+                                                                        <span class="detail-condition-detour">" · Detour in place"</span>
                                                                     })}
                                                                     <span class="detail-condition-meta">
                                                                         "Source: "
@@ -453,14 +463,23 @@ pub fn DetailView(
                                                                         }}
                                                                         {(!dates_text.is_empty()).then(|| view! { <span>{dates_text}</span> })}
                                                                     </span>
-                                                                    {coords.map(|(lat, lon)| view! {
-                                                                        <button
-                                                                            type="button"
-                                                                            class="btn-focus-condition"
-                                                                            on:click=move |_| on_focus_alert.run((lat, lon))
-                                                                        >
-                                                                            "Map →"
-                                                                        </button>
+                                                                    {coords.map(|(lat, lon)| {
+                                                                        let fid = focus_id.clone();
+                                                                        view! {
+                                                                            <button
+                                                                                type="button"
+                                                                                class="btn-focus-condition"
+                                                                                on:click=move |_| on_focus_alert.run(
+                                                                                    crate::conditions::FocusAlertRequest {
+                                                                                        id: Some(fid.clone()),
+                                                                                        lat,
+                                                                                        lon,
+                                                                                    }
+                                                                                )
+                                                                            >
+                                                                                "Map →"
+                                                                            </button>
+                                                                        }
                                                                     })}
                                                                 </li>
                                                             }

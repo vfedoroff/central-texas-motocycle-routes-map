@@ -21,6 +21,7 @@ pub enum PanelSection {
 pub enum ConditionsFilter {
     #[default]
     All,
+    OnRoutes,
     Closures,
     ChipSeal,
 }
@@ -29,6 +30,7 @@ impl ConditionsFilter {
     pub fn as_str(&self) -> &'static str {
         match self {
             ConditionsFilter::All => "all",
+            ConditionsFilter::OnRoutes => "routes",
             ConditionsFilter::Closures => "closed",
             ConditionsFilter::ChipSeal => "seal",
         }

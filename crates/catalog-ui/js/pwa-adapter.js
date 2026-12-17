@@ -358,16 +358,25 @@
       (location.protocol === "https:" || isLocalhost) &&
       "serviceWorker" in navigator
     ) {
+      function activateWaitingWorker(worker) {
+        if (!worker) return;
+        updateAvailable = false;
+        try {
+          worker.postMessage({ type: "SKIP_WAITING" });
+        } catch (_err) {
+          // Ignore errors posting to a terminated worker
+        }
+      }
+
       navigator.serviceWorker
-        .register("/service-worker.js")
+        .register("/service-worker.js", { updateViaCache: "none" })
         .then((reg) => {
           swRegistration = reg;
           if (!reg) return;
 
-          // Check if an updated worker is already waiting
-          if (reg.waiting) {
-            updateAvailable = true;
-            if (onUpdateCallback) onUpdateCallback();
+          // Automatically activate a waiting worker when a previous controller is present
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            activateWaitingWorker(reg.waiting);
           }
 
           reg.addEventListener("updatefound", () => {
@@ -378,8 +387,7 @@
                 newWorker.state === "installed" &&
                 navigator.serviceWorker.controller
               ) {
-                updateAvailable = true;
-                if (onUpdateCallback) onUpdateCallback();
+                activateWaitingWorker(newWorker);
               }
             });
           });
@@ -387,6 +395,15 @@
         .catch((err) => {
           console.warn("[PWA] Service worker registration failed:", err);
         });
+
+      let lastUpdateCheckMs = 0;
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState !== "visible" || !swRegistration) return;
+        const now = Date.now();
+        if (now - lastUpdateCheckMs < 60000) return;
+        lastUpdateCheckMs = now;
+        swRegistration.update().catch(() => {});
+      });
 
       let hadController = Boolean(navigator.serviceWorker.controller);
       let refreshing = false;

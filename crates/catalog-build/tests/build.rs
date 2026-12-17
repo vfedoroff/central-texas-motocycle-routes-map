@@ -93,6 +93,23 @@ fn test_successful_dev_build() -> Result<()> {
     let preview = image::open(out.join("social/routes/test-route.png"))?;
     assert_eq!((preview.width(), preview.height()), (1200, 630));
 
+    let alerts_html = fs::read_to_string(out.join("alerts/index.html"))?;
+    assert!(
+        alerts_html
+            .contains("property=\"og:title\" content=\"Central Texas Road Alerts &#38; Closures\"")
+            || alerts_html.contains(
+                "property=\"og:title\" content=\"Central Texas Road Alerts &amp; Closures\""
+            )
+    );
+    assert!(alerts_html.contains("name=\"twitter:card\" content=\"summary_large_image\""));
+    assert!(alerts_html.contains("/social/alerts.png"));
+    assert!(alerts_html.contains("window.location.replace(\"/map/?tab=alerts\")"));
+    let alerts_preview = image::open(out.join("social/alerts.png"))?;
+    assert_eq!(
+        (alerts_preview.width(), alerts_preview.height()),
+        (1200, 630)
+    );
+
     // Verify index content
     let index_text = fs::read_to_string(out.join("catalog-index.json"))?;
     assert!(index_text.contains("test-route"));

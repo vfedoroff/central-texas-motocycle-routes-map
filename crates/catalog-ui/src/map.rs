@@ -33,8 +33,11 @@ extern "C" {
     #[wasm_bindgen(method, js_name = setHillCountry)]
     pub fn set_hill_country_js(this: &JsMapAdapter, visible: bool);
 
+    #[wasm_bindgen(method, js_name = setRouteIndex)]
+    pub fn set_route_index_js(this: &JsMapAdapter, routes: &JsValue);
+
     #[wasm_bindgen(method, js_name = focusCondition)]
-    pub fn focus_condition_js(this: &JsMapAdapter, lat: f64, lon: f64);
+    pub fn focus_condition_js(this: &JsMapAdapter, lat: f64, lon: f64, id: &JsValue);
 
     #[wasm_bindgen(method, js_name = setLegendText)]
     pub fn set_legend_text_js(this: &JsMapAdapter, text: &str);
@@ -54,8 +57,17 @@ extern "C" {
     #[wasm_bindgen(method, js_name = reframeOverview)]
     pub fn reframe_overview_js(this: &JsMapAdapter);
 
+    #[wasm_bindgen(method, js_name = reframeForPanelSnap)]
+    pub fn reframe_for_panel_snap_js(this: &JsMapAdapter);
+
     #[wasm_bindgen(method, js_name = locateUser)]
     pub fn locate_user_js(this: &JsMapAdapter, on_success: &JsValue, on_error: &JsValue);
+
+    #[wasm_bindgen(method, js_name = probeGrantedLocation)]
+    pub fn probe_granted_location_js(this: &JsMapAdapter);
+
+    #[wasm_bindgen(method, js_name = locateUserForAlerts)]
+    pub fn locate_user_for_alerts_js(this: &JsMapAdapter);
 
     #[wasm_bindgen(method, js_name = setUserLocation)]
     pub fn set_user_location_js(this: &JsMapAdapter, lat: f64, lon: f64, accuracy: f64);
@@ -122,9 +134,19 @@ impl LeafletMap {
         }
     }
 
-    pub fn focus_condition(&self, lat: f64, lon: f64) {
+    pub fn set_route_index(&self, routes: &JsValue) {
         if let Some(ref adapter) = self.adapter {
-            adapter.focus_condition_js(lat, lon);
+            adapter.set_route_index_js(routes);
+        }
+    }
+
+    pub fn focus_condition(&self, lat: f64, lon: f64, id: Option<&str>) {
+        if let Some(ref adapter) = self.adapter {
+            let js_id = match id {
+                Some(s) if !s.trim().is_empty() => JsValue::from_str(s),
+                _ => JsValue::NULL,
+            };
+            adapter.focus_condition_js(lat, lon, &js_id);
         }
     }
 
@@ -172,9 +194,27 @@ impl LeafletMap {
         }
     }
 
+    pub fn reframe_for_panel_snap(&self) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.reframe_for_panel_snap_js();
+        }
+    }
+
     pub fn locate_user(&self, on_success: &JsValue, on_error: &JsValue) {
         if let Some(ref adapter) = self.adapter {
             adapter.locate_user_js(on_success, on_error);
+        }
+    }
+
+    pub fn probe_granted_location(&self) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.probe_granted_location_js();
+        }
+    }
+
+    pub fn locate_user_for_alerts(&self) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.locate_user_for_alerts_js();
         }
     }
 

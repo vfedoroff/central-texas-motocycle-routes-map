@@ -74,5 +74,7 @@ fn test_site_version_and_service_worker() {
     assert!(sw_content.contains(&site_ver1));
     assert!(sw_content.contains("SHELL_CACHE"));
     assert!(sw_content.contains("SKIP_WAITING"));
+    assert!(sw_content.contains("self.skipWaiting()"));
+    assert!(sw_content.contains("cache: \"no-cache\""));
     assert!(sw_content.contains("openstreetmap"));
 }
