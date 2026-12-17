@@ -353,7 +353,10 @@
 
     // HTML markers
     let placeMarkers = [];
-    let conditionMarkers = [];
+    let conditionEntries = [];
+    let activeConditionPopup = null;
+    let activeConditionEntry = null;
+    let pendingFocusCondition = null;
     let startMarker = null;
     let userLocationMarker = null;
     let activePopup = null;
@@ -373,6 +376,8 @@
     let conditionsFilter = 'all';
     let conditionsFetchInFlight = false;
     let conditionsTimer = null;
+    let conditionsDataVersion = 0;
+    let lastSyncedConditionsKey = null;
 
     const CONDITIONS_URL = 'https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/HCRS_CC/FeatureServer/1/query';
     const CONDITIONS_CACHE_KEY = 'ride_atlas_conditions_cache_v1';
@@ -680,6 +685,7 @@
         return f && f.geometry && isAdvisoryActive((f && f.properties) || {});
       });
       conditionsAlerts = cached.alerts.filter(isAdvisoryActive);
+      conditionsDataVersion += 1;
       conditionsEtag = cached.etag || null;
       conditionsFetchedAt = Number(cached.fetchedAt || 0);
       conditionsUpdatedLabel = cached.updatedLabel || null;
@@ -689,13 +695,87 @@
     }
     hydrateConditionsFromCache();
 
-    function clearConditionMarkers() {
-      conditionMarkers.forEach(function (entry) { entry.marker.remove(); });
-      conditionMarkers = [];
+    function closeConditionPopup() {
+      if (activeConditionPopup) {
+        const popup = activeConditionPopup;
+        activeConditionPopup = null;
+        try {
+          popup.remove();
+        } catch (_e) { /* ignore detached popup */ }
+      }
+      if (activeConditionEntry && activeConditionEntry.el) {
+        activeConditionEntry.el.setAttribute('aria-expanded', 'false');
+      }
+      activeConditionEntry = null;
     }
 
-    function syncConditionsToMap() {
+    function openConditionPopup(entry, lngLatOverride) {
+      if (!map || !window.maplibregl || !entry || !entry.alert) return;
+      const targetLngLat = lngLatOverride || entry.lngLat;
+      if (!targetLngLat) return;
+      closeConditionPopup();
+      if (hoverPopup) {
+        hoverPopup.remove();
+      }
+      const popup = new window.maplibregl.Popup({
+        offset: lngLatOverride ? 10 : 14,
+        maxWidth: '280px',
+        closeOnClick: true
+      })
+        .setLngLat(targetLngLat)
+        .setDOMContent(conditionPopupEl(entry.alert))
+        .addTo(map);
+      popup.on('close', function () {
+        if (activeConditionPopup === popup) {
+          activeConditionPopup = null;
+          if (activeConditionEntry && activeConditionEntry.el) {
+            activeConditionEntry.el.setAttribute('aria-expanded', 'false');
+          }
+          activeConditionEntry = null;
+        }
+      });
+      activeConditionPopup = popup;
+      activeConditionEntry = entry;
+      if (entry.el) {
+        entry.el.setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    function findConditionEntry(lat, lon) {
+      let best = null;
+      let bestDist2 = Infinity;
+      for (let i = 0; i < conditionEntries.length; i++) {
+        const entry = conditionEntries[i];
+        if (entry.lat === null || entry.lon === null) continue;
+        const dLat = entry.lat - lat;
+        const dLon = entry.lon - lon;
+        if (Math.abs(dLat) < 0.0005 && Math.abs(dLon) < 0.0005) {
+          return entry;
+        }
+        const dist2 = dLat * dLat + dLon * dLon;
+        if (dist2 < bestDist2) {
+          bestDist2 = dist2;
+          best = entry;
+        }
+      }
+      return best && bestDist2 <= (0.02 * 0.02) ? best : null;
+    }
+
+    function clearConditionMarkers() {
+      closeConditionPopup();
+      conditionEntries.forEach(function (entry) {
+        if (entry.marker) entry.marker.remove();
+      });
+      conditionEntries = [];
+    }
+
+    function syncConditionsToMap(forceResync) {
       if (!map || !mapReady || destroyed) return;
+      const syncKey = (conditionsVisible ? '1' : '0') + '|' + conditionsFilter + '|' + conditionsDataVersion;
+      if (!forceResync && syncKey === lastSyncedConditionsKey) {
+        return;
+      }
+      lastSyncedConditionsKey = syncKey;
       clearConditionMarkers();
       const bandSrc = map.getSource('conditions-src');
       if (!bandSrc) return;
@@ -712,6 +792,8 @@
           if (conditionsFilter === 'closed' && alert.type !== 'Z') return;
           if (conditionsFilter === 'seal' && !alert.seal) return;
           const color = CONDITION_COLORS[alert.type] || '#e67e22';
+          const mid = conditionMidpoint(feature.geometry);
+          const entryIdx = conditionEntries.length;
           if (feature.geometry.type !== 'Point') {
             filtered.push({
               type: 'Feature',
@@ -720,30 +802,55 @@
                 color: color,
                 road: alert.road,
                 type: alert.type,
-                seal: alert.seal
+                seal: alert.seal,
+                _condIdx: entryIdx
               }
             });
           }
-          const mid = conditionMidpoint(feature.geometry);
+          let marker = null;
+          let el = null;
           if (mid && window.maplibregl) {
-            const el = document.createElement('div');
+            const kindLabel = alert.seal ? 'Chip seal' : (CONDITION_NAMES[alert.type] || 'Road alert');
+            el = document.createElement('button');
+            el.type = 'button';
             el.className = 'condition-warn-icon';
-            el.innerHTML = '<div class="condition-warn-triangle"><span>!</span></div>';
-            const popup = new window.maplibregl.Popup({ offset: 14, maxWidth: '280px' })
-              .setDOMContent(conditionPopupEl(alert));
-            const marker = new window.maplibregl.Marker({ element: el, anchor: 'center' })
+            el.setAttribute('aria-label', kindLabel + ' on ' + alert.road + ' — show alert details');
+            el.setAttribute('aria-expanded', 'false');
+            el.title = kindLabel + ' · ' + alert.road;
+            el.innerHTML = '<span class="condition-warn-triangle" aria-hidden="true"><span>!</span></span>';
+            marker = new window.maplibregl.Marker({ element: el, anchor: 'center' })
               .setLngLat(mid)
-              .setPopup(popup)
               .addTo(map);
+          }
+          const entry = {
+            alert: alert,
+            lngLat: mid,
+            lat: mid ? mid[1] : null,
+            lon: mid ? mid[0] : null,
+            marker: marker,
+            el: el
+          };
+          conditionEntries.push(entry);
+          if (el) {
             el.addEventListener('click', function (ev) {
               ev.stopPropagation();
-              marker.togglePopup();
+              if (activeConditionEntry === entry && activeConditionPopup && activeConditionPopup.isOpen()) {
+                closeConditionPopup();
+              } else {
+                openConditionPopup(entry);
+              }
             });
-            conditionMarkers.push({ marker: marker, lat: mid[1], lon: mid[0] });
           }
         } catch (_e) { /* skip malformed feature */ }
       });
       bandSrc.setData({ type: 'FeatureCollection', features: filtered });
+      if (pendingFocusCondition && conditionsVisible) {
+        const match = findConditionEntry(pendingFocusCondition.lat, pendingFocusCondition.lon);
+        if (match) {
+          pendingFocusCondition = null;
+          openConditionPopup(match);
+        }
+      }
     }
 
     function fetchConditionsFromTxdot() {
@@ -799,6 +906,7 @@
           }) + ' CT';
           conditionsFeatures = validFeatures;
           conditionsAlerts = alerts;
+          conditionsDataVersion += 1;
           conditionsFetchedAt = nowMs;
           conditionsUpdatedLabel = nowLabel;
           conditionsLastError = null;
@@ -915,6 +1023,7 @@
             const activeAlerts = data.alerts.filter(isAdvisoryActive);
             conditionsFeatures = validFeatures;
             conditionsAlerts = activeAlerts;
+            conditionsDataVersion += 1;
             conditionsEtag = result.etag || null;
             conditionsFetchedAt = refreshedAt;
             conditionsUpdatedLabel = data.updated_label || null;
@@ -952,6 +1061,10 @@
       if (typeof filter === 'string' && filter) conditionsFilter = filter;
       conditionsWanted = conditionsVisible || !!shouldFetch || !!force;
 
+      if (!conditionsVisible) {
+        pendingFocusCondition = null;
+        closeConditionPopup();
+      }
       if (!conditionsWanted) {
         if (conditionsTimer) {
           clearInterval(conditionsTimer);
@@ -1730,6 +1843,10 @@
         });
         map.on('mouseenter', 'places-clusters', function () { map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', 'places-clusters', function () { map.getCanvas().style.cursor = ''; });
+        map.on('mouseenter', 'conditions-band', function () { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'conditions-band', function () { map.getCanvas().style.cursor = ''; });
+        map.on('mouseenter', 'conditions-dots', function () { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'conditions-dots', function () { map.getCanvas().style.cursor = ''; });
 
         mapReady = true;
         setBasemap(activeBasemap);
@@ -1739,7 +1856,7 @@
         syncPlacesToMap();
         syncSelectionToMap();
         syncUserLocationToMap();
-        syncConditionsToMap();
+        syncConditionsToMap(true);
 
         if (pendingFitBounds) {
           adapter.fitBounds(pendingFitBounds);
@@ -1765,6 +1882,19 @@
               const selKey = { kind: pf.properties._keyKind || 'place', id: pf.properties._keyId };
               queueMicrotask(function () { if (!destroyed) config.onSelect(selKey); });
               return;
+            }
+          }
+
+          if (conditionsVisible && map.getLayer('conditions-band') && map.getLayer('conditions-dots')) {
+            const condBbox = [[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]];
+            const condFeats = map.queryRenderedFeatures(condBbox, { layers: ['conditions-band', 'conditions-dots'] });
+            if (condFeats && condFeats.length > 0) {
+              const idx = Number(condFeats[0].properties && condFeats[0].properties._condIdx);
+              const entry = Number.isInteger(idx) ? conditionEntries[idx] : null;
+              if (entry) {
+                openConditionPopup(entry, [e.lngLat.lng, e.lngLat.lat]);
+                return;
+              }
             }
           }
 
@@ -1890,22 +2020,20 @@
       focusCondition: function (lat, lon) {
         if (destroyed || !map) return;
         userPannedOverview = true;
+        if (selectionState) userPannedSelection = true;
         isProgrammaticMove = true;
         try {
           map.jumpTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 12) });
         } finally {
           queueMicrotask(function () { isProgrammaticMove = false; });
         }
-        conditionMarkers.forEach(function (entry) {
-          if (Math.abs(entry.lat - lat) < 0.0005 && Math.abs(entry.lon - lon) < 0.0005) {
-            try {
-              const popup = entry.marker.getPopup();
-              if (popup && !popup.isOpen()) {
-                entry.marker.togglePopup();
-              }
-            } catch (_e) {}
-          }
-        });
+        const entry = findConditionEntry(lat, lon);
+        if (entry) {
+          pendingFocusCondition = null;
+          openConditionPopup(entry);
+        } else {
+          pendingFocusCondition = { lat: lat, lon: lon };
+        }
       },
 
       setLegendText: function (text) {
@@ -2041,6 +2169,7 @@
           radarTimer = null;
         }
         clearConditionMarkers();
+        pendingFocusCondition = null;
         if (startMarker) { startMarker.remove(); startMarker = null; }
         if (userLocationMarker) { userLocationMarker.remove(); userLocationMarker = null; }
         if (hoverPopup) { hoverPopup.remove(); hoverPopup = null; }

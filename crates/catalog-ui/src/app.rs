@@ -942,11 +942,38 @@ pub fn App() -> impl IntoView {
     });
 
     // Synchronize the road-conditions overlay, Hill Country boundary, and dynamic legend with state
+    let conditions_sync_memo = Memo::new(move |_| {
+        let st = state.get();
+        let visible = st.conditions_overlay_visible;
+        let filter = st.conditions_filter;
+        let should_fetch = visible || st.panel == PanelSection::Conditions;
+        (visible, filter, should_fetch)
+    });
     let map_cell_cond_sync = map_cell.clone();
+    Effect::new(move |_| {
+        let (visible, filter, should_fetch) = conditions_sync_memo.get();
+        if let Ok(lock) = map_cell_cond_sync.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_conditions(visible, filter.as_str(), false, should_fetch);
+            }
+        }
+    });
+
+    let hill_country_sync_memo = Memo::new(move |_| state.get().hill_country_visible);
+    let map_cell_hill_sync = map_cell.clone();
+    Effect::new(move |_| {
+        let hill_visible = hill_country_sync_memo.get();
+        if let Ok(lock) = map_cell_hill_sync.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_hill_country(hill_visible);
+            }
+        }
+    });
+
+    let map_cell_legend_sync = map_cell.clone();
     Effect::new(move |_| {
         let st = state.get();
         let visible = st.conditions_overlay_visible;
-        let filter = st.conditions_filter.as_str();
         let hill_visible = st.hill_country_visible;
         let det = detail_data.get();
 
@@ -977,11 +1004,8 @@ pub fn App() -> impl IntoView {
         }
         let legend_text = parts.join(" · ");
 
-        let should_fetch = visible || st.panel == PanelSection::Conditions;
-        if let Ok(lock) = map_cell_cond_sync.lock() {
+        if let Ok(lock) = map_cell_legend_sync.lock() {
             if let Some(map) = lock.as_ref() {
-                map.set_conditions(visible, filter, false, should_fetch);
-                map.set_hill_country(hill_visible);
                 map.set_legend_text(&legend_text);
             }
         }

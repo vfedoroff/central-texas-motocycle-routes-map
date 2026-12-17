@@ -118,14 +118,13 @@ test('uses /api/v1/conditions, links route_ids, and reuses localStorage cache ac
   await expect(detailSourceLink).toHaveAttribute('href', 'https://drivetexas.org');
   await expect(detailSourceLink).toHaveAttribute('rel', 'noopener noreferrer');
 
-  // Focus the alert on the map and click its marker to verify popup source link
+  // Focus the alert on the map and verify popup opens immediately with source link
   await condBox.locator('.btn-focus-condition').click();
   if (isMobile) {
     await page.waitForTimeout(450);
   }
   const warnMarker = page.locator('.condition-warn-icon').first();
   await expect(warnMarker).toBeVisible();
-  await warnMarker.click();
   const popupSourceLink = page.locator('.maplibregl-popup .condition-popup-source a', { hasText: 'TxDOT DriveTexas' });
   await expect(popupSourceLink).toHaveAttribute('href', 'https://drivetexas.org');
   await expect(popupSourceLink).toHaveAttribute('rel', 'noopener noreferrer');
@@ -324,7 +323,7 @@ test('merges curated /data/manual-conditions.json alerts and hides expired advis
   await expect(condPanel).not.toContainText('CR 308');
   await expect(condPanel).not.toContainText('Expired winter closure');
 
-  // Toggle conditions overlay on and focus the alert to verify map popup source + verified date
+  // Toggle conditions overlay on and focus the alert to verify map popup opens with source + verified date
   await condPanel.locator('.checkbox-conditions').check();
   await condPanel.locator('.condition-card', { hasText: 'Willow City Loop' }).click();
   if (isMobile) {
@@ -332,7 +331,6 @@ test('merges curated /data/manual-conditions.json alerts and hides expired advis
   }
   const curatedMarker = page.locator('.condition-warn-icon').first();
   await expect(curatedMarker).toBeVisible();
-  await curatedMarker.click();
   const popupSource = page.locator('.maplibregl-popup .condition-popup-source');
   await expect(popupSource.locator('a', { hasText: 'Gillespie County Road Dept' })).toHaveAttribute(
     'href',
@@ -348,4 +346,186 @@ test('merges curated /data/manual-conditions.json alerts and hides expired advis
   const detailCuratedLink = detailBox.locator('.detail-condition-meta a', { hasText: 'Gillespie County Road Dept' });
   await expect(detailCuratedLink).toHaveAttribute('href', 'https://www.gillespiecounty.org/');
   await expect(detailBox).toContainText('Verified 2026-12-16');
+});
+
+test('clicking alert pins, dashed alert lines, keyboard activation, and panning preserve details popup', async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    (window as any).__CATALOG_CONFIG__ = {
+      environment: 'development',
+      analytics: { enabled: false, measurement_id: null, production_host: 'ride.v79tx.com' },
+      api_base_url: '/api/v1',
+    };
+  });
+
+  await page.route('**/api/v1/conditions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        schema_version: 1,
+        updated_at: '2026-12-16T18:30:00Z',
+        updated_label: '12:30 PM CT',
+        source: 'TxDOT DriveTexas',
+        stale: false,
+        total: 2,
+        alerts: [
+          {
+            id: 'alert-us87',
+            road: 'US 87',
+            type: 'C',
+            severity: 'warning',
+            seal: true,
+            from: 'Eden',
+            to: 'Brady',
+            desc: 'Seal coat operations on eastbound lane',
+            detour: false,
+            lat: 30.45,
+            lon: -98.55,
+            route_ids: [],
+          },
+          {
+            id: 'alert-us83',
+            road: 'US 83',
+            type: 'Z',
+            severity: 'critical',
+            seal: false,
+            from: 'Menard',
+            to: 'Kimble',
+            desc: 'Bridge deck repair closure',
+            detour: true,
+            lat: 30.35,
+            lon: -98.35,
+            route_ids: [],
+          },
+        ],
+        features: [
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'LineString',
+              coordinates: [[-98.70, 30.45], [-98.55, 30.45], [-98.40, 30.45]],
+            },
+            properties: {
+              id: 'alert-us87',
+              road: 'US 87',
+              type: 'C',
+              severity: 'warning',
+              seal: true,
+              from: 'Eden',
+              to: 'Brady',
+              desc: 'Seal coat operations on eastbound lane',
+              detour: false,
+              route_ids: [],
+            },
+          },
+          {
+            type: 'Feature',
+            geometry: {
+              type: 'LineString',
+              coordinates: [[-98.45, 30.35], [-98.35, 30.35], [-98.25, 30.35]],
+            },
+            properties: {
+              id: 'alert-us83',
+              road: 'US 83',
+              type: 'Z',
+              severity: 'critical',
+              seal: false,
+              from: 'Menard',
+              to: 'Kimble',
+              desc: 'Bridge deck repair closure',
+              detour: true,
+              route_ids: [],
+            },
+          },
+        ],
+      }),
+    });
+  });
+
+  await page.goto('/map/');
+  const consentDecline = page.locator('.consent-btn-decline');
+  if (await consentDecline.isVisible()) {
+    await consentDecline.click();
+  }
+
+  await page.locator('.map-layer-bar .layer-pill', { hasText: 'Road alerts' }).click();
+  if (isMobile) {
+    await page.locator('.btn-toggle-view').click();
+    await page.waitForTimeout(450);
+  }
+  const markers = page.locator('.condition-warn-icon');
+  await expect(markers).toHaveCount(2);
+
+  const firstMarker = markers.nth(0);
+  const secondMarker = markers.nth(1);
+  await expect(firstMarker).toBeVisible();
+  await expect(secondMarker).toBeVisible();
+
+  // 1. Clicking first marker opens its details popup
+  await firstMarker.click();
+  const popups = page.locator('.maplibregl-popup');
+  await expect(popups).toHaveCount(1);
+  await expect(popups.first()).toContainText('US 87');
+  await expect(popups.first()).toContainText('Eden → Brady');
+  await expect(popups.first()).toContainText('Seal coat operations on eastbound lane');
+  await expect(popups.first().locator('.condition-popup-source a', { hasText: 'TxDOT DriveTexas' })).toHaveAttribute(
+    'href',
+    'https://drivetexas.org',
+  );
+
+  // 2. Clicking the same marker again toggles the popup closed
+  await firstMarker.click();
+  await expect(popups).toHaveCount(0);
+
+  // 3. Opening first marker then clicking second marker replaces the popup (never duplicates)
+  await firstMarker.click();
+  await expect(popups).toHaveCount(1);
+  await secondMarker.click();
+  await expect(popups).toHaveCount(1);
+  await expect(popups.first()).toContainText('US 83');
+  await expect(popups.first()).toContainText('Bridge deck repair closure');
+
+  // 4. Keyboard Enter on focused marker toggles/opens popup cleanly
+  await secondMarker.click();
+  await expect(popups).toHaveCount(0);
+  await firstMarker.focus();
+  await page.keyboard.press('Enter');
+  await expect(popups).toHaveCount(1);
+  await expect(popups.first()).toContainText('US 87');
+
+  // 5. Panning the map keeps the open alert popup visible
+  const mapBox = await page.locator('#map-canvas').boundingBox();
+  expect(mapBox).not.toBeNull();
+  const panStartX = mapBox!.x + mapBox!.width * 0.65;
+  const panStartY = mapBox!.y + mapBox!.height * 0.25;
+  await page.mouse.move(panStartX, panStartY);
+  await page.mouse.down();
+  await page.mouse.move(panStartX + 45, panStartY + 25, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  await expect(popups).toHaveCount(1);
+  await expect(popups.first()).toContainText('US 87');
+
+  // Close current popup cleanly before testing dashed line click
+  await popups.first().locator('.maplibregl-popup-close-button').click();
+  await expect(popups).toHaveCount(0);
+
+  // 6. Clicking a dashed road-alert line away from the triangle marker opens its popup
+  const linePoint = await page.evaluate(() => {
+    const container = document.getElementById('map-canvas') as any;
+    const map = container && container._rideAtlasAdapter && container._rideAtlasAdapter.map;
+    if (!map) return null;
+    const rect = container.getBoundingClientRect();
+    const p = map.project([-98.65, 30.45]);
+    return { x: rect.left + p.x, y: rect.top + p.y };
+  });
+  expect(linePoint).not.toBeNull();
+  if (isMobile) {
+    await page.touchscreen.tap(linePoint!.x, linePoint!.y);
+  } else {
+    await page.mouse.click(linePoint!.x, linePoint!.y);
+  }
+  await expect(popups).toHaveCount(1);
+  await expect(popups.first()).toContainText('US 87');
+  await expect(popups.first()).toContainText('Seal coat operations on eastbound lane');
 });
