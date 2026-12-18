@@ -9,12 +9,12 @@
     "test:browser": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.50.1",
+    "@playwright/test": "1.66.0",
     "http-server": "14.1.1"
   },
   "dependencies": {
     "leaflet": "1.9.4",
-    "leaflet.markercluster": "1.5.3",
-    "maplibre-gl": "^6.20.0"
+    "leaflet.markercluster": "2.0.0",
+    "maplibre-gl": "^6.22.0"
   }
 }
