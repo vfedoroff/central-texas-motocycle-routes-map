@@ -1,6 +1,24 @@
 {
   "advisories": [
     {
+      "comment": "County EM page carries the Nov 3, 2026 Old San Antonio Rd update: the project must follow FEMA funding rules, will be publicly bid, then go to construction. City of Fredericksburg News Flash (July 17, 2026) reported a complete bridge washout on this road. Commissioners Court on Oct 27, 2026 put the rebuild at about $667,000, with construction expected to finish late summer 2027. Marker: midpoint of Old San Antonio Rd bridge over the Pedernales River (OSM way 142721681, bridge=yes, flood_prone=yes; ~0.2 m from german-heritage-trail). Route german-heritage-trail runs over Old San Antonio Rd between Fredericksburg and Sisterdale. Re-verify each run and extend while the county still lists the project as pre-construction.",
+      "desc": "Old San Antonio Road southeast of Fredericksburg is closed. The July 2026 flood washed out the crossing and took out a section of road 4 to 10 feet deep. The county plans to rebuild it, and the work is not expected to finish until late summer 2027.",
+      "detour": false,
+      "id": "gillespie-old-san-antonio-road-washout",
+      "lat": 30.22084,
+      "lon": -98.84299,
+      "road": "Old San Antonio Rd",
+      "route_ids": [
+        "german-heritage-trail"
+      ],
+      "seal": false,
+      "source_label": "Gillespie County Emergency Management",
+      "source_url": "https://www.gillespiecounty.gov/1196/Emergency-Management-Fire-Rescue-EMS",
+      "type": "Z",
+      "valid_for_days": 30,
+      "verified_on": "2026-12-18"
+    },
+    {
       "comment": "From the Kerr County standing closures table dated 2026-10-06. The same table's Cade Loop row is stale (bridge reopened 2026-11-19); Vadym chose on 2026-12-16 to include these three closed rows anyway. Re-verify weekly and drop any row the county removes or contradicts. Marker: midpoint of Bear Creek Bridge on Bear Creek Rd (OSM way 1051159757, bridge=yes, ~150 m south of Bear Creek Rd x Arcadia Loop). Nearest route (guadalupe-river-road-hunt-sweep) passes ~0.52 km away; route_ids intentionally empty.",
       "desc": "Bear Creek Bridge, where Bear Creek Rd meets Arcadia Loop near Kerrville, is closed. The county lists flood damage from July 2026 and says the bridge stays closed until Arcadia Loop is open.",
       "detour": false,
@@ -16,7 +34,7 @@
       "verified_on": "2026-12-16"
     },
     {
-      "comment": "Source: the dated Cade Loop repair-status section of the Kerr R&B page, updated 2026-11-19 (within the 30-day freshness window). NOT a closure: the standing closures table on the same page (updated 2026-10-06) still lists Cade Loop as closed, but that entry is stale and superseded by the Nov 19 reopening notice. Recheck by 2026-12-30. Marker: midpoint of Cade Loop Bridge on Cade Loop South (OSM way 1218118021, bridge=yes, immediately east of Ingram Dam off TX 39). Nearest route (guadalupe-river-road-hunt-sweep, TX 39) passes ~97 m north and does not use Cade Loop; route_ids intentionally empty.",
+      "comment": "Source: the dated Cade Loop repair-status section of the Kerr R&B page, updated 2026-11-19. NOT a closure: the standing closures table on the same page (updated 2026-10-06) still lists Cade Loop as closed, but that entry is stale and superseded by the Nov 19 reopening notice. Re-verified 2026-12-18: the page still says the bridge is open, repairs continue, and flaggers may be present. Extended 14 days. Marker: midpoint of Cade Loop Bridge on Cade Loop South (OSM way 1218118021, bridge=yes, immediately east of Ingram Dam off TX 39). Nearest route (guadalupe-river-road-hunt-sweep, TX 39) passes ~97 m north and does not use Cade Loop; route_ids intentionally empty.",
       "desc": "The bridge on Cade Loop near Hunt is open again — it reopened on Nov 19, 2026. Crews are still working at the bridge, and flaggers stop traffic at times, so expect short waits.",
       "detour": false,
       "id": "kerr-cade-loop-bridge-repairs",
@@ -26,7 +44,7 @@
       "source_url": "https://kerrcountytx.gov/kerr-county-all-departments/kerr-county-road-and-bridge",
       "type": "C",
       "valid_for_days": 14,
-      "verified_on": "2026-12-16",
+      "verified_on": "2026-12-18",
       "lat": 30.0703,
       "lon": -99.25431
     },
