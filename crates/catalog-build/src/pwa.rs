@@ -390,6 +390,8 @@ pub fn generate_global_offline_manifest(
 
     // 2. Specific shell metadata files
     let shell_candidates = [
+        "/routes/index.html",
+        "/places/index.html",
         "/blog/index.html",
         "/about/index.html",
         "/alerts/index.html",

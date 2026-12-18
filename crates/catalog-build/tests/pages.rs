@@ -1,8 +1,11 @@
 use catalog_build::pages::{
-    render_place_page_with_preview, render_road_page_with_preview, render_route_page_with_preview,
+    FeaturedRouteCard, PlaceRouteLink, render_about_page, render_blog_index,
+    render_place_page_with_preview, render_place_page_with_routes, render_privacy_page,
+    render_road_page_with_preview, render_route_page_with_preview, render_route_page_with_related,
 };
 use catalog_build::{
-    generate_sitemap, is_safe_link, render_markdown, render_place_page, render_route_page,
+    generate_sitemap, is_safe_link, render_alerts_page, render_home_page, render_markdown,
+    render_place_page, render_places_index, render_route_page, render_routes_index,
 };
 use catalog_model::{
     AuthorNote, CatalogObject, CatalogPayload, NearbyPlace, ObjectDetail, ObjectKey, ObjectKind,
@@ -145,7 +148,10 @@ fn test_route_without_optional_content() {
     assert!(html.contains("TouristAttraction"));
     assert!(html.contains("BreadcrumbList"));
 
-    // Working map/GPX download links
+    // Working map/GPX download links and no JS redirect
+    assert!(!html.contains("window.location.replace"));
+    assert!(html.contains("Open on interactive map"));
+    assert!(html.contains("https://rideatlas.org/routes/"));
     assert!(html.contains("href=\"/downloads/routes/minimal-route.gpx\""));
     assert!(html.contains("href=\"/data/geometry/routes/minimal-route.geojson\""));
 
@@ -380,6 +386,9 @@ fn test_sitemap_generation_authored_dates_only() {
     let sitemap = generate_sitemap("https://rideatlas.org", &objects);
 
     assert!(sitemap.contains("<loc>https://rideatlas.org/</loc>"));
+    assert!(sitemap.contains("<loc>https://rideatlas.org/routes/</loc>"));
+    assert!(sitemap.contains("<loc>https://rideatlas.org/places/</loc>"));
+    assert!(sitemap.contains("<loc>https://rideatlas.org/alerts/</loc>"));
     assert!(sitemap.contains("<loc>https://rideatlas.org/routes/route-a/</loc>"));
     assert!(sitemap.contains("<lastmod>2026-09-01</lastmod>"));
 
@@ -487,4 +496,435 @@ fn test_route_page_navigation_and_export_disclosure() {
     assert!(html.contains("<summary class=\"export-route-summary\">Export route</summary>"));
     assert!(html.contains("Download GPX"));
     assert!(html.contains("Download GeoJSON"));
+}
+
+#[test]
+fn test_route_page_has_top_gpx_and_share_ride_controls() {
+    let detail = ObjectDetail {
+        schema_version: 1,
+        key: ObjectKey {
+            kind: ObjectKind::Route,
+            id: "share-test-route".into(),
+        },
+        title: "Share Test Route".into(),
+        summary: "Route testing top-level GPX and Share ride.".into(),
+        body_html: String::new(),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        stops: vec![],
+        nearby_places: vec![],
+        bounds: [-98.0, 30.0, -98.0, 30.0],
+        coordinates: None,
+        category: Some("Twisties & Canyons".into()),
+        color: Some("#b91c1c".into()),
+        distance_mi: Some(33.0),
+        waypoints: None,
+        via: None,
+        route_type: Some(RouteType::Loop),
+        start_label: None,
+        place_category: None,
+        address: None,
+        photos_url: None,
+        author_note: None,
+        navigation_links: vec![],
+        geometry_url: Some("/data/geometry/routes/share-test-route.geojson".into()),
+        gpx_url: Some("/downloads/routes/share-test-route.gpx".into()),
+    };
+
+    let html = render_route_page(&detail, "https://rideatlas.org").expect("render route");
+    assert!(!html.contains("window.location.replace"));
+    let actions_pos = html
+        .find("class=\"detail-actions\"")
+        .expect("detail-actions");
+    let gpx_pos = html
+        .find("btn-download-gpx")
+        .expect("top-level btn-download-gpx");
+    let share_pos = html
+        .find("id=\"btn-share-route\"")
+        .expect("btn-share-route");
+    let preview_pos = html.find("class=\"route-preview\"").expect("route-preview");
+    assert!(actions_pos < gpx_pos && gpx_pos < preview_pos);
+    assert!(actions_pos < share_pos && share_pos < preview_pos);
+    assert!(html.contains("href=\"/downloads/routes/share-test-route.gpx\""));
+    assert!(html.contains("Share ride"));
+    assert!(html.contains("id=\"route-share-status\""));
+    assert!(html.contains("role=\"status\""));
+    assert!(html.contains("id=\"route-manual-copy\""));
+}
+
+#[test]
+fn test_seo_metadata_favicons_and_cross_links() {
+    let route_detail = ObjectDetail {
+        schema_version: 1,
+        key: ObjectKey {
+            kind: ObjectKind::Route,
+            id: "seo-route".into(),
+        },
+        title: "SEO Route".into(),
+        summary: "A route with full SEO metadata.".into(),
+        body_html: String::new(),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        stops: vec![],
+        nearby_places: vec![],
+        bounds: [-98.0, 30.0, -98.0, 30.0],
+        coordinates: None,
+        category: Some("Twisties & Canyons".into()),
+        color: Some("#b91c1c".into()),
+        distance_mi: Some(40.0),
+        waypoints: None,
+        via: Some("RM 337".into()),
+        route_type: Some(RouteType::Loop),
+        start_label: None,
+        place_category: None,
+        address: None,
+        photos_url: None,
+        author_note: None,
+        navigation_links: vec![],
+        geometry_url: Some("/data/geometry/routes/seo-route.geojson".into()),
+        gpx_url: Some("/downloads/routes/seo-route.gpx".into()),
+    };
+    let more = vec![FeaturedRouteCard {
+        id: "other-route".into(),
+        title: "Other Canyon Run".into(),
+        summary: "Another twisty ride.".into(),
+        category: "Twisties & Canyons".into(),
+        category_slug: "twisties-canyons".into(),
+        via: "RM 335".into(),
+        color: "#1d4ed8".into(),
+        distance_label: "28.0 mi".into(),
+        route_type_label: "Corridor".into(),
+        page_url: "/routes/other-route/".into(),
+        map_url: "/map/?kind=route&id=other-route".into(),
+        image_url: "/social/routes/other-route.png".into(),
+        lazy_image: true,
+        eager_high_priority: false,
+    }];
+    let route_html =
+        render_route_page_with_related(&route_detail, "https://rideatlas.org", false, more)
+            .expect("render route");
+    assert!(route_html.contains("More routes to ride"));
+    assert!(route_html.contains("href=\"/routes/other-route/\""));
+    assert!(route_html.contains("fetchpriority=\"high\""));
+    assert!(route_html.contains("rel=\"icon\""));
+    assert!(route_html.contains("\"isAccessibleForFree\":true"));
+    assert!(route_html.contains("\"areaServed\":\"Central Texas, TX\""));
+
+    let place_detail = ObjectDetail {
+        schema_version: 1,
+        key: ObjectKey {
+            kind: ObjectKind::Place,
+            id: "seo-place".into(),
+        },
+        title: "SEO Place".into(),
+        summary: "Roadside stop.".into(),
+        body_html: String::new(),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        stops: vec![],
+        nearby_places: vec![],
+        bounds: [-98.5, 30.5, -98.5, 30.5],
+        coordinates: Some([-98.5, 30.5]),
+        category: None,
+        color: None,
+        distance_mi: None,
+        waypoints: None,
+        via: None,
+        route_type: None,
+        start_label: None,
+        place_category: Some(PlaceCategory::Food),
+        address: Some("100 Main St, TX".into()),
+        photos_url: None,
+        author_note: None,
+        navigation_links: vec![],
+        geometry_url: None,
+        gpx_url: None,
+    };
+    let place_routes = vec![PlaceRouteLink {
+        title: "SEO Route".into(),
+        page_url: "/routes/seo-route/".into(),
+        category: "Twisties & Canyons".into(),
+        color: "#b91c1c".into(),
+        distance_label: "40.0 mi".into(),
+        route_type_label: "Loop".into(),
+        relation_label: "Authored stop".into(),
+    }];
+    let place_html =
+        render_place_page_with_routes(&place_detail, "https://rideatlas.org", false, place_routes)
+            .expect("render place");
+    assert!(place_html.contains("Routes near this place"));
+    assert!(place_html.contains("href=\"/routes/seo-route/\""));
+    assert!(place_html.contains("Authored stop"));
+    assert!(!place_html.contains("<img"));
+    assert!(place_html.contains("rel=\"icon\""));
+    assert!(place_html.contains("\"addressCountry\":\"US\""));
+
+    let blog_html = render_blog_index("https://rideatlas.org", &[]).expect("blog index");
+    assert!(blog_html.contains("\"@type\":\"Blog\""));
+    assert!(blog_html.contains("BreadcrumbList"));
+    assert!(blog_html.contains("rel=\"icon\""));
+    assert!(blog_html.contains("name=\"twitter:card\""));
+
+    let about_html = render_about_page("https://rideatlas.org").expect("about");
+    assert!(about_html.contains("\"@type\":\"AboutPage\""));
+    assert!(about_html.contains("BreadcrumbList"));
+    assert!(about_html.contains("property=\"og:title\""));
+    assert!(about_html.contains("rel=\"icon\""));
+
+    let privacy_html = render_privacy_page("https://rideatlas.org", false).expect("privacy");
+    assert!(privacy_html.contains("\"@type\":\"WebPage\""));
+    assert!(privacy_html.contains("BreadcrumbList"));
+    assert!(privacy_html.contains("property=\"og:title\""));
+    assert!(privacy_html.contains("rel=\"icon\""));
+
+    let sample_route = CatalogObject {
+        schema_version: 1,
+        source_path: "content/routes/sample-loop.json".into(),
+        key: ObjectKey {
+            kind: ObjectKind::Route,
+            id: "sample-loop".into(),
+        },
+        title: "Sample Loop".into(),
+        summary: "A scenic loop.".into(),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        updated_on: None,
+        author_note: None,
+        payload: CatalogPayload::Route {
+            category: "Twisties & Canyons".into(),
+            color: "#b91c1c".into(),
+            distance_mi: 40.0,
+            waypoints: vec![],
+            via: "RM 337".into(),
+            geometry_path: String::new(),
+            route_type: RouteType::Loop,
+            navigation_junctions: vec![],
+            stops: vec![],
+        },
+        geometry: None,
+    };
+    let home_html = render_home_page(
+        "https://rideatlas.org",
+        std::slice::from_ref(&sample_route),
+        &[],
+        &[],
+    )
+    .expect("home");
+    assert!(home_html.contains("property=\"og:image\""));
+    assert!(home_html.contains("name=\"twitter:card\" content=\"summary_large_image\""));
+    assert!(home_html.contains("\"@type\":\"Organization\""));
+
+    let routes_html =
+        render_routes_index("https://rideatlas.org", &[sample_route]).expect("routes index");
+    assert!(routes_html.contains("property=\"og:image\""));
+    assert!(routes_html.contains("name=\"twitter:card\" content=\"summary_large_image\""));
+    assert!(routes_html.contains("Via RM 337"));
+    assert!(routes_html.contains("id=\"routes-search\""));
+    assert!(routes_html.contains("fetchpriority=\"high\""));
+}
+
+#[test]
+fn test_routes_and_places_directory_rendering() {
+    let objects = vec![
+        CatalogObject {
+            schema_version: 1,
+            source_path: "content/routes/z-route.json".into(),
+            key: ObjectKey {
+                kind: ObjectKind::Route,
+                id: "z-route".into(),
+            },
+            title: "Zebra Canyon Loop".into(),
+            summary: "Winding canyon road.".into(),
+            body_markdown: String::new(),
+            tags: vec![],
+            sources: vec![],
+            photos: vec![],
+            related: vec![],
+            updated_on: None,
+            author_note: None,
+            payload: CatalogPayload::Route {
+                category: "Twisties & Canyons".into(),
+                color: "#b91c1c".into(),
+                distance_mi: 32.5,
+                waypoints: vec![],
+                via: "RM 335".into(),
+                geometry_path: String::new(),
+                route_type: RouteType::Loop,
+                navigation_junctions: vec![],
+                stops: vec![],
+            },
+            geometry: None,
+        },
+        CatalogObject {
+            schema_version: 1,
+            source_path: "content/routes/a-route.json".into(),
+            key: ObjectKey {
+                kind: ObjectKind::Route,
+                id: "a-route".into(),
+            },
+            title: "Alpha Lake Run".into(),
+            summary: "Lakeside sweepers.".into(),
+            body_markdown: String::new(),
+            tags: vec![],
+            sources: vec![],
+            photos: vec![],
+            related: vec![],
+            updated_on: None,
+            author_note: None,
+            payload: CatalogPayload::Route {
+                category: "Lakes & Rivers".into(),
+                color: "#1d4ed8".into(),
+                distance_mi: 21.0,
+                waypoints: vec![],
+                via: "FM 1431".into(),
+                geometry_path: String::new(),
+                route_type: RouteType::Corridor,
+                navigation_junctions: vec![],
+                stops: vec![],
+            },
+            geometry: None,
+        },
+        CatalogObject {
+            schema_version: 1,
+            source_path: "content/places/overlook-b.json".into(),
+            key: ObjectKey {
+                kind: ObjectKind::Place,
+                id: "overlook-b".into(),
+            },
+            title: "Beta Overlook".into(),
+            summary: "Ridge viewpoint.".into(),
+            body_markdown: String::new(),
+            tags: vec![],
+            sources: vec![],
+            photos: vec![],
+            related: vec![],
+            updated_on: None,
+            author_note: None,
+            payload: CatalogPayload::Place {
+                place_category: PlaceCategory::Viewpoint,
+                coordinates: [-98.2, 30.2],
+                address: Some("100 Ridge Rd, TX".into()),
+                photos_url: None,
+                google_place_id: None,
+            },
+            geometry: None,
+        },
+        CatalogObject {
+            schema_version: 1,
+            source_path: "content/places/diner-a.json".into(),
+            key: ObjectKey {
+                kind: ObjectKind::Place,
+                id: "diner-a".into(),
+            },
+            title: "Alpha Diner".into(),
+            summary: "Classic roadside burgers.".into(),
+            body_markdown: String::new(),
+            tags: vec![],
+            sources: vec![],
+            photos: vec![],
+            related: vec![],
+            updated_on: None,
+            author_note: None,
+            payload: CatalogPayload::Place {
+                place_category: PlaceCategory::Food,
+                coordinates: [-98.1, 30.1],
+                address: None,
+                photos_url: None,
+                google_place_id: None,
+            },
+            geometry: None,
+        },
+    ];
+
+    let routes_html = render_routes_index("https://rideatlas.org", &objects).expect("routes index");
+    assert!(
+        routes_html.contains("<link rel=\"canonical\" href=\"https://rideatlas.org/routes/\">")
+    );
+    assert!(routes_html.contains("ItemList"));
+    assert!(routes_html.contains("BreadcrumbList"));
+    assert!(routes_html.contains("href=\"/routes/a-route/\""));
+    assert!(routes_html.contains("href=\"/routes/z-route/\""));
+    assert!(routes_html.contains("data-filter=\"twisties-canyons\""));
+    assert!(routes_html.contains("data-filter=\"lakes-rivers\""));
+    assert!(
+        routes_html.find("Alpha Lake Run").unwrap()
+            < routes_html.find("Zebra Canyon Loop").unwrap()
+    );
+
+    let places_html = render_places_index("https://rideatlas.org", &objects).expect("places index");
+    assert!(
+        places_html.contains("<link rel=\"canonical\" href=\"https://rideatlas.org/places/\">")
+    );
+    assert!(places_html.contains("ItemList"));
+    assert!(places_html.contains("BreadcrumbList"));
+    assert!(places_html.contains("href=\"/places/diner-a/\""));
+    assert!(places_html.contains("href=\"/places/overlook-b/\""));
+    assert!(places_html.contains("100 Ridge Rd, TX"));
+    assert!(places_html.contains("data-filter=\"food\""));
+    assert!(places_html.contains("data-filter=\"viewpoint\""));
+    assert!(places_html.find("Alpha Diner").unwrap() < places_html.find("Beta Overlook").unwrap());
+}
+
+#[test]
+fn test_alerts_page_has_no_js_redirect_and_has_map_cta() {
+    let html = render_alerts_page("https://rideatlas.org", &[]).expect("render alerts");
+    assert!(!html.contains("window.location.replace"));
+    assert!(html.contains("href=\"/map/?tab=alerts\""));
+    assert!(html.contains("Open on interactive map"));
+    assert!(html.contains("href=\"/routes/\""));
+    assert!(html.contains("href=\"/places/\""));
+    assert!(html.contains("href=\"/alerts/\""));
+    assert!(html.contains("BreadcrumbList"));
+}
+
+#[test]
+fn test_home_page_route_cards_link_to_static_routes() {
+    let objects = vec![CatalogObject {
+        schema_version: 1,
+        source_path: "content/routes/sample-loop.json".into(),
+        key: ObjectKey {
+            kind: ObjectKind::Route,
+            id: "sample-loop".into(),
+        },
+        title: "Sample Loop".into(),
+        summary: "A scenic loop.".into(),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        updated_on: None,
+        author_note: None,
+        payload: CatalogPayload::Route {
+            category: "Twisties & Canyons".into(),
+            color: "#b91c1c".into(),
+            distance_mi: 40.0,
+            waypoints: vec![],
+            via: "RM 337".into(),
+            geometry_path: String::new(),
+            route_type: RouteType::Loop,
+            navigation_junctions: vec![],
+            stops: vec![],
+        },
+        geometry: None,
+    }];
+
+    let html = render_home_page("https://rideatlas.org", &objects, &[], &[]).expect("home page");
+    assert!(html.contains("href=\"/routes/sample-loop/\""));
+    assert!(!html.contains("href=\"/map/?kind=route&id=sample-loop\""));
+    assert!(html.contains("href=\"/routes/\""));
+    assert!(html.contains("href=\"/places/\""));
+    assert!(html.contains("href=\"/alerts/\""));
 }

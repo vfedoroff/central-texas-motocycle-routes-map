@@ -90,8 +90,20 @@ fn test_successful_dev_build() -> Result<()> {
     assert!(html.contains("name=\"twitter:card\" content=\"summary_large_image\""));
     assert!(html.contains("/social/routes/test-route.png"));
     assert!(html.contains("<img class=\"route-preview\" src=\"/social/routes/test-route.png\""));
+    assert!(!html.contains("window.location.replace"));
+    assert!(html.contains("Open on interactive map"));
+    assert!(html.contains("btn-download-gpx"));
+    assert!(html.contains("btn-share-route"));
+    assert!(html.contains("fetchpriority=\"high\""));
+    assert!(html.contains("rel=\"icon\""));
+    assert!(html.contains("href=\"/routes/\""));
+    assert!(html.contains("href=\"/places/\""));
+    assert!(html.contains("href=\"/alerts/\""));
     let preview = image::open(out.join("social/routes/test-route.png"))?;
     assert_eq!((preview.width(), preview.height()), (1200, 630));
+
+    assert!(out.join("routes/index.html").exists());
+    assert!(out.join("places/index.html").exists());
 
     let alerts_html = fs::read_to_string(out.join("alerts/index.html"))?;
     assert!(
@@ -103,7 +115,9 @@ fn test_successful_dev_build() -> Result<()> {
     );
     assert!(alerts_html.contains("name=\"twitter:card\" content=\"summary_large_image\""));
     assert!(alerts_html.contains("/social/alerts.png"));
-    assert!(alerts_html.contains("window.location.replace(\"/map/?tab=alerts\")"));
+    assert!(!alerts_html.contains("window.location.replace"));
+    assert!(alerts_html.contains("href=\"/map/?tab=alerts\""));
+    assert!(alerts_html.contains("Open on interactive map"));
     let alerts_preview = image::open(out.join("social/alerts.png"))?;
     assert_eq!(
         (alerts_preview.width(), alerts_preview.height()),
@@ -256,8 +270,18 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     let home_html = fs::read_to_string(out.join("index.html"))?;
     assert!(home_html.contains("Curated Paved Motorcycle Routes in Central Texas"));
     assert!(home_html.contains("window.location.replace('/map/'"));
+    assert!(home_html.contains("href=\"/routes/test-route/\""));
+    assert!(home_html.contains("href=\"/routes/\""));
+    assert!(home_html.contains("href=\"/places/\""));
+    assert!(home_html.contains("href=\"/alerts/\""));
     assert!(home_html.contains("/blog/"));
     assert!(home_html.contains("/about/"));
+
+    assert!(out.join("routes/index.html").exists());
+    assert!(out.join("places/index.html").exists());
+    let sitemap = fs::read_to_string(out.join("sitemap.xml"))?;
+    assert!(sitemap.contains("/routes/</loc>"));
+    assert!(sitemap.contains("/places/</loc>"));
 
     assert!(out.join("map/index.html").exists());
     let index_html = fs::read_to_string(out.join("map/index.html"))?;

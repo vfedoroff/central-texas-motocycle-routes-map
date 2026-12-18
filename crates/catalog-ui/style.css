@@ -198,7 +198,8 @@ body {
   }
 }
 @media (max-width: 767px) {
-  .map-nav-about {
+  .map-nav-about,
+  .map-nav-secondary {
     display: none;
   }
 }

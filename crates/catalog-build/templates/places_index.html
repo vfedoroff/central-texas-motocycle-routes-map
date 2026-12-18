@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Central Texas Stops &amp; Places — Ride Atlas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along Central Texas and Hill Country motorcycle routes.">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ride Atlas">
+    <meta property="og:title" content="Central Texas Stops &amp; Places — Ride Atlas">
+    <meta property="og:description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along Central Texas and Hill Country motorcycle routes.">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Central Texas Stops &amp; Places — Ride Atlas">
+    <meta name="twitter:description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along Central Texas and Hill Country motorcycle routes.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
+    <link rel="stylesheet" href="/static/site.css">
+    <script type="application/ld+json">{{ json_ld|safe }}</script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link">
+                <span class="brand-mark" aria-hidden="true">RA</span>
+                <span>Ride Atlas</span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/routes/" class="nav-link">Routes</a>
+                <a href="/places/" class="nav-link is-active" aria-current="page">Places</a>
+                <a href="/alerts/" class="nav-link">Alerts</a>
+                <a href="/blog/" class="nav-link">Blog</a>
+                <a href="/about/" class="nav-link">About</a>
+                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="site-wrap page-main">
+        <section>
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Places</span>
+            </nav>
+
+            <div class="section-head">
+                <div>
+                    <h1 class="hero-title" style="margin-bottom: 6px;">Central Texas Stops &amp; Places</h1>
+                    <p class="hero-lead" style="margin-bottom: 0;">{{ place_count }} overlooks, diners, historic landmarks, and riding stops across Central Texas and the Hill Country.</p>
+                </div>
+                <a href="/map/" class="btn-primary">Open on interactive map</a>
+            </div>
+
+            <div class="blog-filter-bar">
+                <div class="directory-search-row">
+                    <label for="places-search" class="sr-only">Filter places by name, town, or address</label>
+                    <input id="places-search" type="search" class="directory-search-input" placeholder="Search places by name, town, or address..." autocomplete="off">
+                    <span id="places-visible-count" class="directory-count" aria-live="polite">Showing {{ place_count }} of {{ place_count }}</span>
+                </div>
+                {% if !categories.is_empty() %}
+                <div class="filter-tabs" role="group" aria-label="Filter places by category">
+                    <button type="button" class="filter-tab is-active" data-filter="all">All Places ({{ place_count }})</button>
+                    {% for cat in &categories %}
+                    <button type="button" class="filter-tab" data-filter="{{ cat.slug }}">{{ cat.label }} ({{ cat.count }})</button>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            {% if places.is_empty() %}
+            <div class="empty-state">
+                <p>No places published yet. Check back soon or explore the <a href="/map/">interactive map</a>.</p>
+            </div>
+            {% else %}
+            <div class="places-grid" id="places-grid">
+                {% for place in &places %}
+                <article class="place-card" data-category="{{ place.category_slug }}" data-search="{{ place.title }} {{ place.category_label }} {{ place.summary }}{% if let Some(addr) = &place.address %} {{ addr }}{% endif %}">
+                    <span class="place-card-category">{{ place.category_label }}</span>
+                    <h2 class="place-card-title"><a href="{{ place.page_url }}">{{ place.title }}</a></h2>
+                    <p class="place-card-summary">{{ place.summary }}</p>
+                    {% if let Some(addr) = &place.address %}
+                    <p class="place-card-address">{{ addr }}</p>
+                    {% endif %}
+                    <div class="place-card-footer">
+                        <a href="{{ place.page_url }}" class="section-link">View place &rarr;</a>
+                        <a href="{{ place.map_url }}" class="place-map-link">Map</a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            <div class="empty-state" id="places-filter-empty" style="display: none;">
+                <p>No places match your current filter.</p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/">Home</a>
+                <a href="/routes/">Routes</a>
+                <a href="/places/">Places</a>
+                <a href="/alerts/">Alerts</a>
+                <a href="/map/">Map</a>
+                <a href="/blog/">Blog</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="/about/">About</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+      (function () {
+        var buttons = document.querySelectorAll('.filter-tab[data-filter]');
+        var searchInput = document.getElementById('places-search');
+        var countEl = document.getElementById('places-visible-count');
+        var cards = document.querySelectorAll('#places-grid .place-card[data-category]');
+        var emptyEl = document.getElementById('places-filter-empty');
+        var total = cards.length;
+        var activeCategory = 'all';
+
+        function applyFilters() {
+          var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+          var visible = 0;
+          cards.forEach(function (card) {
+            var catOk = activeCategory === 'all' || card.getAttribute('data-category') === activeCategory;
+            var haystack = (card.getAttribute('data-search') || '').toLowerCase();
+            var queryOk = !query || haystack.indexOf(query) !== -1;
+            var show = catOk && queryOk;
+            card.style.display = show ? '' : 'none';
+            if (show) visible++;
+          });
+          if (countEl) {
+            countEl.textContent = 'Showing ' + visible + ' of ' + total;
+          }
+          if (emptyEl) {
+            emptyEl.style.display = visible === 0 && total > 0 ? '' : 'none';
+          }
+        }
+
+        function setCategory(category) {
+          var matched = false;
+          buttons.forEach(function (btn) {
+            var active = btn.getAttribute('data-filter') === category;
+            btn.classList.toggle('is-active', active);
+            if (active) matched = true;
+          });
+          if (!matched) {
+            category = 'all';
+            buttons.forEach(function (btn) {
+              btn.classList.toggle('is-active', btn.getAttribute('data-filter') === 'all');
+            });
+          }
+          activeCategory = category;
+          applyFilters();
+        }
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var category = btn.getAttribute('data-filter');
+            setCategory(category);
+            var url = category === 'all' ? '/places/' : '/places/?category=' + encodeURIComponent(category);
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, '', url);
+            }
+          });
+        });
+
+        if (searchInput) {
+          searchInput.addEventListener('input', applyFilters);
+        }
+
+        var params = new URLSearchParams(window.location.search);
+        var initial = params.get('category');
+        if (initial) {
+          setCategory(initial);
+        }
+      })();
+    </script>
+</body>
+</html>

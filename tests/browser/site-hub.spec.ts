@@ -11,9 +11,89 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
     await expect(page.locator('.route-card')).toHaveCount(4);
 
     // Top bar links present
+    await expect(page.locator('.site-header a[href="/routes/"]').first()).toBeVisible();
+    await expect(page.locator('.site-header a[href="/places/"]').first()).toBeVisible();
+    await expect(page.locator('.site-header a[href="/alerts/"]').first()).toBeVisible();
     await expect(page.locator('.site-header a[href="/map/"]').first()).toBeVisible();
     await expect(page.locator('.site-header a[href="/blog/"]').first()).toBeVisible();
     await expect(page.locator('.site-header a[href="/about/"]').first()).toBeVisible();
+
+    // Footer links present
+    await expect(page.locator('.site-footer a[href="/routes/"]')).toBeVisible();
+    await expect(page.locator('.site-footer a[href="/places/"]')).toBeVisible();
+    await expect(page.locator('.site-footer a[href="/alerts/"]')).toBeVisible();
+    await expect(page.locator('.site-footer a[href="/map/"]')).toBeVisible();
+    await expect(page.locator('.site-footer a[href="/blog/"]')).toBeVisible();
+    await expect(page.locator('.site-footer a[href="/about/"]')).toBeVisible();
+
+    // Featured route cards link to static /routes/<slug>/ pages
+    const routeCards = page.locator('.route-card');
+    const cardCount = await routeCards.count();
+    for (let i = 0; i < cardCount; i++) {
+      await expect(routeCards.nth(i)).toHaveAttribute('href', /^\/routes\/[^/]+\/$/);
+    }
+
+    await routeCards.first().click();
+    await expect(page).toHaveURL(/\/routes\/[^/]+\/$/);
+    await expect(page.getByRole('link', { name: 'Download GPX' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open on interactive map' })).toBeVisible();
+  });
+
+  test('routes and places directory pages list catalog entries and filter by category', async ({ page, request }) => {
+    const index = await (await request.get('/catalog-index.json')).json();
+    const expectedRoutes = index.objects.filter((o: any) => o.key.kind === 'route').length;
+    const expectedPlaces = index.objects.filter((o: any) => o.key.kind === 'place').length;
+
+    const routesResp = await page.goto('/routes/');
+    expect(routesResp?.status()).toBe(200);
+    await expect(page.locator('h1')).toContainText('Central Texas Motorcycle Routes');
+    const allRouteCards = page.locator('#routes-grid .route-card');
+    await expect(allRouteCards).toHaveCount(expectedRoutes);
+    await expect(allRouteCards.first()).toHaveAttribute('href', /^\/routes\/[^/]+\/$/);
+
+    const routeFilterTabs = page.locator('.filter-tab[data-filter]');
+    const firstNonAllRouteFilter = routeFilterTabs.nth(1);
+    const routeFilterSlug = await firstNonAllRouteFilter.getAttribute('data-filter');
+    await firstNonAllRouteFilter.click();
+    await expect(page).toHaveURL(new RegExp(`/routes/\\?category=${routeFilterSlug}`));
+    const visibleRoutes = page.locator(`#routes-grid .route-card[data-category="${routeFilterSlug}"]`);
+    expect(await visibleRoutes.count()).toBeGreaterThan(0);
+    expect(await visibleRoutes.count()).toBeLessThan(expectedRoutes);
+
+    // Search combines with category reset
+    await routeFilterTabs.first().click();
+    await page.locator('#routes-search').fill('Twisted Sisters');
+    await expect(page.locator('#routes-visible-count')).toContainText(`Showing 1 of ${expectedRoutes}`);
+
+    const placesResp = await page.goto('/places/');
+    expect(placesResp?.status()).toBe(200);
+    await expect(page.locator('h1')).toContainText('Central Texas Stops & Places');
+    const allPlaceCards = page.locator('#places-grid .place-card');
+    await expect(allPlaceCards).toHaveCount(expectedPlaces);
+    await expect(allPlaceCards.first().locator('.place-card-title a')).toHaveAttribute('href', /^\/places\/[^/]+\/$/);
+
+    const placeFilterTabs = page.locator('.filter-tab[data-filter]');
+    const firstNonAllPlaceFilter = placeFilterTabs.nth(1);
+    const placeFilterSlug = await firstNonAllPlaceFilter.getAttribute('data-filter');
+    await firstNonAllPlaceFilter.click();
+    await expect(page).toHaveURL(new RegExp(`/places/\\?category=${placeFilterSlug}`));
+    const visiblePlaces = page.locator(`#places-grid .place-card[data-category="${placeFilterSlug}"]`);
+    expect(await visiblePlaces.count()).toBeGreaterThan(0);
+    expect(await visiblePlaces.count()).toBeLessThan(expectedPlaces);
+
+    // Search filters places
+    await placeFilterTabs.first().click();
+    await page.locator('#places-search').fill('Bankersmith');
+    await expect(page.locator('#places-visible-count')).toContainText(new RegExp(`Showing [1-9]\\d* of ${expectedPlaces}`));
+
+    // Cross-links on route and place pages
+    await page.goto('/routes/the-three-twisted-sisters-circuit/');
+    await expect(page.locator('.more-routes a[href^="/routes/"]').first()).toBeVisible();
+    await page.goto('/places/bankersmith-ghost-town-saloon/');
+    await expect(page.locator('h1')).toContainText('Bankersmith');
+    if (await page.locator('.place-routes').count() > 0) {
+      await expect(page.locator('.place-routes a[href^="/routes/"]').first()).toBeVisible();
+    }
   });
 
   test('legacy root query ?kind=route&id=... redirects cleanly to /map/', async ({ page, isMobile }) => {
@@ -31,12 +111,13 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
 
     // Filter tabs work
     await page.locator('.filter-tab[data-filter="story"]').click();
-    await expect(page.locator('#blog-filter-empty')).toBeVisible();
+    await expect(page.locator('.post-card[data-kind="story"]').first()).toBeVisible();
+    await expect(page.locator('.post-card[data-kind="announcement"]').first()).toBeHidden();
     await page.locator('.filter-tab[data-filter="announcement"]').click();
     await expect(page.locator('.post-card[data-kind="announcement"]').first()).toBeVisible();
 
     // Open published welcome post
-    await page.locator('.post-card-title a').first().click();
+    await page.locator('.post-card-title a[href="/blog/welcome-to-ride-atlas/"]').click();
     await expect(page).toHaveURL(/\/blog\/welcome-to-ride-atlas\//);
     await expect(page.locator('h1')).toContainText('Welcome to Ride Atlas');
     await expect(page.locator('.related-routes-box')).toBeVisible();

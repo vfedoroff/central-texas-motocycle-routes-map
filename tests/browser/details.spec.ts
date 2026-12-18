@@ -531,9 +531,12 @@ test.describe('object selection and details', () => {
     expect(copiedText).not.toContain('twisted+sisters');
     expect(copiedText).not.toContain('query=');
 
-    // Open copied URL in page
+    // Open copied URL in page (stays on static route page, CTA opens interactive map)
     await page.goto(copiedText);
-    await expect(page).toHaveURL(/kind=route&id=the-three-twisted-sisters-circuit/);
+    await expect(page).toHaveURL(/\/routes\/the-three-twisted-sisters-circuit\/$/);
+    await expect(page.locator('h1')).toContainText('The Three Twisted Sisters');
+    await page.getByRole('link', { name: 'Open on interactive map' }).click();
+    await expect(page).toHaveURL(/\/map\/\?kind=route&id=the-three-twisted-sisters-circuit/);
     const newPanel = getPanel(page, isMobile);
     await expect(newPanel.locator('.detail-view')).toBeVisible();
     await expect(newPanel.locator('.detail-title')).toContainText('The Three Twisted Sisters');

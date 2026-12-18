@@ -96,7 +96,7 @@ pub fn route_places_with_config(
             resolved_stops.push(StopDetail {
                 key: place.key.clone(),
                 title: place.title.clone(),
-                page_url: format!("/places/{}/index.html", place.key.id),
+                page_url: format!("/places/{}/", place.key.id),
                 coordinates: *coordinates,
                 note: stop.note.clone(),
             });
@@ -129,7 +129,7 @@ pub fn route_places_with_config(
                 nearby_candidates.push(NearbyPlace {
                     key: obj.key.clone(),
                     title: obj.title.clone(),
-                    page_url: format!("/places/{}/index.html", obj.key.id),
+                    page_url: format!("/places/{}/", obj.key.id),
                     coordinates: *coordinates,
                     distance_m: (dist * 10.0).round() / 10.0, // 1 decimal place
                 });

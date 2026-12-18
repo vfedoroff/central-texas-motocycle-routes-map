@@ -121,7 +121,7 @@ fn resolve_related(
             resolved.push(RelatedObject {
                 key: target.key.clone(),
                 title: target.title.clone(),
-                page_url: format!("/{}/{}/index.html", kind_str, target.key.id),
+                page_url: format!("/{}/{}/", kind_str, target.key.id),
             });
         }
     }
@@ -294,7 +294,94 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         &manual_conditions_json,
     )?;
 
-    // 6. Generate details and geometries for each object
+    // 6. Precompute route <-> place links deterministically, then generate details and geometries
+    let mut places_by_route: std::collections::BTreeMap<
+        String,
+        crate::places_along_route::RoutePlaces,
+    > = std::collections::BTreeMap::new();
+    let mut routes_by_place_raw: std::collections::BTreeMap<
+        String,
+        Vec<(bool, f64, crate::pages::PlaceRouteLink)>,
+    > = std::collections::BTreeMap::new();
+
+    for obj in &catalog.objects {
+        if let CatalogPayload::Route {
+            category,
+            color,
+            distance_mi,
+            route_type,
+            ..
+        } = &obj.payload
+        {
+            let places = route_places(obj, &catalog);
+            let route_type_label = match route_type {
+                catalog_model::RouteType::Loop => "Loop".to_string(),
+                catalog_model::RouteType::Corridor => "Corridor".to_string(),
+            };
+            let distance_label = format!("{:.1} mi", distance_mi);
+            let page_url = format!("/routes/{}/", obj.key.id);
+
+            for stop in &places.stops {
+                routes_by_place_raw
+                    .entry(stop.key.id.clone())
+                    .or_default()
+                    .push((
+                        true,
+                        0.0,
+                        crate::pages::PlaceRouteLink {
+                            title: obj.title.clone(),
+                            page_url: page_url.clone(),
+                            category: category.clone(),
+                            color: color.clone(),
+                            distance_label: distance_label.clone(),
+                            route_type_label: route_type_label.clone(),
+                            relation_label: "Authored stop".to_string(),
+                        },
+                    ));
+            }
+            for near in &places.nearby_places {
+                routes_by_place_raw
+                    .entry(near.key.id.clone())
+                    .or_default()
+                    .push((
+                        false,
+                        near.distance_m,
+                        crate::pages::PlaceRouteLink {
+                            title: obj.title.clone(),
+                            page_url: page_url.clone(),
+                            category: category.clone(),
+                            color: color.clone(),
+                            distance_label: distance_label.clone(),
+                            route_type_label: route_type_label.clone(),
+                            relation_label: "Nearby route".to_string(),
+                        },
+                    ));
+            }
+            places_by_route.insert(obj.key.id.clone(), places);
+        }
+    }
+
+    let mut routes_by_place: std::collections::BTreeMap<String, Vec<crate::pages::PlaceRouteLink>> =
+        std::collections::BTreeMap::new();
+    for (place_id, mut entries) in routes_by_place_raw {
+        entries.sort_by(|a, b| {
+            b.0.cmp(&a.0)
+                .then_with(|| a.1.total_cmp(&b.1))
+                .then_with(|| {
+                    a.2.title
+                        .to_ascii_lowercase()
+                        .cmp(&b.2.title.to_ascii_lowercase())
+                })
+                .then_with(|| a.2.page_url.cmp(&b.2.page_url))
+        });
+        let mut seen = std::collections::BTreeSet::new();
+        let links = entries
+            .into_iter()
+            .filter_map(|(_, _, link)| seen.insert(link.page_url.clone()).then_some(link))
+            .collect();
+        routes_by_place.insert(place_id, links);
+    }
+
     for obj in &catalog.objects {
         match &obj.payload {
             CatalogPayload::Route {
@@ -355,8 +442,8 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     serde_json::to_string(&download_geojson)?,
                 )?;
 
-                // Resolve stops & nearby places
-                let places = route_places(obj, &catalog);
+                // Resolve stops & nearby places (reusing precomputed map)
+                let places = places_by_route.remove(&obj.key.id).unwrap_or_default();
                 let related = resolve_related(&obj.related, &catalog);
                 let photos = process_photos(&obj.photos, &canonical_root, staging_root)?;
 
@@ -420,10 +507,17 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 })?;
                 let page_dir = staging_root.join(format!("routes/{}", obj.key.id));
                 fs::create_dir_all(&page_dir)?;
-                let page_html = crate::pages::render_route_page_with_preview(
+                let more_routes = crate::pages::related_routes_for_route(
+                    &obj.key.id,
+                    Some(category),
+                    &catalog.objects,
+                    4,
+                );
+                let page_html = crate::pages::render_route_page_with_related(
                     &detail,
                     production_url,
                     build_config.environment == "development",
+                    more_routes,
                 )?;
                 fs::write(page_dir.join("index.html"), page_html)?;
             }
@@ -565,10 +659,12 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 // Static HTML page
                 let page_dir = staging_root.join(format!("places/{}", obj.key.id));
                 fs::create_dir_all(&page_dir)?;
-                let page_html = crate::pages::render_place_page_with_preview(
+                let nearby_routes = routes_by_place.remove(&obj.key.id).unwrap_or_default();
+                let page_html = crate::pages::render_place_page_with_routes(
                     &detail,
                     production_url,
                     build_config.environment == "development",
+                    nearby_routes,
                 )?;
                 fs::write(page_dir.join("index.html"), page_html)?;
             }
@@ -586,6 +682,16 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         &visible_posts,
     )?;
     fs::write(staging_root.join("index.html"), home_html)?;
+
+    let routes_dir = staging_root.join("routes");
+    fs::create_dir_all(&routes_dir)?;
+    let routes_index_html = crate::pages::render_routes_index(production_url, &catalog.objects)?;
+    fs::write(routes_dir.join("index.html"), routes_index_html)?;
+
+    let places_dir = staging_root.join("places");
+    fs::create_dir_all(&places_dir)?;
+    let places_index_html = crate::pages::render_places_index(production_url, &catalog.objects)?;
+    fs::write(places_dir.join("index.html"), places_index_html)?;
 
     let blog_dir = staging_root.join("blog");
     fs::create_dir_all(&blog_dir)?;

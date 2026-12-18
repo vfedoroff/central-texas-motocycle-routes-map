@@ -51,6 +51,6 @@ Curated non-TxDOT road status advisories live in `content/road-advisories.json` 
 
 ## Git and release
 
-Shared route links must use `/routes/{id}/` so social crawlers can read the static page without JavaScript. Keep Open Graph and X card metadata specific to the ride, with absolute image URLs. Generate preview images from route geometry during the catalog build; do not edit generated images by hand. Preview images include the ride title, distance, and Ride Atlas branding. Shared pages open the selected ride on the interactive map for visitors; retain a readable page and preview image when JavaScript is unavailable. Use one Share ride action with native sharing and a clipboard fallback.
+Shared route links must use `/routes/{id}/` so social crawlers can read the static page without JavaScript. Keep Open Graph and X card metadata specific to the ride, with absolute image URLs. Generate preview images from route geometry during the catalog build; do not edit generated images by hand. Preview images include the ride title, distance, and Ride Atlas branding. Shared pages (`/routes/{id}/` and `/alerts/`) remain full static, search-indexable pages without JavaScript redirects, displaying route/alert details, preview images, GPX downloads, and an "Open on interactive map" button. Use one Share ride action with native sharing and a clipboard fallback.
 
 Create signed Conventional Commits when requested. Push only when authorized. Internal docs, QA records and plans remain local and ignored. Netlify builds production output from main using netlify.toml.

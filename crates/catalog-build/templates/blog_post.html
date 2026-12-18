@@ -20,6 +20,10 @@
     {% endif %}
     <meta name="twitter:title" content="{{ title }}">
     <meta name="twitter:description" content="{{ description }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
     <link rel="stylesheet" href="/static/site.css">
     <script type="application/ld+json">{{ json_ld|safe }}</script>
@@ -33,8 +37,10 @@
             </a>
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="/" class="nav-link">Home</a>
-                <a href="/map/" class="nav-link">Map</a>
-                <a href="/blog/" class="nav-link is-active" aria-current="page">Blog</a>
+                <a href="/routes/" class="nav-link">Routes</a>
+                <a href="/places/" class="nav-link">Places</a>
+                <a href="/alerts/" class="nav-link">Alerts</a>
+                <a href="/blog/" class="nav-link is-active">Blog</a>
                 <a href="/about/" class="nav-link">About</a>
                 <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
             </nav>
@@ -76,11 +82,11 @@
                 <h2>Routes Mentioned in This Post</h2>
                 <div class="related-routes-grid">
                     {% for route in &related_routes %}
-                    <a href="{{ route.map_url }}" class="related-route-link">
+                    <a href="{{ route.page_url }}" class="related-route-link">
                         <span class="related-route-stripe" style="background-color: {{ route.color }};"></span>
                         <div>
                             <div style="font-weight: 700; font-size: 14px;">{{ route.title }}</div>
-                            <div style="font-size: 12.5px; color: var(--muted);">{{ route.distance_label }} · {{ route.route_type_label }} · Open on Map &rarr;</div>
+                            <div style="font-size: 12.5px; color: var(--muted);">{{ route.distance_label }} · {{ route.route_type_label }} · View route &rarr;</div>
                         </div>
                     </a>
                     {% endfor %}
@@ -93,10 +99,10 @@
                 <h2>Stops &amp; Places Mentioned</h2>
                 <div class="related-routes-grid">
                     {% for place in &related_places %}
-                    <a href="{{ place.map_url }}" class="related-route-link">
+                    <a href="{{ place.page_url }}" class="related-route-link">
                         <div>
                             <div style="font-weight: 700; font-size: 14px;">{{ place.title }}</div>
-                            <div style="font-size: 12.5px; color: var(--muted);">Open on Map &rarr;</div>
+                            <div style="font-size: 12.5px; color: var(--muted);">View place &rarr;</div>
                         </div>
                     </a>
                     {% endfor %}
@@ -111,11 +117,15 @@
             <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
             <div class="footer-links">
                 <a href="/">Home</a>
+                <a href="/routes/">Routes</a>
+                <a href="/places/">Places</a>
+                <a href="/alerts/">Alerts</a>
                 <a href="/map/">Map</a>
                 <a href="/blog/">Blog</a>
                 <a href="/blog/feed.xml">RSS</a>
                 <a href="/about/">About</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
     </footer>

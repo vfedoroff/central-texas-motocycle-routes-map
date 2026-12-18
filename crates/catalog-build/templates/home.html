@@ -11,7 +11,17 @@
     <meta property="og:title" content="Ride Atlas — Central Texas Motorcycle Routes">
     <meta property="og:description" content="Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country.">
     <meta property="og:url" content="{{ canonical_url }}">
+    {% if let Some(img) = &og_image_url %}
+    <meta property="og:image" content="{{ img }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Central Texas Hill Country motorcycle route preview on Ride Atlas">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ img }}">
+    {% else %}
     <meta name="twitter:card" content="summary">
+    {% endif %}
     <meta name="twitter:title" content="Ride Atlas — Central Texas Motorcycle Routes">
     <meta name="twitter:description" content="Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country.">
     <link rel="manifest" href="/manifest.webmanifest">
@@ -36,7 +46,9 @@
             </a>
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="/" class="nav-link is-active" aria-current="page">Home</a>
-                <a href="/map/" class="nav-link">Map</a>
+                <a href="/routes/" class="nav-link">Routes</a>
+                <a href="/places/" class="nav-link">Places</a>
+                <a href="/alerts/" class="nav-link">Alerts</a>
                 <a href="/blog/" class="nav-link">Blog</a>
                 <a href="/about/" class="nav-link">About</a>
                 <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
@@ -70,9 +82,10 @@
                 </div>
                 <div class="quick-jumps">
                     <span class="quick-jumps-label">Jump to:</span>
-                    <a href="/map/" class="jump-chip">All {{ route_count }} Routes</a>
+                    <a href="/routes/" class="jump-chip">All {{ route_count }} Routes</a>
+                    <a href="/places/" class="jump-chip">{{ place_count }} Stops &amp; Places</a>
+                    <a href="/alerts/" class="jump-chip">Road Alerts</a>
                     <a href="/blog/?type=announcement" class="jump-chip">Announcements</a>
-                    <a href="/blog/?type=story" class="jump-chip">Ride Stories</a>
                     <a href="/about/" class="jump-chip">How It Works</a>
                 </div>
             </div>
@@ -128,13 +141,13 @@
         <section aria-labelledby="featured-heading">
             <div class="section-head">
                 <h2 id="featured-heading" class="section-title">Featured Starter Rides</h2>
-                <a href="/map/" class="section-link">View all {{ route_count }} routes on map &rarr;</a>
+                <a href="/routes/" class="section-link">Browse all {{ route_count }} routes &rarr;</a>
             </div>
             <div class="featured-grid">
                 {% for route in &featured_routes %}
-                <a href="{{ route.map_url }}" class="route-card">
+                <a href="{{ route.page_url }}" class="route-card">
                     <div class="route-card-media">
-                        <img src="{{ route.image_url }}" alt="{{ route.title }} route map preview" class="route-card-img" loading="lazy" width="1200" height="630">
+                        <img src="{{ route.image_url }}" alt="{{ route.title }} route map preview" class="route-card-img" loading="lazy" decoding="async" width="1200" height="630">
                         <span class="route-card-badge">
                             <span class="route-color-dot" style="background-color: {{ route.color }};"></span>
                             {{ route.distance_label }} · {{ route.route_type_label }}
@@ -189,6 +202,10 @@
         <div class="site-footer-inner">
             <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
             <div class="footer-links">
+                <a href="/">Home</a>
+                <a href="/routes/">Routes</a>
+                <a href="/places/">Places</a>
+                <a href="/alerts/">Alerts</a>
                 <a href="/map/">Map</a>
                 <a href="/blog/">Blog</a>
                 <a href="/blog/feed.xml">RSS</a>

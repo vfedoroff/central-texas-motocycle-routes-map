@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Central Texas Motorcycle Routes — Ride Atlas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across Central Texas and the Hill Country, with GPX downloads and interactive maps.">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ride Atlas">
+    <meta property="og:title" content="Central Texas Motorcycle Routes — Ride Atlas">
+    <meta property="og:description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across Central Texas and the Hill Country, with GPX downloads and interactive maps.">
+    <meta property="og:url" content="{{ canonical_url }}">
+    {% if let Some(img) = &og_image_url %}
+    <meta property="og:image" content="{{ img }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Central Texas motorcycle routes preview on Ride Atlas">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ img }}">
+    {% else %}
+    <meta name="twitter:card" content="summary">
+    {% endif %}
+    <meta name="twitter:title" content="Central Texas Motorcycle Routes — Ride Atlas">
+    <meta name="twitter:description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across Central Texas and the Hill Country, with GPX downloads and interactive maps.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
+    <link rel="stylesheet" href="/static/site.css">
+    <script type="application/ld+json">{{ json_ld|safe }}</script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link">
+                <span class="brand-mark" aria-hidden="true">RA</span>
+                <span>Ride Atlas</span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/routes/" class="nav-link is-active" aria-current="page">Routes</a>
+                <a href="/places/" class="nav-link">Places</a>
+                <a href="/alerts/" class="nav-link">Alerts</a>
+                <a href="/blog/" class="nav-link">Blog</a>
+                <a href="/about/" class="nav-link">About</a>
+                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="site-wrap page-main">
+        <section>
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Routes</span>
+            </nav>
+
+            <div class="section-head">
+                <div>
+                    <h1 class="hero-title" style="margin-bottom: 6px;">Central Texas Motorcycle Routes</h1>
+                    <p class="hero-lead" style="margin-bottom: 0;">{{ route_count }} curated paved loops and scenic corridors across the Hill Country, each with ride notes, maps, and GPX downloads.</p>
+                </div>
+                <a href="/map/" class="btn-primary">Open on interactive map</a>
+            </div>
+
+            <div class="blog-filter-bar">
+                <div class="directory-search-row">
+                    <label for="routes-search" class="sr-only">Filter routes by name, road, or category</label>
+                    <input id="routes-search" type="search" class="directory-search-input" placeholder="Search routes by name or road (e.g. RM 337, Willow City)..." autocomplete="off">
+                    <span id="routes-visible-count" class="directory-count" aria-live="polite">Showing {{ route_count }} of {{ route_count }}</span>
+                </div>
+                {% if !categories.is_empty() %}
+                <div class="filter-tabs" role="group" aria-label="Filter routes by category">
+                    <button type="button" class="filter-tab is-active" data-filter="all">All Routes ({{ route_count }})</button>
+                    {% for cat in &categories %}
+                    <button type="button" class="filter-tab" data-filter="{{ cat.slug }}">{{ cat.label }} ({{ cat.count }})</button>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            {% if routes.is_empty() %}
+            <div class="empty-state">
+                <p>No routes published yet. Check back soon or explore the <a href="/map/">interactive map</a>.</p>
+            </div>
+            {% else %}
+            <div class="featured-grid routes-directory-grid" id="routes-grid">
+                {% for route in &routes %}
+                <a href="{{ route.page_url }}" class="route-card" data-category="{{ route.category_slug }}" data-search="{{ route.title }} {{ route.via }} {{ route.category }} {{ route.summary }}">
+                    <div class="route-card-media">
+                        <img src="{{ route.image_url }}" alt="{{ route.title }} route map preview" class="route-card-img"{% if route.lazy_image %} loading="lazy"{% endif %}{% if route.eager_high_priority %} fetchpriority="high"{% endif %} decoding="async" width="1200" height="630">
+                        <span class="route-card-badge">
+                            <span class="route-color-dot" style="background-color: {{ route.color }};"></span>
+                            {{ route.distance_label }} · {{ route.route_type_label }}
+                        </span>
+                    </div>
+                    <div class="route-card-body">
+                        <div class="route-card-meta">
+                            <span>{{ route.category }}</span>
+                        </div>
+                        <h2 class="route-card-title">{{ route.title }}</h2>
+                        <p class="route-card-summary">{{ route.summary }}</p>
+                        {% if !route.via.is_empty() %}
+                        <p class="route-card-via">Via {{ route.via }}</p>
+                        {% endif %}
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            <div class="empty-state" id="routes-filter-empty" style="display: none;">
+                <p>No routes match your current filter.</p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/">Home</a>
+                <a href="/routes/">Routes</a>
+                <a href="/places/">Places</a>
+                <a href="/alerts/">Alerts</a>
+                <a href="/map/">Map</a>
+                <a href="/blog/">Blog</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="/about/">About</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+      (function () {
+        var buttons = document.querySelectorAll('.filter-tab[data-filter]');
+        var searchInput = document.getElementById('routes-search');
+        var countEl = document.getElementById('routes-visible-count');
+        var cards = document.querySelectorAll('#routes-grid .route-card[data-category]');
+        var emptyEl = document.getElementById('routes-filter-empty');
+        var total = cards.length;
+        var activeCategory = 'all';
+
+        function applyFilters() {
+          var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+          var visible = 0;
+          cards.forEach(function (card) {
+            var catOk = activeCategory === 'all' || card.getAttribute('data-category') === activeCategory;
+            var haystack = (card.getAttribute('data-search') || '').toLowerCase();
+            var queryOk = !query || haystack.indexOf(query) !== -1;
+            var show = catOk && queryOk;
+            card.style.display = show ? '' : 'none';
+            if (show) visible++;
+          });
+          if (countEl) {
+            countEl.textContent = 'Showing ' + visible + ' of ' + total;
+          }
+          if (emptyEl) {
+            emptyEl.style.display = visible === 0 && total > 0 ? '' : 'none';
+          }
+        }
+
+        function setCategory(category) {
+          var matched = false;
+          buttons.forEach(function (btn) {
+            var active = btn.getAttribute('data-filter') === category;
+            btn.classList.toggle('is-active', active);
+            if (active) matched = true;
+          });
+          if (!matched) {
+            category = 'all';
+            buttons.forEach(function (btn) {
+              btn.classList.toggle('is-active', btn.getAttribute('data-filter') === 'all');
+            });
+          }
+          activeCategory = category;
+          applyFilters();
+        }
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var category = btn.getAttribute('data-filter');
+            setCategory(category);
+            var url = category === 'all' ? '/routes/' : '/routes/?category=' + encodeURIComponent(category);
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState(null, '', url);
+            }
+          });
+        });
+
+        if (searchInput) {
+          searchInput.addEventListener('input', applyFilters);
+        }
+
+        var params = new URLSearchParams(window.location.search);
+        var initial = params.get('category');
+        if (initial) {
+          setCategory(initial);
+        }
+      })();
+    </script>
+</body>
+</html>

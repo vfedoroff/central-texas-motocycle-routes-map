@@ -1259,6 +1259,8 @@ pub fn App() -> impl IntoView {
     let loader_state_sync = loader_state.clone();
     let nearby_keys = std::sync::Arc::new(std::sync::Mutex::new(Vec::<ObjectKey>::new()));
     let nearby_token = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let nearby_signature =
+        std::sync::Arc::new(std::sync::Mutex::new(Option::<Vec<ObjectKey>>::None));
     Effect::new(move |_| {
         let cat_opt = catalog.get();
         let cur_state = state.get();
@@ -1266,12 +1268,6 @@ pub fn App() -> impl IntoView {
 
         if let (Some(cat), Ok(lock)) = (cat_opt, map_cell_sync.lock()) {
             if let Some(map) = lock.as_ref() {
-                let token = nearby_token.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
-                if let Ok(mut keys) = nearby_keys.lock() {
-                    for key in keys.drain(..) {
-                        map.remove_overview(&key);
-                    }
-                }
                 // 1. Synchronize Places (global overlay, Places tab, or auto-revealed stops for selected Route)
                 let cur_detail = detail_data.get();
                 if cur_state.places_overlay_visible || cur_state.filter.kind == ObjectKind::Place {
@@ -1370,6 +1366,23 @@ pub fn App() -> impl IntoView {
                                 Some(&cur_state.saved_keys),
                             )
                         };
+                        let unchanged = nearby_signature
+                            .lock()
+                            .map(|sig| sig.as_ref() == Some(&keys))
+                            .unwrap_or(false);
+                        if unchanged {
+                            return;
+                        }
+                        if let Ok(mut sig) = nearby_signature.lock() {
+                            *sig = Some(keys.clone());
+                        }
+                        let token =
+                            nearby_token.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+                        if let Ok(mut prev) = nearby_keys.lock() {
+                            for key in prev.drain(..) {
+                                map.remove_overview(&key);
+                            }
+                        }
                         let points: Vec<_> = cat
                             .objects
                             .iter()
@@ -1438,8 +1451,31 @@ pub fn App() -> impl IntoView {
                                 }
                             }
                         });
+                    } else {
+                        if let Ok(mut sig) = nearby_signature.lock() {
+                            *sig = None;
+                        }
+                        let _ = nearby_token.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        if let Ok(mut prev) = nearby_keys.lock() {
+                            for key in prev.drain(..) {
+                                map.remove_overview(&key);
+                            }
+                        }
                     }
                     return;
+                }
+
+                // Clear nearby routes when leaving Places mode or selecting a Route/Road.
+                if let Ok(mut sig) = nearby_signature.lock() {
+                    if sig.is_some() {
+                        *sig = None;
+                    }
+                }
+                let _ = nearby_token.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                if let Ok(mut prev) = nearby_keys.lock() {
+                    for key in prev.drain(..) {
+                        map.remove_overview(&key);
+                    }
                 }
 
                 // 2. Synchronize Overview Lines
@@ -1771,7 +1807,10 @@ pub fn App() -> impl IntoView {
                 <nav class="map-top-nav" aria-label="Site navigation">
                     <a href="/" class="map-nav-link">"Home"</a>
                     <a href="/map/" class="map-nav-link is-active" aria-current="page">"Map"</a>
-                    <a href="/blog/" class="map-nav-link">"Blog"</a>
+                    <a href="/routes/" class="map-nav-link">"Routes"</a>
+                    <a href="/places/" class="map-nav-link map-nav-secondary">"Places"</a>
+                    <a href="/alerts/" class="map-nav-link">"Alerts"</a>
+                    <a href="/blog/" class="map-nav-link map-nav-secondary">"Blog"</a>
                     <a href="/about/" class="map-nav-link map-nav-about">"About"</a>
                 </nav>
                 <div class="map-top-actions">
@@ -1787,6 +1826,8 @@ pub fn App() -> impl IntoView {
                     {move || if overflow_menu_open.get() {
                         view! {
                             <div class="map-overflow-menu" role="menu">
+                                <a href="/places/" class="overflow-menu-item overflow-only-mobile" role="menuitem">"Places"</a>
+                                <a href="/blog/" class="overflow-menu-item overflow-only-mobile" role="menuitem">"Blog"</a>
                                 <a href="/about/" class="overflow-menu-item overflow-only-mobile" role="menuitem">"About Ride Atlas"</a>
                                 <button
                                     type="button"
