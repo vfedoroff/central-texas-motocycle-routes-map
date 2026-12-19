@@ -111,23 +111,25 @@ body {
 }
 
 .map-nav-link {
-  padding: 5px 10px;
-  border-radius: 7px;
+  padding: 6px 8px;
+  border-radius: 6px;
   text-decoration: none;
   font-size: 13px;
   font-weight: 600;
   color: var(--color-text-muted);
+  border-bottom: 2px solid transparent;
   white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 .map-nav-link:hover {
   color: var(--color-text-primary);
-  background-color: var(--color-bg);
+  border-bottom-color: var(--color-border);
 }
 
 .map-nav-link.is-active {
   color: var(--color-text-primary);
-  background-color: var(--color-bg);
+  border-bottom-color: var(--color-primary);
 }
 
 .map-top-actions {
