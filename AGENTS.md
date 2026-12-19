@@ -49,6 +49,16 @@ References: [ColorBrewer map color guidance](https://colorbrewer2.org/) and [Esr
 
 Curated non-TxDOT road status advisories live in `content/road-advisories.json` and follow `config/road-advisories.schema.json` and `ROAD_ADVISORIES.md`. Read `ROAD_ADVISORIES.md` and `config/road-advisories.schema.json` before generating or updating entries: cite a factual `source_label` (and HTTPS `source_url` when available), set `verified_on` plus either `valid_for_days` or `valid_until` (max 180 days), keep editorial/agent notes in the internal `comment` field (stripped from public outputs), and run `cargo xtask validate`.
 
+### Illustrations
+
+Use a consistent **Vintage Texas Screenprint** style for editorial illustrations (404 page, blog covers, empty states, and guides):
+
+- **Style:** Mid-century 1950s–60s WPA / Texas travel-poster silkscreen aesthetic with subtle matte print grain, clean flat color blocking, and crisp subtle foreground linework so motorcycle and road-sign details remain sharp at small card sizes.
+- **Framing:** Full-bleed edge-to-edge (no faded white paper vignette, borders, or poster title banners) so artwork fits cleanly inside rounded cards in both light (`#f8fafc` / `#ffffff`) and dark (`#0b1120` / `#111827`) color schemes.
+- **Palette:** Limited muted 6-tone Texas palette — warm limestone cream, ochre/mustard yellow, sage/olive cedar green, slate navy, burnt sienna/terracotta, and soft sky blue — harmonizing with Ride Atlas's slate UI and amber alert accents.
+- **Scenery & subjects:** Ground scenes in recognizable Texas Hill Country landscapes (terraced limestone bluffs, live oaks, cedar ridges, ranch fences, prickly pear, bluebonnets, Indian paintbrush). Keep motorcycle details accurate and avoid extraneous text outside authentic road signs.
+- **Delivery:** Author at 16:9 widescreen and ship optimized AVIF + JPEG fallback via `<picture>` with explicit `width`/`height` attributes and descriptive `alt` text (no `"Image of..."` prefix).
+
 ## Git and release
 
 Shared route links must use `/routes/{id}/` so social crawlers can read the static page without JavaScript. Keep Open Graph and X card metadata specific to the ride, with absolute image URLs. Generate preview images from route geometry during the catalog build; do not edit generated images by hand. Preview images include the ride title, distance, and Ride Atlas branding. Shared pages (`/routes/{id}/` and `/alerts/`) remain full static, search-indexable pages without JavaScript redirects, displaying route/alert details, preview images, GPX downloads, and an "Open on interactive map" button. Use one Share ride action with native sharing and a clipboard fallback.

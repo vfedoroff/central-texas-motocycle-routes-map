@@ -674,6 +674,16 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     // 7. Generate static CSS, Home page (/), Blog (/blog/, /blog/{id}/, /blog/feed.xml, /data/posts-index.json), About (/about/), and Privacy (/privacy/)
     fs::create_dir_all(staging_root.join("static"))?;
     fs::write(staging_root.join("static/site.css"), crate::pages::SITE_CSS)?;
+    fs::write(
+        staging_root.join("static/404-road-glide.avif"),
+        crate::pages::NOT_FOUND_IMAGE_AVIF,
+    )?;
+    fs::write(
+        staging_root.join("static/404-road-glide.jpg"),
+        crate::pages::NOT_FOUND_IMAGE_JPG,
+    )?;
+    let not_found_html = crate::pages::render_not_found_page()?;
+    fs::write(staging_root.join("404.html"), not_found_html)?;
 
     let home_html = crate::pages::render_home_page(
         production_url,

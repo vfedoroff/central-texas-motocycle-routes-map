@@ -50,4 +50,19 @@ test.describe('composed UI and static pages', () => {
     const missingResp = await request.get('/missing-static-file-404.html');
     expect(missingResp.status()).toBe(404);
   });
+
+  test('custom 404 page renders branded illustration and recovery links', async ({ page }) => {
+    const resp = await page.goto('/404.html');
+    expect(resp?.status()).toBe(200);
+    await expect(page.locator('h1')).toContainText("This road doesn't go through.");
+    const img = page.locator('.not-found-img');
+    await expect(img).toBeVisible();
+    const naturalWidth = await img.evaluate((el: HTMLImageElement) => el.naturalWidth);
+    expect(naturalWidth).toBeGreaterThan(0);
+    await expect(page.locator('.not-found-actions a[href="/map/"]')).toBeVisible();
+    await expect(page.locator('.not-found-actions a[href="/routes/"]')).toBeVisible();
+    await expect(page.locator('.not-found-actions a[href="/places/"]')).toBeVisible();
+    await expect(page.locator('.not-found-actions a[href="/alerts/"]')).toBeVisible();
+    await expect(page.locator('.not-found-actions a[href="/"]')).toBeVisible();
+  });
 });

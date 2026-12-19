@@ -1,5 +1,5 @@
 use catalog_build::pages::{
-    FeaturedRouteCard, PlaceRouteLink, render_about_page, render_blog_index,
+    FeaturedRouteCard, PlaceRouteLink, render_about_page, render_blog_index, render_not_found_page,
     render_place_page_with_preview, render_place_page_with_routes, render_privacy_page,
     render_road_page_with_preview, render_route_page_with_preview, render_route_page_with_related,
 };
@@ -927,4 +927,19 @@ fn test_home_page_route_cards_link_to_static_routes() {
     assert!(html.contains("href=\"/routes/\""));
     assert!(html.contains("href=\"/places/\""));
     assert!(html.contains("href=\"/alerts/\""));
+}
+
+#[test]
+fn test_render_not_found_page() {
+    let html = render_not_found_page().expect("render 404 page");
+    assert!(html.contains("noindex, follow"));
+    assert!(html.contains("/static/404-road-glide.avif"));
+    assert!(html.contains("/static/404-road-glide.jpg"));
+    assert!(html.contains("/static/site.css"));
+    assert!(html.contains("<h1"));
+    assert!(html.contains("href=\"/map/\""));
+    assert!(html.contains("href=\"/routes/\""));
+    assert!(html.contains("href=\"/places/\""));
+    assert!(html.contains("href=\"/alerts/\""));
+    assert!(html.contains("href=\"/\""));
 }

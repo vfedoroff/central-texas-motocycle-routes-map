@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 use url::Url;
 
 pub const SITE_CSS: &str = include_str!("../assets/site.css");
+pub const NOT_FOUND_IMAGE_AVIF: &[u8] = include_bytes!("../assets/404-road-glide.avif");
+pub const NOT_FOUND_IMAGE_JPG: &[u8] = include_bytes!("../assets/404-road-glide.jpg");
 
 fn serialize_json_ld(value: &Value) -> String {
     serde_json::to_string(value)
@@ -1314,6 +1316,14 @@ pub fn render_alerts_page(
         advisories,
     };
     template.render()
+}
+
+#[derive(Template)]
+#[template(path = "404.html")]
+pub struct NotFoundPageTemplate;
+
+pub fn render_not_found_page() -> Result<String, askama::Error> {
+    NotFoundPageTemplate.render()
 }
 
 /// Generate sitemap.xml for all catalog objects.
