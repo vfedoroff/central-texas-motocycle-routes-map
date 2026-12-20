@@ -1,0 +1,49 @@
+{
+  "address": "102 N Avenue D, Clifton, TX 76634",
+  "author_note": {
+    "text": "Breakfast-and-lunch café in Clifton's old Corner Pharmacy, with the original soda fountain, Italian marble bar and stained-glass bar back still serving floats and banana splits. Practical notes: Tuesday-Saturday 7 AM-4 PM only, closed Sunday and Monday — plan a ride day accordingly.",
+    "updated_on": "2026-12-20",
+    "visit_status": "planned"
+  },
+  "body_markdown": "The café has run since 2017 inside the old Corner Pharmacy building in downtown Clifton, a drugstore site going back to the late 1800s. The pharmacy is gone, but its best parts stayed: the working soda fountain, the Italian marble bar, the original stools and the stained-glass bar back. Order breakfast or lunch — biscuits and gravy is the local favorite — then finish at the fountain with a banana split or a Coke float. Clifton is the Norwegian Capital of Texas, and Bosque County's back roads around it — FM 219 toward Cranfills Gap, TX 22, FM 182 — are documented motorcycle touring country, all rolling ranch land and small Norse settlements.\n\nNearest town: Clifton (Bosque County).",
+  "coordinates": [
+    -97.574295,
+    31.783547
+  ],
+  "google_place_id": null,
+  "id": "corner-drug-cafe",
+  "photos": [],
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Corner%20Drug%20Cafe%20Clifton%20Texas",
+  "place_category": "food",
+  "related": [],
+  "schema_version": 1,
+  "sources": [
+    {
+      "accessed_on": "2026-12-20",
+      "title": "Corner Drug Café — official site",
+      "url": "https://cornerdrugcafe.com/"
+    },
+    {
+      "accessed_on": "2026-12-20",
+      "title": "Corner Drug Café | Texas Time Travel",
+      "url": "https://texastimetravel.com/directory/corner-drug-cafe/"
+    },
+    {
+      "accessed_on": "2026-12-20",
+      "title": "Norsemen of Texas — Ride Texas",
+      "url": "https://www.ridetexas.com/norsemen-of-texas/"
+    },
+    {
+      "accessed_on": "2026-12-20",
+      "title": "The Best Old-School Texas Soda Fountains Still Slinging Shakes — Traveller's Elixir",
+      "url": "https://www.travellerselixir.com/old-school-texas-soda-fountains/"
+    }
+  ],
+  "summary": "Breakfast-and-lunch café in Clifton's old Corner Pharmacy, with the original soda fountain, Italian marble bar and stained-glass bar back still serving floats and banana splits.",
+  "tags": [
+    "food",
+    "clifton"
+  ],
+  "title": "Corner Drug Café",
+  "updated_on": "2026-12-20"
+}
