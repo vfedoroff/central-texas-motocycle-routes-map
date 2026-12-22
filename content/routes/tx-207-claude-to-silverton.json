@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "body_markdown": "TX 207 leaves the flat Panhandle plains south of Claude and runs along the edge of Palo Duro Canyon, the second-largest canyon in the United States. The canyon opens up beside the road with no warning from the flat land before it — layered walls in orange, red and purple — then the drive settles back into wide ranch land with horizon-to-horizon sky on the way into Silverton. Scenic overlooks along the canyon section are the natural stops. Fuel and services are in Claude and Silverton only, so plan the middle stretch accordingly. Sourced from the Family Destinations Guide backroads list (2026); not yet ridden or verified by the author.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "Hop In Your Car And Take These 7 Spectacular Backroads In Texas — Family Destinations Guide",
+      "url": "https://familydestinationsguide.com/spectacular-backroads-texas/",
+      "accessed_on": "2026-12-22"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-22"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-22",
+  "author_note": null,
+  "navigation_junctions": [],
+  "stops": [],
+  "id": "tx-207-claude-to-silverton",
+  "title": "TX 207: Claude to Silverton",
+  "summary": "Panhandle canyon country: TX 207 runs from Claude along the rim of Palo Duro Canyon to Silverton.",
+  "category": "Twisties & Canyons",
+  "color": "#1b9e77",
+  "distance_mi": 52.2,
+  "waypoints": [
+    "Claude",
+    "Silverton"
+  ],
+  "via": "TX 207",
+  "geometry_path": "content/geometry/routes/tx-207-claude-to-silverton.geojson",
+  "route_type": "corridor"
+}

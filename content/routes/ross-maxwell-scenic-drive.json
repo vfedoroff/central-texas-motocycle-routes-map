@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "body_markdown": "Ross Maxwell Scenic Drive is the paved scenic drive through the western side of Big Bend National Park, built to show off the Chisos foothills and the Rio Grande corridor. It starts at Santa Elena Junction on TX 118 and runs south past the Sotol Vista overlook — views across the Rio Grande into Mexico on a clear day — through volcanic rock country to the Castolon Historic District, a quiet stop among old adobe buildings. It ends at Santa Elena Canyon, where the walls rise about 1,500 feet straight up from the Rio Grande. Services inside the park are very limited: carry water, and fuel up in Study Butte or at Panther Junction before entering. A park entrance pass is required. Sourced from the Family Destinations Guide backroads list (2026); not yet ridden or verified by the author.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "Hop In Your Car And Take These 7 Spectacular Backroads In Texas — Family Destinations Guide",
+      "url": "https://familydestinationsguide.com/spectacular-backroads-texas/",
+      "accessed_on": "2026-12-22"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-22"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-22",
+  "author_note": null,
+  "navigation_junctions": [],
+  "stops": [],
+  "id": "ross-maxwell-scenic-drive",
+  "title": "Ross Maxwell Scenic Drive (Big Bend)",
+  "summary": "Big Bend National Park's paved scenic drive: 30-odd miles from Santa Elena Junction past Sotol Vista and Castolon to Santa Elena Canyon.",
+  "category": "Twisties & Canyons",
+  "color": "#7570b3",
+  "distance_mi": 31.5,
+  "waypoints": [
+    "Santa Elena Junction",
+    "Sotol Vista",
+    "Castolon",
+    "Santa Elena Canyon"
+  ],
+  "via": "Ross Maxwell Scenic Drive",
+  "geometry_path": "content/geometry/routes/ross-maxwell-scenic-drive.geojson",
+  "route_type": "corridor"
+}
