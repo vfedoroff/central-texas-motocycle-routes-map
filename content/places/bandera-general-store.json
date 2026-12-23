@@ -1,0 +1,44 @@
+{
+  "address": "306 Main St, Bandera, TX 78003",
+  "author_note": {
+    "text": "1950s soda fountain inside a historic Main Street general store in Bandera: Blue Bell malts, shakes, floats and banana splits, plus western gifts and vintage cowboy boots. Practical notes: Open daily, roughly 9 AM-6 PM, with shorter hours some weekdays — check ahead; street parking on Main Street.",
+    "updated_on": "2026-12-20",
+    "visit_status": "planned"
+  },
+  "body_markdown": "Bandera calls itself the Cowboy Capital of the World, and its general store on Main Street is part gift shop, part time capsule. The building has been a saddle shop, a dance hall and Bandera's first movie theater; today the draw at the back is a genuine 1950s soda fountain with its original fixtures, serving malts, milkshakes, floats, freezes and banana splits made with Blue Bell ice cream. Between the fountain stools and the shelves you get Texas gifts, retro toys and candy, local jams, and a large stock of gently worn vintage cowboy boots. It sits in downtown Bandera, where the SH 16 Bandera to Fredericksburg route begins, a short walk from the Frontier Times Museum and the O.S.T. Restaurant.\n\nNearest town: Bandera.",
+  "coordinates": [
+    -99.071218,
+    29.724887
+  ],
+  "google_place_id": null,
+  "id": "bandera-general-store",
+  "photos": [],
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Bandera%20General%20Store%20Texas",
+  "place_category": "food",
+  "related": [],
+  "schema_version": 1,
+  "sources": [
+    {
+      "accessed_on": "2026-12-20",
+      "title": "Bandera General Store — official site",
+      "url": "https://www.banderageneralstore.com/"
+    },
+    {
+      "accessed_on": "2026-12-20",
+      "title": "Bandera General Store | Texas Time Travel",
+      "url": "https://texastimetravel.com/directory/bandera-general-store/"
+    },
+    {
+      "accessed_on": "2026-12-20",
+      "title": "The Best Old-School Texas Soda Fountains Still Slinging Shakes — Traveller's Elixir",
+      "url": "https://www.travellerselixir.com/old-school-texas-soda-fountains/"
+    }
+  ],
+  "summary": "1950s soda fountain inside a historic Main Street general store in Bandera: Blue Bell malts, shakes, floats and banana splits, plus western gifts and vintage cowboy boots.",
+  "tags": [
+    "food",
+    "bandera"
+  ],
+  "title": "Bandera General Store",
+  "updated_on": "2026-12-20"
+}
