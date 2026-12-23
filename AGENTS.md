@@ -2,7 +2,7 @@
 
 ## Architecture
 
-Authored catalog records and geometry live in `content/`; site configuration lives in `config/`. The Rust workspace contains catalog-model, catalog-build, catalog-ui and xtask. The Leptos WebAssembly app uses Leaflet. Browser tests live in `tests/browser/`.
+Authored catalog records and geometry live in `content/`; site configuration lives in `config/`. The Rust workspace contains `catalog-model`, `catalog-build`, `catalog-ui`, `xtask`, and `services/api`. The Leptos WebAssembly app uses MapLibre GL JS. Browser tests live in `tests/browser/`.
 
 ## Generated output
 
@@ -14,6 +14,7 @@ Use the pinned toolchain in mise.toml and rust-toolchain.toml. Run `mise install
 
 - `cargo xtask check`: formatting, Clippy and workspace tests.
 - `cargo xtask validate`: catalog schema, references and geometry validation.
+- `cargo xtask enrich`: refresh `content/route-metrics.json` (USGS NED 10m elevation, OSM fuel/surface/low-water crossings, FCC BDC cellular dead zones); supports `--route <id>`, `--force`, and `--only elevation|osm|coverage|all`.
 - `cargo xtask build`: production static site with optimized WebAssembly.
 - `cargo xtask build --development`: local development build with analytics disabled.
 - `npm run preview`: local server at http://127.0.0.1:8000.
@@ -49,6 +50,13 @@ References: [ColorBrewer map color guidance](https://colorbrewer2.org/) and [Esr
 
 Curated non-TxDOT road status advisories live in `content/road-advisories.json` and follow `config/road-advisories.schema.json` and `ROAD_ADVISORIES.md`. Read `ROAD_ADVISORIES.md` and `config/road-advisories.schema.json` before generating or updating entries: cite a factual `source_label` (and HTTPS `source_url` when available), set `verified_on` plus either `valid_for_days` or `valid_until` (max 180 days), keep editorial/agent notes in the internal `comment` field (stripped from public outputs), and run `cargo xtask validate`.
 
+### Route telemetry, fuel, cell coverage, and repair shops
+
+- **Offline enrichment (`content/route-metrics.json`):** Curviness and turn telemetry are computed locally from route geometry during build. Elevation (USGS NED 10m via OpenTopoData), OSM fuel/surface/low-water crossings, and FCC BDC cellular dead zones are cached offline in `content/route-metrics.json` so CI builds stay deterministic. Run `cargo xtask enrich` after adding or changing route geometry.
+- **Fuel stops & overrides (`content/route-overrides.json`):** Big-box fuel pumps (H-E-B, Costco, Walmart, etc.) are filtered out and suburban clusters are thinned automatically. Add rider-favorite stations under `favorite_fuel_stops` in `content/route-overrides.json` or tag a place with `"fuel"` in `content/places/`. Never cache third-party ratings or review text; link directly to Google Maps (`https://www.google.com/maps/search/{query}/@{lat},{lon},18z` or an authored `/maps/place/...` URL) and OpenStreetMap.
+- **Motorcycle repair shops (`content/repair-shops.geojson`):** Manually validated repair and tire-service locations rendered on the `🔧 Repair` map layer and `Repair` sidebar tab. Every entry must have a verified street address, phone, current hours, open operating status, and independent web presence (official site, Facebook page, or active directory). Mark `tire_service` as `"confirmed"` or `"confirmed — loose wheels only"` only when explicitly stated by the shop; otherwise use `"unknown"`.
+- **Data Sources page (`/sources/`):** Keep `crates/catalog-build/templates/sources.html` strictly for external public datasets, attribution, and licenses (OSM, FCC, USGS, TxDOT, basemaps/radar) — not self-authored Ride Atlas lists.
+
 ### Illustrations
 
 Use a consistent **Vintage Texas Screenprint** style for editorial illustrations (404 page, blog covers, empty states, and guides):
@@ -63,4 +71,4 @@ Use a consistent **Vintage Texas Screenprint** style for editorial illustrations
 
 Shared route links must use `/routes/{id}/` so social crawlers can read the static page without JavaScript. Keep Open Graph and X card metadata specific to the ride, with absolute image URLs. Generate preview images from route geometry during the catalog build; do not edit generated images by hand. Preview images include the ride title, distance, and Ride Atlas branding. Shared pages (`/routes/{id}/` and `/alerts/`) remain full static, search-indexable pages without JavaScript redirects, displaying route/alert details, preview images, GPX downloads, and an "Open on interactive map" button. Use one Share ride action with native sharing and a clipboard fallback.
 
-Create signed Conventional Commits when requested. Push only when authorized. Internal docs, QA records and plans remain local and ignored. Netlify builds production output from main using netlify.toml.
+Create signed Conventional Commits when requested. Push only when authorized. Internal docs, QA records and plans remain local and ignored. GitHub Actions builds and deploys production output from `main` to Firebase Hosting (`Deploy to Firebase Hosting`) and Cloud Run (`Deploy API to Cloud Run`).
