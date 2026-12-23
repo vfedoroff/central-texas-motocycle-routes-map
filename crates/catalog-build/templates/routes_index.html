@@ -99,6 +99,16 @@
                     <div class="route-card-body">
                         <div class="route-card-meta">
                             <span>{{ route.category }}</span>
+                            {% if let Some(turns) = &route.turns_label %}
+                            <span class="route-card-turns">
+                                {% if let Some(level) = &route.curviness_label %}
+                                {% if let Some(slug) = &route.curviness_slug %}
+                                <span class="curviness-pill is-{{ slug }}">{{ level }}</span>
+                                {% endif %}
+                                {% endif %}
+                                <span>{{ turns }}</span>
+                            </span>
+                            {% endif %}
                         </div>
                         <h2 class="route-card-title">{{ route.title }}</h2>
                         <p class="route-card-summary">{{ route.summary }}</p>
@@ -128,6 +138,7 @@
                 <a href="/blog/">Blog</a>
                 <a href="/blog/feed.xml">RSS</a>
                 <a href="/about/">About</a>
+                <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
                 <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>

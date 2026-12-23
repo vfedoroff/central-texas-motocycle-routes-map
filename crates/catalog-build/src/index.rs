@@ -1,6 +1,6 @@
 use catalog_model::{
     Bounds, Catalog, CatalogIndex, CatalogObject, CatalogPayload, CatalogSummary, Coordinate,
-    ObjectKind,
+    ObjectKind, RouteMetricsFile,
 };
 
 pub fn compute_bounds(coords: &[Coordinate]) -> Bounds {
@@ -31,10 +31,14 @@ pub fn compute_bounds(coords: &[Coordinate]) -> Bounds {
 }
 
 pub fn build_index(catalog: &Catalog) -> CatalogIndex {
+    build_index_with_metrics(catalog, &RouteMetricsFile::default())
+}
+
+pub fn build_index_with_metrics(catalog: &Catalog, metrics: &RouteMetricsFile) -> CatalogIndex {
     let mut summaries = Vec::with_capacity(catalog.objects.len());
 
     for obj in &catalog.objects {
-        let summary = build_summary(obj);
+        let summary = build_summary_with_metrics(obj, metrics);
         summaries.push(summary);
     }
 
@@ -53,6 +57,13 @@ pub fn build_index(catalog: &Catalog) -> CatalogIndex {
 }
 
 pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
+    build_summary_with_metrics(obj, &RouteMetricsFile::default())
+}
+
+pub fn build_summary_with_metrics(
+    obj: &CatalogObject,
+    metrics: &RouteMetricsFile,
+) -> CatalogSummary {
     let kind_str = match obj.key.kind {
         ObjectKind::Route => "routes",
         ObjectKind::Road => "roads",
@@ -70,6 +81,9 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
         category,
         color,
         distance_mi,
+        curviness,
+        elevation,
+        safety,
         place_cat,
         place_address,
         route_type,
@@ -88,6 +102,12 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
         } => {
             let coords = obj.geometry.as_deref().unwrap_or(&[]);
             let b = compute_bounds(coords);
+            let curv = crate::curviness::compute_route_curviness(coords);
+            let metrics_entry = metrics.routes.get(&obj.key.id);
+            let elev = metrics_entry
+                .and_then(|e| e.elevation.as_ref())
+                .map(|e| e.summary());
+            let safety = metrics_entry.and_then(|e| e.safety_summary());
             let mut search_parts = vec![via.clone()];
             search_parts.extend(waypoints.iter().cloned());
             let start = navigation_junctions
@@ -102,6 +122,9 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
                 Some(category.clone()),
                 Some(color.clone()),
                 Some(*distance_mi),
+                curv,
+                elev,
+                safety,
                 None,
                 None,
                 Some(*route_type),
@@ -117,6 +140,9 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
                 None,
                 Some(format!("/data/overview/roads/{}.geojson", obj.key.id)),
                 Some(format!("/data/geometry/roads/{}.geojson", obj.key.id)),
+                None,
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -142,6 +168,9 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
             (
                 b,
                 Some(*coordinates),
+                None,
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -182,6 +211,9 @@ pub fn build_summary(obj: &CatalogObject) -> CatalogSummary {
         category,
         color,
         distance_mi,
+        curviness,
+        elevation,
+        safety,
         place_category: place_cat,
         address: place_address,
         route_type,

@@ -84,6 +84,10 @@ pub fn Controls(
     on_sort_change: Callback<crate::search::CatalogSort>,
     conditions_active: Signal<bool>,
     on_conditions_change: Callback<bool>,
+    fuel_active: Signal<bool>,
+    on_fuel_change: Callback<bool>,
+    repair_active: Signal<bool>,
+    on_repair_change: Callback<bool>,
     #[prop(default = false)] compact: bool,
     #[prop(optional)] on_expand: Option<Callback<()>>,
     #[prop(default = Signal::derive(|| true))] has_places: Signal<bool>,
@@ -100,6 +104,8 @@ pub fn Controls(
     let search_input_id = format!("{}-search-input", id_prefix);
     let tab_routes_id = format!("{}-tab-routes", id_prefix);
     let tab_places_id = format!("{}-tab-places", id_prefix);
+    let tab_fuel_id = format!("{}-tab-fuel", id_prefix);
+    let tab_repair_id = format!("{}-tab-repair", id_prefix);
     let tab_conditions_id = format!("{}-tab-conditions", id_prefix);
     let results_panel_id = format!("{}-catalog-results-panel", id_prefix);
     let filters_btn_id = format!("{}-filters-btn", id_prefix);
@@ -143,16 +149,24 @@ pub fn Controls(
 
     let tab_routes_id_focus = tab_routes_id.clone();
     let tab_places_id_focus = tab_places_id.clone();
+    let tab_fuel_id_focus = tab_fuel_id.clone();
+    let tab_repair_id_focus = tab_repair_id.clone();
     let tab_conditions_id_focus = tab_conditions_id.clone();
     let on_tabs_keydown = {
         let on_kind_change = on_kind_change.clone();
         let on_conditions_change = on_conditions_change.clone();
+        let on_fuel_change = on_fuel_change.clone();
+        let on_repair_change = on_repair_change.clone();
         move |ev: web_sys::KeyboardEvent| {
             let k = ev.key();
             if k == "ArrowRight" || k == "ArrowLeft" {
                 ev.prevent_default();
-                // Tab order: Routes (0), Places (1), Conditions (2)
+                // Tab order: Routes (0), Places (1), Fuel (2), Repair (3), Alerts (4)
                 let current: i32 = if conditions_active.get() {
+                    4
+                } else if repair_active.get() {
+                    3
+                } else if fuel_active.get() {
                     2
                 } else if kind.get() == ObjectKind::Route {
                     0
@@ -160,20 +174,32 @@ pub fn Controls(
                     1
                 };
                 let next = if k == "ArrowRight" {
-                    (current + 1) % 3
+                    (current + 1) % 5
                 } else {
-                    (current + 2) % 3
+                    (current + 4) % 5
                 };
                 let focus_id = match next {
                     0 => {
                         on_conditions_change.run(false);
+                        on_fuel_change.run(false);
+                        on_repair_change.run(false);
                         on_kind_change.run(ObjectKind::Route);
                         tab_routes_id_focus.as_str()
                     }
                     1 => {
                         on_conditions_change.run(false);
+                        on_fuel_change.run(false);
+                        on_repair_change.run(false);
                         on_kind_change.run(ObjectKind::Place);
                         tab_places_id_focus.as_str()
+                    }
+                    2 => {
+                        on_fuel_change.run(true);
+                        tab_fuel_id_focus.as_str()
+                    }
+                    3 => {
+                        on_repair_change.run(true);
+                        tab_repair_id_focus.as_str()
                     }
                     _ => {
                         on_conditions_change.run(true);
@@ -281,10 +307,10 @@ pub fn Controls(
     view! {
         <div class="controls-container">
             <div class="search-and-tabs">
-                // Search input (catalog only; hidden in Conditions/Alerts mode)
+                // Search input + Filters toggle (catalog only; hidden in Fuel/Alerts modes)
                 <div
-                    class="search-bar"
-                    style=move || if conditions_active.get() { "display: none;" } else { "display: block;" }
+                    class="search-bar search-bar-row"
+                    style=move || if conditions_active.get() || fuel_active.get() || repair_active.get() { "display: none;" } else { "display: flex;" }
                 >
                     <label for=search_input_id.clone() class="sr-only">"Search catalog"</label>
                     <input
@@ -296,54 +322,6 @@ pub fn Controls(
                         on:input=handle_input
                         on:search=handle_search_clear
                     />
-                </div>
-
-                // Search tabs
-                <div class="tabs-and-toggle">
-                    <nav class="tabs-nav" aria-label="Catalog sections" role="tablist" on:keydown=on_tabs_keydown>
-                        <button
-                            type="button"
-                            role="tab"
-                            id=tab_routes_id
-                            aria-selected=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "true" } else { "false" }
-                            aria-controls=results_panel_id.clone()
-                            tabindex=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "0" } else { "-1" }
-                            class=move || if !conditions_active.get() && kind.get() == ObjectKind::Route { "tab-btn tab-active" } else { "tab-btn" }
-                            on:click=move |_| {
-                                on_conditions_change.run(false);
-                                on_kind_change.run(ObjectKind::Route);
-                            }
-                        >
-                            "Routes"
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            id=tab_places_id
-                            aria-selected=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "true" } else { "false" }
-                            aria-controls=results_panel_id.clone()
-                            tabindex=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "0" } else { "-1" }
-                            class=move || if !conditions_active.get() && kind.get() == ObjectKind::Place { "tab-btn tab-active" } else { "tab-btn" }
-                            on:click=move |_| {
-                                on_conditions_change.run(false);
-                                on_kind_change.run(ObjectKind::Place);
-                            }
-                        >
-                            "Places"
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            id=tab_conditions_id
-                            aria-selected=move || if conditions_active.get() { "true" } else { "false" }
-                            aria-controls=results_panel_id
-                            tabindex=move || if conditions_active.get() { "0" } else { "-1" }
-                            class=move || if conditions_active.get() { "tab-btn tab-active" } else { "tab-btn" }
-                            on:click=move |_| on_conditions_change.run(true)
-                        >
-                            "Alerts"
-                        </button>
-                    </nav>
                     {
                         let filters_btn_id_for_btn = filters_btn_id.clone();
                         let filters_btn_id_for_close = filters_btn_id.clone();
@@ -353,7 +331,6 @@ pub fn Controls(
                             <button
                                 type="button"
                                 class=move || if filters_open.get() { "btn-toggle-filters is-open" } else { "btn-toggle-filters" }
-                                style=move || if conditions_active.get() { "display: none;" } else { "" }
                                 id=filters_btn_id_for_btn
                                 aria-expanded=move || if filters_open.get() { "true" } else { "false" }
                                 aria-controls=disclosure_id
@@ -364,12 +341,10 @@ pub fn Controls(
                                         if let Some(ref cb) = on_expand_trigger {
                                             cb.run(());
                                         }
-                                    } else {
-                                        if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
-                                            if let Some(el) = doc.get_element_by_id(&filters_btn_id_for_close) {
-                                                if let Ok(html) = el.dyn_into::<web_sys::HtmlElement>() {
-                                                    let _ = html.focus();
-                                                }
+                                    } else if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                                        if let Some(el) = doc.get_element_by_id(&filters_btn_id_for_close) {
+                                            if let Ok(html) = el.dyn_into::<web_sys::HtmlElement>() {
+                                                let _ = html.focus();
                                             }
                                         }
                                     }
@@ -388,6 +363,82 @@ pub fn Controls(
                     }
                 </div>
 
+                // Search tabs
+                <div class="tabs-and-toggle">
+                    <nav class="tabs-nav" aria-label="Catalog sections" role="tablist" on:keydown=on_tabs_keydown>
+                        <button
+                            type="button"
+                            role="tab"
+                            id=tab_routes_id
+                            aria-selected=move || if !conditions_active.get() && !fuel_active.get() && !repair_active.get() && kind.get() == ObjectKind::Route { "true" } else { "false" }
+                            aria-controls=results_panel_id.clone()
+                            tabindex=move || if !conditions_active.get() && !fuel_active.get() && !repair_active.get() && kind.get() == ObjectKind::Route { "0" } else { "-1" }
+                            class=move || if !conditions_active.get() && !fuel_active.get() && !repair_active.get() && kind.get() == ObjectKind::Route { "tab-btn tab-active" } else { "tab-btn" }
+                            on:click=move |_| {
+                                on_conditions_change.run(false);
+                                on_fuel_change.run(false);
+                                on_repair_change.run(false);
+                                on_kind_change.run(ObjectKind::Route);
+                            }
+                        >
+                            "Routes"
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id=tab_places_id
+                            aria-selected=move || if !conditions_active.get() && !fuel_active.get() && !repair_active.get() && kind.get() == ObjectKind::Place { "true" } else { "false" }
+                            aria-controls=results_panel_id.clone()
+                            tabindex=move || if !conditions_active.get() && !fuel_active.get() && !repair_active.get() && kind.get() == ObjectKind::Place { "0" } else { "-1" }
+                            class=move || if !conditions_active.get() && !fuel_active.get() && !repair_active.get() && kind.get() == ObjectKind::Place { "tab-btn tab-active" } else { "tab-btn" }
+                            on:click=move |_| {
+                                on_conditions_change.run(false);
+                                on_fuel_change.run(false);
+                                on_repair_change.run(false);
+                                on_kind_change.run(ObjectKind::Place);
+                            }
+                        >
+                            "Places"
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id=tab_fuel_id
+                            aria-selected=move || if fuel_active.get() { "true" } else { "false" }
+                            aria-controls=results_panel_id.clone()
+                            tabindex=move || if fuel_active.get() { "0" } else { "-1" }
+                            class=move || if fuel_active.get() { "tab-btn tab-active" } else { "tab-btn" }
+                            on:click=move |_| on_fuel_change.run(true)
+                        >
+                            "Fuel"
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id=tab_repair_id
+                            aria-selected=move || if repair_active.get() { "true" } else { "false" }
+                            aria-controls=results_panel_id.clone()
+                            tabindex=move || if repair_active.get() { "0" } else { "-1" }
+                            class=move || if repair_active.get() { "tab-btn tab-active" } else { "tab-btn" }
+                            on:click=move |_| on_repair_change.run(true)
+                        >
+                            "Repair"
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id=tab_conditions_id
+                            aria-selected=move || if conditions_active.get() { "true" } else { "false" }
+                            aria-controls=results_panel_id
+                            tabindex=move || if conditions_active.get() { "0" } else { "-1" }
+                            class=move || if conditions_active.get() { "tab-btn tab-active" } else { "tab-btn" }
+                            on:click=move |_| on_conditions_change.run(true)
+                        >
+                            "Alerts"
+                        </button>
+                    </nav>
+                </div>
+
                 // Inline Quick Category Pills for Routes (always accessible without hiding results)
                 {
                     let on_clear_quick = on_clear_filters.clone();
@@ -395,7 +446,7 @@ pub fn Controls(
                         <div
                             class="inline-category-pills"
                             style=move || {
-                                if !conditions_active.get() && kind.get() == ObjectKind::Route && !filters_open.get() {
+                                if !conditions_active.get() && !fuel_active.get() && !repair_active.get() && kind.get() == ObjectKind::Route && !filters_open.get() {
                                     "display: flex;"
                                 } else {
                                     "display: none;"
@@ -443,7 +494,7 @@ pub fn Controls(
             {
                 let on_apply = on_apply_bounds.clone();
                 view! {
-                    {move || if has_pending_bounds.get() && !conditions_active.get() {
+                    {move || if has_pending_bounds.get() && !conditions_active.get() && !fuel_active.get() && !repair_active.get() {
                         let on_apply_click = on_apply.clone();
                         view! {
                             <div class="compact-search-area-row">
@@ -469,7 +520,7 @@ pub fn Controls(
                     <div
                         class="active-filter-indicators"
                         style=move || {
-                            if conditions_active.get() {
+                            if conditions_active.get() || fuel_active.get() || repair_active.get() {
                                 "display: none;"
                             } else if !filters_open.get() && active_filters_count.get() > 0 {
                                 "display: flex;"
@@ -541,7 +592,7 @@ pub fn Controls(
                     if filters_open.get() { "filters-disclosure is-open" } else { "filters-disclosure is-collapsed" }
                 }
                 style=move || {
-                    if conditions_active.get() || !filters_open.get() {
+                    if conditions_active.get() || fuel_active.get() || repair_active.get() || !filters_open.get() {
                         "display: none;"
                     } else {
                         "display: block;"

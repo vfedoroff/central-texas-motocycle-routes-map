@@ -30,14 +30,32 @@ extern "C" {
         should_fetch: bool,
     );
 
+    #[wasm_bindgen(method, js_name = setRoutesVisible)]
+    pub fn set_routes_visible_js(this: &JsMapAdapter, visible: bool);
+
     #[wasm_bindgen(method, js_name = setHillCountry)]
     pub fn set_hill_country_js(this: &JsMapAdapter, visible: bool);
+
+    #[wasm_bindgen(method, js_name = setFuelLayer)]
+    pub fn set_fuel_layer_js(this: &JsMapAdapter, visible: bool);
+
+    #[wasm_bindgen(method, js_name = setDeadZonesLayer)]
+    pub fn set_dead_zones_layer_js(this: &JsMapAdapter, visible: bool);
+
+    #[wasm_bindgen(method, js_name = setRepairLayer)]
+    pub fn set_repair_layer_js(this: &JsMapAdapter, visible: bool);
 
     #[wasm_bindgen(method, js_name = setRouteIndex)]
     pub fn set_route_index_js(this: &JsMapAdapter, routes: &JsValue);
 
     #[wasm_bindgen(method, js_name = focusCondition)]
     pub fn focus_condition_js(this: &JsMapAdapter, lat: f64, lon: f64, id: &JsValue);
+
+    #[wasm_bindgen(method, js_name = focusFuel)]
+    pub fn focus_fuel_js(this: &JsMapAdapter, lat: f64, lon: f64);
+
+    #[wasm_bindgen(method, js_name = focusRepair)]
+    pub fn focus_repair_js(this: &JsMapAdapter, lat: f64, lon: f64);
 
     #[wasm_bindgen(method, js_name = setLegendText)]
     pub fn set_legend_text_js(this: &JsMapAdapter, text: &str);
@@ -128,9 +146,33 @@ impl LeafletMap {
         }
     }
 
+    pub fn set_routes_visible(&self, visible: bool) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.set_routes_visible_js(visible);
+        }
+    }
+
     pub fn set_hill_country(&self, visible: bool) {
         if let Some(ref adapter) = self.adapter {
             adapter.set_hill_country_js(visible);
+        }
+    }
+
+    pub fn set_fuel_layer(&self, visible: bool) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.set_fuel_layer_js(visible);
+        }
+    }
+
+    pub fn set_dead_zones_layer(&self, visible: bool) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.set_dead_zones_layer_js(visible);
+        }
+    }
+
+    pub fn set_repair_layer(&self, visible: bool) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.set_repair_layer_js(visible);
         }
     }
 
@@ -147,6 +189,18 @@ impl LeafletMap {
                 _ => JsValue::NULL,
             };
             adapter.focus_condition_js(lat, lon, &js_id);
+        }
+    }
+
+    pub fn focus_fuel(&self, lat: f64, lon: f64) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.focus_fuel_js(lat, lon);
+        }
+    }
+
+    pub fn focus_repair(&self, lat: f64, lon: f64) {
+        if let Some(ref adapter) = self.adapter {
+            adapter.focus_repair_js(lat, lon);
         }
     }
 

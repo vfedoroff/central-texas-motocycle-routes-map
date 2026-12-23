@@ -118,6 +118,214 @@ pub enum RouteType {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum CurvinessLevel {
+    Cruising,
+    Flowing,
+    Twisty,
+    Technical,
+}
+
+impl CurvinessLevel {
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::Cruising => "Cruising",
+            Self::Flowing => "Flowing",
+            Self::Twisty => "Twisty",
+            Self::Technical => "Technical",
+        }
+    }
+
+    pub fn slug(&self) -> &'static str {
+        match self {
+            Self::Cruising => "cruising",
+            Self::Flowing => "flowing",
+            Self::Twisty => "twisty",
+            Self::Technical => "technical",
+        }
+    }
+}
+
+impl std::fmt::Display for CurvinessLevel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.slug())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RouteCurviness {
+    pub total_turns: u32,
+    pub turns_per_mile: f64,
+    pub sweepers: u32,
+    pub medium_turns: u32,
+    pub tight_turns: u32,
+    pub hairpins: u32,
+    pub twisty_pct: f64,
+    pub longest_straight_mi: f64,
+    pub peak_5mi_turns_per_mile: f64,
+    pub score: f64,
+    pub level: CurvinessLevel,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ElevationSample {
+    pub distance_mi: f64,
+    pub elevation_ft: i32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RouteElevationSummary {
+    pub gain_ft: u32,
+    pub gain_per_mile_ft: f64,
+    pub min_ft: i32,
+    pub max_ft: i32,
+    pub max_grade_pct: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RouteElevation {
+    pub gain_ft: u32,
+    pub loss_ft: u32,
+    pub gain_per_mile_ft: f64,
+    pub min_ft: i32,
+    pub max_ft: i32,
+    pub relief_ft: u32,
+    pub max_grade_pct: f64,
+    #[serde(default)]
+    pub profile: Vec<ElevationSample>,
+    pub source: String,
+    pub updated_on: String,
+}
+
+impl RouteElevation {
+    pub fn summary(&self) -> RouteElevationSummary {
+        RouteElevationSummary {
+            gain_ft: self.gain_ft,
+            gain_per_mile_ft: self.gain_per_mile_ft,
+            min_ft: self.min_ft,
+            max_ft: self.max_ft,
+            max_grade_pct: self.max_grade_pct,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FuelStop {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub osm_id: Option<String>,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brand: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
+    pub coordinates: Coordinate,
+    pub mile: f64,
+    pub off_route_mi: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place_url: Option<String>,
+    pub maps_url: String,
+    pub source: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RouteFuel {
+    pub stop_count: u32,
+    pub max_gap_mi: f64,
+    pub max_gap_start_mi: f64,
+    pub max_gap_end_mi: f64,
+    #[serde(default)]
+    pub stops: Vec<FuelStop>,
+    pub source: String,
+    pub updated_on: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct UnpavedSegment {
+    pub start_mi: f64,
+    pub end_mi: f64,
+    pub length_mi: f64,
+    pub surface: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub road_name: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RouteSurface {
+    pub unpaved_mi: f64,
+    pub unpaved_pct: f64,
+    #[serde(default)]
+    pub unpaved_segments: Vec<UnpavedSegment>,
+    pub source: String,
+    pub updated_on: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WaterCrossing {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub osm_id: Option<String>,
+    pub coordinates: Coordinate,
+    pub mile: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    pub source: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RouteWaterCrossings {
+    pub count: u32,
+    #[serde(default)]
+    pub crossings: Vec<WaterCrossing>,
+    pub source: String,
+    pub updated_on: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DeadZoneSegment {
+    pub start_mi: f64,
+    pub end_mi: f64,
+    pub length_mi: f64,
+    /// "no_service" (no 4G/5G from any carrier) or "weak" (outdoor-stationary only / single carrier)
+    pub severity: String,
+    #[serde(default)]
+    pub coordinates: Vec<Coordinate>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RouteCoverage {
+    pub no_service_mi: f64,
+    pub no_service_pct: f64,
+    pub longest_dead_zone_mi: f64,
+    pub weak_signal_mi: f64,
+    #[serde(default)]
+    pub dead_zones: Vec<DeadZoneSegment>,
+    pub source: String,
+    pub source_url: String,
+    pub updated_on: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct RouteSafetySummary {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_fuel_gap_mi: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fuel_stop_count: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unpaved_mi: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub low_water_crossing_count: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_service_mi: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub longest_dead_zone_mi: Option<f64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Surface {
     Paved,
 }
@@ -493,6 +701,12 @@ pub struct CatalogSummary {
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub distance_mi: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub curviness: Option<RouteCurviness>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub elevation: Option<RouteElevationSummary>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub safety: Option<RouteSafetySummary>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
     pub place_category: Option<PlaceCategory>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub address: Option<String>,
@@ -594,6 +808,18 @@ pub struct ObjectDetail {
     pub color: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distance_mi: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub curviness: Option<RouteCurviness>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub elevation: Option<RouteElevation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fuel: Option<RouteFuel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface: Option<RouteSurface>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub water_crossings: Option<RouteWaterCrossings>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<RouteCoverage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waypoints: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

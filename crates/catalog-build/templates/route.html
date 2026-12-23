@@ -122,6 +122,200 @@
         {% endif %}
       </div>
 
+      {% if let Some(curv) = &detail.curviness %}
+        <section class="route-profile-card" aria-label="Ride profile">
+          <div class="route-profile-header">
+            <h2>Ride Profile</h2>
+            <span class="curviness-pill is-{{ curv.level.slug() }}">{{ curv.level.label() }}</span>
+          </div>
+          <dl class="route-profile-stats">
+            <div class="route-profile-stat">
+              <dt>Turns</dt>
+              <dd>{{ curv.total_turns }} <span class="stat-sub">({{ curv.turns_per_mile }}/mi)</span></dd>
+            </div>
+            <div class="route-profile-stat">
+              <dt>Peak 5 mi</dt>
+              <dd>{{ curv.peak_5mi_turns_per_mile }} <span class="stat-sub">turns/mi</span></dd>
+            </div>
+            <div class="route-profile-stat">
+              <dt>Twisty road</dt>
+              <dd>{{ curv.twisty_pct }}%</dd>
+            </div>
+            <div class="route-profile-stat">
+              <dt>Longest straight</dt>
+              <dd>{{ curv.longest_straight_mi }} mi</dd>
+            </div>
+          </dl>
+          {% if curv.total_turns > 0 %}
+            <div class="route-profile-breakdown">
+              <span><i class="turn-dot is-sweeper" aria-hidden="true"></i>{{ curv.sweepers }} sweepers</span>
+              <span><i class="turn-dot is-medium" aria-hidden="true"></i>{{ curv.medium_turns }} medium</span>
+              <span><i class="turn-dot is-tight" aria-hidden="true"></i>{{ curv.tight_turns }} tight</span>
+              {% if curv.hairpins > 0 %}
+                <span class="turn-hairpins">&middot; {{ curv.hairpins }} hairpins</span>
+              {% endif %}
+            </div>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% if let Some(elev) = &detail.elevation %}
+        <section class="route-profile-card route-elevation-card" aria-label="Elevation profile">
+          <div class="route-profile-header">
+            <h2>Elevation Profile</h2>
+            <span class="route-elevation-range">{{ elev.min_ft }}&ndash;{{ elev.max_ft }} ft</span>
+          </div>
+          <dl class="route-profile-stats">
+            <div class="route-profile-stat">
+              <dt>Total gain</dt>
+              <dd>+{{ elev.gain_ft }} ft <span class="stat-sub">({{ elev.gain_per_mile_ft }} ft/mi)</span></dd>
+            </div>
+            <div class="route-profile-stat">
+              <dt>Max grade</dt>
+              <dd>{{ elev.max_grade_pct }}%</dd>
+            </div>
+            <div class="route-profile-stat">
+              <dt>Net relief</dt>
+              <dd>{{ elev.relief_ft }} ft</dd>
+            </div>
+            <div class="route-profile-stat">
+              <dt>High point</dt>
+              <dd>{{ elev.max_ft }} ft</dd>
+            </div>
+          </dl>
+          {% if let Some(chart) = &elevation_chart %}
+            <div class="route-elevation-chart-wrap">
+              <svg
+                class="route-elevation-svg"
+                viewBox="0 0 480 96"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Elevation profile: +{{ elev.gain_ft }} ft gain, range {{ elev.min_ft }} to {{ elev.max_ft }} ft"
+              >
+                <path d="{{ chart.area_path }}" fill="{{ chart.stroke_color }}" fill-opacity="0.16" />
+                <path d="{{ chart.line_path }}" fill="none" stroke="{{ chart.stroke_color }}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+              <div class="route-elevation-axis">
+                <span>0 mi</span>
+                <span>{{ elev.min_ft }} &ndash; {{ elev.max_ft }} ft &middot; {{ elev.source }}</span>
+                <span>{{ chart.end_mi_label }}</span>
+              </div>
+            </div>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% if let Some(fuel) = &detail.fuel %}
+        <section class="route-profile-card route-safety-card" aria-label="Fuel and road safety">
+          <div class="route-profile-header">
+            <h2>Fuel &amp; Road Safety</h2>
+            {% if fuel.max_gap_mi >= 90.0 %}
+              <span class="curviness-pill is-technical">Max fuel gap: {{ fuel.max_gap_mi }} mi</span>
+            {% else if fuel.max_gap_mi >= 60.0 %}
+              <span class="curviness-pill is-twisty">Max fuel gap: {{ fuel.max_gap_mi }} mi</span>
+            {% else %}
+              <span class="curviness-pill is-cruising">Max fuel gap: {{ fuel.max_gap_mi }} mi</span>
+            {% endif %}
+          </div>
+          <dl class="route-profile-stats">
+            <div class="route-profile-stat">
+              <dt>Longest no-fuel stretch</dt>
+              <dd>{{ fuel.max_gap_mi }} mi</dd>
+            </div>
+            <div class="route-profile-stat">
+              <dt>Mapped fuel stops</dt>
+              <dd>{{ fuel.stop_count }}</dd>
+            </div>
+            {% if let Some(surf) = &detail.surface %}
+              <div class="route-profile-stat">
+                <dt>Unpaved / gravel</dt>
+                <dd>{% if surf.unpaved_mi >= 0.1 %}{{ surf.unpaved_mi }} mi{% else %}None mapped{% endif %}</dd>
+              </div>
+            {% endif %}
+            {% if let Some(water) = &detail.water_crossings %}
+              <div class="route-profile-stat">
+                <dt>Low-water crossings</dt>
+                <dd>{{ water.count }}</dd>
+              </div>
+            {% endif %}
+            {% if let Some(cov) = &detail.coverage %}
+              <div class="route-profile-stat">
+                <dt>No cell service (FCC)</dt>
+                <dd>{% if cov.no_service_mi >= 0.5 %}{{ cov.no_service_mi }} mi <span class="stat-sub">({{ cov.no_service_pct }}%)</span>{% else %}Covered{% endif %}</dd>
+              </div>
+            {% endif %}
+          </dl>
+
+          {% if !fuel.stops.is_empty() %}
+            <details class="route-fuel-disclosure">
+              <summary>Fuel stops along route ({{ fuel.stop_count }})</summary>
+              <ul class="route-fuel-list">
+                {% for stop in &fuel.stops %}
+                  <li>
+                    <div class="route-fuel-row">
+                      <strong>{{ stop.name }}</strong>
+                      <span class="route-fuel-mile">mi {{ stop.mile }}{% if stop.off_route_mi >= 0.05 %} &middot; {{ stop.off_route_mi }} mi off route{% endif %}</span>
+                    </div>
+                    {% if let Some(addr) = &stop.address %}
+                      <div class="route-fuel-desc">{{ addr }}</div>
+                    {% endif %}
+                    {% if let Some(desc) = &stop.description %}
+                      <div class="route-fuel-desc">{{ desc }}</div>
+                    {% endif %}
+                    {% if let Some(note) = &stop.note %}
+                      <div class="route-fuel-note">{{ note }}</div>
+                    {% endif %}
+                    <div class="route-fuel-links">
+                      <a href="{{ stop.maps_url }}" target="_blank" rel="noopener noreferrer">Hours &amp; reviews in Google Maps &nearr;</a>
+                      {% if let Some(oid) = &stop.osm_id %}
+                        &middot; <a href="https://www.openstreetmap.org/{{ oid }}" target="_blank" rel="noopener noreferrer">OSM &nearr;</a>
+                      {% endif %}
+                      {% if let Some(purl) = &stop.place_url %}
+                        &middot; <a href="{{ purl }}">Place details</a>
+                      {% endif %}
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+              <p class="route-safety-note">Source: {{ fuel.source }} &middot; updated {{ fuel.updated_on }}. Always verify rural station hours before riding.</p>
+            </details>
+          {% endif %}
+
+          {% if let Some(surf) = &detail.surface %}
+            {% if !surf.unpaved_segments.is_empty() %}
+              <div class="route-safety-sub">
+                <strong>Unpaved / gravel sections:</strong>
+                <ul>
+                  {% for seg in &surf.unpaved_segments %}
+                    <li>mi {{ seg.start_mi }}&ndash;{{ seg.end_mi }} ({{ seg.length_mi }} mi){% if let Some(rn) = &seg.road_name %} &middot; {{ rn }}{% endif %} ({{ seg.surface }})</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            {% endif %}
+          {% endif %}
+
+          {% if let Some(water) = &detail.water_crossings %}
+            {% if water.count > 0 %}
+              <p class="route-safety-note">
+                <strong>Low-water crossings ({{ water.count }}):</strong>
+                {% for c in &water.crossings %}{% if !loop.first %}, {% endif %}mi {{ c.mile }}{% endfor %}.
+                Use caution and check <a href="/alerts/">Road Alerts</a> after heavy rain.
+              </p>
+            {% endif %}
+          {% endif %}
+
+          {% if let Some(cov) = &detail.coverage %}
+            {% if cov.no_service_mi >= 0.5 || cov.weak_signal_mi >= 1.0 %}
+              <p class="route-safety-note">
+                <strong>Cell coverage (<a href="{{ cov.source_url }}" target="_blank" rel="noopener noreferrer">FCC BDC &nearr;</a>):</strong>
+                {% if cov.no_service_mi >= 0.5 %}{{ cov.no_service_mi }} mi without 4G/5G (longest dead zone {{ cov.longest_dead_zone_mi }} mi){% if cov.weak_signal_mi >= 1.0 %}, plus {{ cov.weak_signal_mi }} mi weak/single-carrier{% endif %}.{% else %}{{ cov.weak_signal_mi }} mi outdoor-only or single-carrier signal.{% endif %}
+                See <a href="/sources/">Data Sources</a>.
+              </p>
+            {% endif %}
+          {% endif %}
+        </section>
+      {% endif %}
+
       {% if !detail.navigation_links.is_empty() %}
         <div class="nav-links">
           <strong>Navigation:</strong>
@@ -261,6 +455,7 @@
         <a href="/blog/">Blog</a>
         <a href="/blog/feed.xml">RSS</a>
         <a href="/about/">About</a>
+        <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
         <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>

@@ -548,6 +548,25 @@ body {
   flex-direction: column;
 }
 
+.search-bar-row {
+  align-items: stretch;
+  gap: 8px;
+}
+
+.search-bar-row .input-search {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.search-bar-row .btn-toggle-filters,
+.sidebar .search-bar-row .btn-toggle-filters {
+  margin: 0;
+  height: var(--min-touch-target);
+  min-height: var(--min-touch-target);
+  flex-shrink: 0;
+}
+
 /* Tabs & Toggle */
 .tabs-and-toggle {
   display: flex;
@@ -570,9 +589,11 @@ body {
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
+  padding: 0 2px;
+  white-space: nowrap;
   color: var(--color-text-muted);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1094,6 +1115,78 @@ body {
   font-size: 12px;
   font-weight: 600;
   color: var(--color-text-muted);
+}
+
+.badge-turns,
+.badge-elevation {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.badge-curviness {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+}
+
+.badge-curviness.is-technical {
+  background-color: rgba(185, 28, 28, 0.12);
+  color: #b91c1c;
+}
+
+.badge-curviness.is-twisty {
+  background-color: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.badge-curviness.is-flowing {
+  background-color: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+.badge-curviness.is-cruising {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.badge-safety {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  line-height: 1.25;
+  display: inline-flex;
+  align-items: center;
+}
+
+.badge-safety.is-danger {
+  background-color: rgba(185, 28, 28, 0.14);
+  color: #b91c1c;
+}
+
+.badge-safety.is-warn {
+  background-color: rgba(217, 119, 6, 0.16);
+  color: #b45309;
+}
+
+.badge-safety.is-water {
+  background-color: rgba(2, 132, 199, 0.13);
+  color: #0369a1;
+}
+
+.badge-safety.is-ok {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.badge-safety.is-nocell {
+  background-color: rgba(225, 29, 72, 0.12);
+  color: #be123c;
 }
 
 .badge-place {
@@ -3611,6 +3704,496 @@ body:has(.app-layout) #startup-status { display: none; }
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--color-text-muted);
+}
+
+/* DetailView Ride Profile / Curviness */
+.detail-curviness-card {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.detail-curviness-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.detail-curviness-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.detail-curviness-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.detail-curviness-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+}
+
+.detail-curviness-metric strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.curviness-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: #e2e8f0;
+  gap: 1px;
+  margin-bottom: 7px;
+}
+
+.curviness-seg {
+  display: block;
+  height: 100%;
+}
+
+.curviness-seg.is-sweeper,
+.curviness-dot.is-sweeper {
+  background-color: #3b82f6;
+}
+
+.curviness-seg.is-medium,
+.curviness-dot.is-medium {
+  background-color: #f59e0b;
+}
+
+.curviness-seg.is-tight,
+.curviness-dot.is-tight {
+  background-color: #dc2626;
+}
+
+.curviness-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.curviness-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.curviness-legend-item.is-hairpin {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.curviness-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* DetailView Elevation profile */
+.detail-elevation-card {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.elevation-range-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.elevation-chart-wrap {
+  margin-top: 4px;
+}
+
+.elevation-chart-svg {
+  display: block;
+  width: 100%;
+  height: 68px;
+  border-radius: 6px;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border);
+}
+
+.elevation-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--color-text-muted);
+}
+
+/* DetailView Fuel & Road Safety */
+.detail-safety-card {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.safety-divider {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.fuel-strip {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background-color: #e2e8f0;
+  margin: 6px 0 4px;
+  overflow: visible;
+}
+
+.fuel-strip-gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background-color: #94a3b8;
+}
+
+.fuel-strip-gap.is-warn {
+  background-color: #f59e0b;
+}
+
+.fuel-strip-gap.is-danger {
+  background-color: #dc2626;
+}
+
+.fuel-strip-pin {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #0f172a;
+  border: 1.5px solid #ffffff;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.fuel-stops-disclosure {
+  margin-top: 8px;
+}
+
+.fuel-stops-summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary, #2563eb);
+  user-select: none;
+}
+
+.fuel-stops-list {
+  list-style: none;
+  margin: 8px 0 4px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.fuel-stop-item {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border);
+  font-size: 12px;
+}
+
+.fuel-stop-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.fuel-stop-mile {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.fuel-stop-desc,
+.fuel-stop-note {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+.fuel-stop-links {
+  margin-top: 3px;
+  font-size: 11.5px;
+}
+
+.fuel-stop-links a {
+  color: var(--color-primary, #2563eb);
+  text-decoration: none;
+}
+
+.fuel-stop-links a:hover {
+  text-decoration: underline;
+}
+
+.safety-mini-list {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.safety-water-note,
+.safety-footnote {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+/* MapLibre overlay panel source links & popups */
+.maplibre-layers-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.maplibre-layer-src-link {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #2563eb;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.maplibre-layer-src-link:hover {
+  text-decoration: underline;
+}
+
+.maplibre-layers-footer {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 11px;
+}
+
+.maplibre-layers-footer a {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.map-overlay-popup {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #0f172a;
+}
+
+.map-overlay-popup-sub {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: #475569;
+}
+
+.map-overlay-popup-links {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+}
+
+.map-overlay-popup-links a {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.map-overlay-popup-links a:hover {
+  text-decoration: underline;
+}
+
+/* Fuel Tab Panel */
+.fuel-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 16px;
+}
+
+.fuel-panel-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fuel-panel-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.fuel-panel-sources-link {
+  color: var(--color-primary, #2563eb);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.fuel-panel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fuel-panel-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fuel-panel-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.fuel-panel-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.badge-curated-fuel {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  white-space: nowrap;
+}
+
+.badge-tire-confirmed {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: rgba(13, 148, 136, 0.15);
+  color: #0f766e;
+  white-space: nowrap;
+}
+
+.badge-tire-loose {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: rgba(2, 132, 199, 0.15);
+  color: #0369a1;
+  white-space: nowrap;
+}
+
+.repair-filter-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface, #ffffff);
+  color: var(--color-text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.repair-filter-chip.is-active {
+  border-color: #0d9488;
+  background-color: rgba(13, 148, 136, 0.14);
+  color: #0f766e;
+}
+
+.fuel-panel-card-sub,
+.fuel-panel-card-note,
+.fuel-panel-card-routes {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.fuel-panel-card-routes {
+  font-size: 11.5px;
+  color: var(--color-text);
+}
+
+.fuel-panel-card-actions {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 12px;
+}
+
+.fuel-panel-card-actions a {
+  color: var(--color-primary, #2563eb);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.fuel-panel-card-actions a:hover {
+  text-decoration: underline;
+}
+
+.btn-fuel-locate {
+  padding: 3px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-fuel-locate:hover {
+  border-color: var(--color-primary, #2563eb);
+  color: var(--color-primary, #2563eb);
 }
 
 /* DetailView road conditions along route */

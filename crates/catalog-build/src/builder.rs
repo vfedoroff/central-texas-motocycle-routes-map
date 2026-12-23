@@ -12,7 +12,7 @@ use std::{
 };
 
 use crate::{
-    build_index,
+    build_index_with_metrics,
     geometry::{DEFAULT_OVERVIEW_TOLERANCE_M, simplify_overview},
     index::compute_bounds,
     places_along_route::route_places,
@@ -254,6 +254,10 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         bail!("Road advisories validation failed with error(s)");
     }
 
+    // 3c. Load optional precomputed route metrics (content/route-metrics.json)
+    let route_metrics = catalog_model::load_route_metrics(&canonical_root)
+        .map_err(|e| anyhow::anyhow!("Failed to load route metrics: {}", e))?;
+
     // 4. Staging transaction
     let staging = StagingDirectory::new(&target_out)?;
     let staging_root = &staging.staging_path;
@@ -269,7 +273,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     fs::create_dir_all(staging_root.join("downloads/routes"))?;
 
     // 5. Build and write /catalog-index.json
-    let index = build_index(&catalog);
+    let index = build_index_with_metrics(&catalog, &route_metrics);
     fs::write(
         staging_root.join("catalog-index.json"),
         serde_json::to_string(&index)?,
@@ -470,6 +474,27 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     category: Some(category.clone()),
                     color: Some(color.clone()),
                     distance_mi: Some(*distance_mi),
+                    curviness: crate::curviness::compute_route_curviness(coords),
+                    elevation: route_metrics
+                        .routes
+                        .get(&obj.key.id)
+                        .and_then(|m| m.elevation.clone()),
+                    fuel: route_metrics
+                        .routes
+                        .get(&obj.key.id)
+                        .and_then(|m| m.fuel.clone()),
+                    surface: route_metrics
+                        .routes
+                        .get(&obj.key.id)
+                        .and_then(|m| m.surface.clone()),
+                    water_crossings: route_metrics
+                        .routes
+                        .get(&obj.key.id)
+                        .and_then(|m| m.water_crossings.clone()),
+                    coverage: route_metrics
+                        .routes
+                        .get(&obj.key.id)
+                        .and_then(|m| m.coverage.clone()),
                     waypoints: Some(waypoints.clone()),
                     via: Some(via.clone()),
                     route_type: Some(*route_type),
@@ -576,6 +601,12 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     category: None,
                     color: None,
                     distance_mi: None,
+                    curviness: None,
+                    elevation: None,
+                    fuel: None,
+                    surface: None,
+                    water_crossings: None,
+                    coverage: None,
                     waypoints: None,
                     via: None,
                     route_type: None,
@@ -638,6 +669,12 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     category: None,
                     color: None,
                     distance_mi: None,
+                    curviness: None,
+                    elevation: None,
+                    fuel: None,
+                    surface: None,
+                    water_crossings: None,
+                    coverage: None,
                     waypoints: None,
                     via: None,
                     route_type: None,
@@ -782,6 +819,216 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     fs::create_dir_all(&about_dir)?;
     let about_html = crate::pages::render_about_page(production_url)?;
     fs::write(about_dir.join("index.html"), about_html)?;
+
+    let sources_dir = staging_root.join("sources");
+    fs::create_dir_all(&sources_dir)?;
+    let sources_html = crate::pages::render_sources_page(production_url)?;
+    fs::write(sources_dir.join("index.html"), sources_html)?;
+
+    // 7a. Generate static map overlay GeoJSON layers (/data/fuel-stops.geojson & /data/cell-dead-zones.geojson)
+    struct AggregatedFuel {
+        coordinates: [f64; 2],
+        name: String,
+        brand: Option<String>,
+        address: Option<String>,
+        description: Option<String>,
+        note: Option<String>,
+        maps_url: String,
+        place_url: Option<String>,
+        osm_url: Option<String>,
+        routes: Vec<String>,
+        source: String,
+        updated_on: String,
+    }
+    let mut agg_fuel: Vec<AggregatedFuel> = Vec::new();
+    let mut dead_zone_features = Vec::new();
+
+    for obj in &catalog.objects {
+        if obj.key.kind != ObjectKind::Route {
+            continue;
+        }
+        let Some(metrics) = route_metrics.routes.get(&obj.key.id) else {
+            continue;
+        };
+        if let Some(ref fuel) = metrics.fuel {
+            for stop in &fuel.stops {
+                let route_entry = format!("{} (mi {:.1})", obj.title, stop.mile);
+                if let Some(existing) = agg_fuel.iter_mut().find(|f| {
+                    let dx = (f.coordinates[0] - stop.coordinates[0]) * 96_000.0;
+                    let dy = (f.coordinates[1] - stop.coordinates[1]) * 110_540.0;
+                    dx.hypot(dy) <= 90.0
+                }) {
+                    if !existing.routes.contains(&route_entry) {
+                        existing.routes.push(route_entry);
+                    }
+                    if existing.address.is_none() {
+                        existing.address = stop.address.clone();
+                    }
+                    if existing.place_url.is_none() {
+                        existing.place_url = stop.place_url.clone();
+                    }
+                } else {
+                    let osm_url = stop
+                        .osm_id
+                        .as_deref()
+                        .map(|id| format!("https://www.openstreetmap.org/{id}"));
+                    agg_fuel.push(AggregatedFuel {
+                        coordinates: stop.coordinates,
+                        name: stop.name.clone(),
+                        brand: stop.brand.clone(),
+                        address: stop.address.clone(),
+                        description: stop.description.clone(),
+                        note: stop.note.clone(),
+                        maps_url: stop.maps_url.clone(),
+                        place_url: stop.place_url.clone(),
+                        osm_url,
+                        routes: vec![route_entry],
+                        source: stop.source.clone(),
+                        updated_on: fuel.updated_on.clone(),
+                    });
+                }
+            }
+        }
+        if let Some(ref cov) = metrics.coverage {
+            for dz in &cov.dead_zones {
+                if dz.coordinates.len() >= 2 {
+                    dead_zone_features.push(json!({
+                        "type": "Feature",
+                        "geometry": {
+                            "type": "LineString",
+                            "coordinates": dz.coordinates
+                        },
+                        "properties": {
+                            "route_id": obj.key.id,
+                            "route_title": obj.title,
+                            "severity": dz.severity,
+                            "start_mi": dz.start_mi,
+                            "end_mi": dz.end_mi,
+                            "length_mi": dz.length_mi,
+                            "source": cov.source,
+                            "source_url": cov.source_url,
+                            "updated_on": cov.updated_on
+                        }
+                    }));
+                }
+            }
+        }
+    }
+
+    let fuel_features: Vec<_> = agg_fuel
+        .into_iter()
+        .map(|f| {
+            let routes_summary = if f.routes.len() <= 3 {
+                f.routes.join(" · ")
+            } else {
+                format!("{} +{} more", f.routes[..2].join(" · "), f.routes.len() - 2)
+            };
+            json!({
+                "type": "Feature",
+                "geometry": {
+                    "type": "Point",
+                    "coordinates": f.coordinates
+                },
+                "properties": {
+                    "name": f.name,
+                    "brand": f.brand,
+                    "address": f.address,
+                    "description": f.description,
+                    "note": f.note,
+                    "routes_summary": routes_summary,
+                    "maps_url": f.maps_url,
+                    "place_url": f.place_url,
+                    "osm_url": f.osm_url,
+                    "source": f.source,
+                    "updated_on": f.updated_on
+                }
+            })
+        })
+        .collect();
+
+    fs::write(
+        staging_root.join("data/fuel-stops.geojson"),
+        serde_json::to_string(&json!({
+            "type": "FeatureCollection",
+            "features": fuel_features
+        }))?,
+    )?;
+    fs::write(
+        staging_root.join("data/cell-dead-zones.geojson"),
+        serde_json::to_string(&json!({
+            "type": "FeatureCollection",
+            "features": dead_zone_features
+        }))?,
+    )?;
+
+    // Copy & enrich curated motorcycle repair shops overlay (/data/repair-shops.geojson)
+    let repair_src_path = canonical_root.join("content/repair-shops.geojson");
+    let mut repair_geojson = if repair_src_path.exists() {
+        let raw = fs::read(&repair_src_path).with_context(|| {
+            format!(
+                "Failed to read repair shops overlay at {}",
+                repair_src_path.display()
+            )
+        })?;
+        serde_json::from_slice::<serde_json::Value>(&raw).with_context(|| {
+            format!(
+                "Invalid JSON in repair shops overlay at {}",
+                repair_src_path.display()
+            )
+        })?
+    } else {
+        json!({ "type": "FeatureCollection", "features": [] })
+    };
+    if let Some(features) = repair_geojson
+        .get_mut("features")
+        .and_then(|v| v.as_array_mut())
+    {
+        for feat in features.iter_mut() {
+            let coords = feat
+                .get("geometry")
+                .and_then(|g| g.get("coordinates"))
+                .and_then(|c| c.as_array())
+                .and_then(|arr| {
+                    if arr.len() >= 2 {
+                        Some((arr[0].as_f64()?, arr[1].as_f64()?))
+                    } else {
+                        None
+                    }
+                });
+            if let (Some((lon, lat)), Some(props)) = (
+                coords,
+                feat.get_mut("properties").and_then(|p| p.as_object_mut()),
+            ) {
+                let has_maps_url = props
+                    .get("maps_url")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|s| !s.trim().is_empty());
+                if !has_maps_url {
+                    let name = props.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                    let town = props.get("town").and_then(|v| v.as_str()).unwrap_or("");
+                    let query = if !name.is_empty() && !town.is_empty() {
+                        format!("{name} {town} TX")
+                    } else if !name.is_empty() {
+                        name.to_string()
+                    } else {
+                        format!("{lat:.6},{lon:.6}")
+                    };
+                    let encoded: String =
+                        url::form_urlencoded::byte_serialize(query.as_bytes()).collect();
+                    props.insert(
+                        "maps_url".to_string(),
+                        json!(format!(
+                            "https://www.google.com/maps/search/{encoded}/@{lat:.6},{lon:.6},18z"
+                        )),
+                    );
+                }
+            }
+        }
+    }
+    fs::write(
+        staging_root.join("data/repair-shops.geojson"),
+        serde_json::to_string(&repair_geojson)?,
+    )?;
 
     // 7b. Generate /alerts/ share landing page and /social/alerts.png preview image
     let route_slices: Vec<(&[[f64; 2]], &str)> = catalog

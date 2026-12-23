@@ -6,9 +6,13 @@ pub mod conditions;
 pub mod controls;
 #[cfg(target_arch = "wasm32")]
 pub mod details;
+#[cfg(target_arch = "wasm32")]
+pub mod fuel;
 pub mod loader;
 pub mod map;
 pub mod offline;
+#[cfg(target_arch = "wasm32")]
+pub mod repair;
 #[cfg(target_arch = "wasm32")]
 pub mod results;
 pub mod saved;

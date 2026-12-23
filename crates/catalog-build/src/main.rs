@@ -32,6 +32,19 @@ enum Command {
         #[arg(long, default_value = "text")]
         format: String,
     },
+    Enrich {
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        /// Specific route ID(s) to recalculate (repeatable); defaults to incremental update
+        #[arg(long = "route")]
+        routes: Vec<String>,
+        /// Force recalculation even when geometry hash matches
+        #[arg(long)]
+        force: bool,
+        /// Limit enrichment to a specific layer (elevation, all)
+        #[arg(long)]
+        only: Option<String>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -138,6 +151,23 @@ fn main() -> Result<()> {
                     build_config.out.display()
                 );
             }
+        }
+        Command::Enrich {
+            root,
+            routes,
+            force,
+            only,
+        } => {
+            let report = catalog_build::enrich_routes(&catalog_build::EnrichOptions {
+                root,
+                routes,
+                force,
+                only,
+            })?;
+            println!(
+                "Route metrics enriched: {} updated, {} unchanged ({} total routes).",
+                report.updated, report.skipped, report.total_routes
+            );
         }
     }
     Ok(())

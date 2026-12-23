@@ -14,6 +14,8 @@ pub enum PanelSection {
     #[default]
     Catalog,
     Conditions,
+    Fuel,
+    Repair,
 }
 
 /// Filter for the road-conditions layer and list.
@@ -60,7 +62,11 @@ pub struct CatalogState {
     pub panel: PanelSection,
     pub conditions_overlay_visible: bool,
     pub conditions_filter: ConditionsFilter,
+    pub routes_overlay_visible: bool,
     pub hill_country_visible: bool,
+    pub fuel_layer_visible: bool,
+    pub dead_zones_layer_visible: bool,
+    pub repair_layer_visible: bool,
     pub nearby_routes_visible: bool,
     pub saved_keys: HashSet<ObjectKey>,
     pub remembered_route_categories: Vec<String>,
@@ -90,7 +96,11 @@ impl Default for CatalogState {
             panel: PanelSection::Catalog,
             conditions_overlay_visible: false,
             conditions_filter: ConditionsFilter::All,
+            routes_overlay_visible: true,
             hill_country_visible: false,
+            fuel_layer_visible: false,
+            dead_zones_layer_visible: false,
+            repair_layer_visible: false,
             nearby_routes_visible: false,
             saved_keys: HashSet::new(),
             remembered_route_categories: Vec::new(),
@@ -354,8 +364,24 @@ impl CatalogState {
         self.conditions_filter = filter;
     }
 
+    pub fn set_routes_overlay_visible(&mut self, visible: bool) {
+        self.routes_overlay_visible = visible;
+    }
+
     pub fn set_hill_country_visible(&mut self, visible: bool) {
         self.hill_country_visible = visible;
+    }
+
+    pub fn set_fuel_layer_visible(&mut self, visible: bool) {
+        self.fuel_layer_visible = visible;
+    }
+
+    pub fn set_dead_zones_layer_visible(&mut self, visible: bool) {
+        self.dead_zones_layer_visible = visible;
+    }
+
+    pub fn set_repair_layer_visible(&mut self, visible: bool) {
+        self.repair_layer_visible = visible;
     }
 
     pub fn visible_place_keys(&self, index: &CatalogIndex) -> Vec<ObjectKey> {

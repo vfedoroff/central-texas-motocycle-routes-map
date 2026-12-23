@@ -210,6 +210,65 @@ pub struct RootCatalogLink {
     pub url: String,
 }
 
+#[derive(Clone, Debug)]
+pub struct ElevationChartView {
+    pub line_path: String,
+    pub area_path: String,
+    pub stroke_color: String,
+    pub end_mi_label: String,
+}
+
+fn build_elevation_chart(detail: &ObjectDetail) -> Option<ElevationChartView> {
+    let elev = detail.elevation.as_ref()?;
+    if elev.profile.len() < 2 {
+        return None;
+    }
+    let width = 480.0_f64;
+    let height = 96.0_f64;
+    let pad_x = 4.0_f64;
+    let pad_y = 8.0_f64;
+    let usable_w = width - 2.0 * pad_x;
+    let usable_h = height - 2.0 * pad_y;
+
+    let max_dist = elev
+        .profile
+        .last()
+        .map(|p| p.distance_mi)
+        .unwrap_or(1.0)
+        .max(0.1);
+    let min_e = elev.min_ft as f64;
+    let span_e = ((elev.max_ft - elev.min_ft) as f64).max(50.0);
+
+    let mut line_path = String::new();
+    let mut area_path = String::new();
+    for (idx, pt) in elev.profile.iter().enumerate() {
+        let x = pad_x + (pt.distance_mi / max_dist) * usable_w;
+        let y = pad_y + usable_h - ((pt.elevation_ft as f64 - min_e) / span_e) * usable_h;
+        if idx == 0 {
+            line_path.push_str(&format!("M{x:.1},{y:.1}"));
+            area_path.push_str(&format!("M{x:.1},{:.1} L{x:.1},{y:.1}", height - pad_y));
+        } else {
+            line_path.push_str(&format!(" L{x:.1},{y:.1}"));
+            area_path.push_str(&format!(" L{x:.1},{y:.1}"));
+        }
+    }
+    area_path.push_str(&format!(
+        " L{:.1},{:.1} Z",
+        pad_x + usable_w,
+        height - pad_y
+    ));
+
+    Some(ElevationChartView {
+        line_path,
+        area_path,
+        stroke_color: detail
+            .color
+            .clone()
+            .unwrap_or_else(|| "#2563eb".to_string()),
+        end_mi_label: format!("{:.0} mi", max_dist),
+    })
+}
+
 #[derive(Template)]
 #[template(path = "route.html")]
 pub struct RoutePageTemplate<'a> {
@@ -219,6 +278,7 @@ pub struct RoutePageTemplate<'a> {
     pub social_image_url: String,
     pub json_ld: String,
     pub detail: &'a ObjectDetail,
+    pub elevation_chart: Option<ElevationChartView>,
     pub note_html: String,
     pub more_routes: Vec<FeaturedRouteCard>,
     pub development_preview: bool,
@@ -316,6 +376,7 @@ pub fn render_route_page_with_related(
         ]
     }));
 
+    let elevation_chart = build_elevation_chart(detail);
     let template = RoutePageTemplate {
         title: &detail.title,
         description: &detail.summary,
@@ -323,6 +384,7 @@ pub fn render_route_page_with_related(
         social_image_url,
         json_ld,
         detail,
+        elevation_chart,
         note_html,
         more_routes,
         development_preview,
@@ -578,6 +640,9 @@ pub struct FeaturedRouteCard {
     pub color: String,
     pub distance_label: String,
     pub route_type_label: String,
+    pub curviness_label: Option<String>,
+    pub curviness_slug: Option<String>,
+    pub turns_label: Option<String>,
     pub page_url: String,
     pub map_url: String,
     pub image_url: String,
@@ -678,6 +743,15 @@ fn route_to_featured_card(
             RouteType::Loop => "Loop".to_string(),
             RouteType::Corridor => "Corridor".to_string(),
         };
+        let curviness = obj
+            .geometry
+            .as_deref()
+            .and_then(crate::curviness::compute_route_curviness);
+        let curviness_label = curviness.as_ref().map(|c| c.level.label().to_string());
+        let curviness_slug = curviness.as_ref().map(|c| c.level.slug().to_string());
+        let turns_label = curviness
+            .as_ref()
+            .map(|c| format!("{} turns ({:.1}/mi)", c.total_turns, c.turns_per_mile));
         Some(FeaturedRouteCard {
             id: obj.key.id.clone(),
             title: obj.title.clone(),
@@ -688,6 +762,9 @@ fn route_to_featured_card(
             color: color.clone(),
             distance_label: format!("{:.1} mi", distance_mi),
             route_type_label,
+            curviness_label,
+            curviness_slug,
+            turns_label,
             page_url: format!("/routes/{}/", obj.key.id),
             map_url: format!("/map/?kind=route&id={}", obj.key.id),
             image_url: format!("/social/routes/{}.png", obj.key.id),
@@ -1239,6 +1316,40 @@ pub struct AboutPageTemplate {
     pub json_ld: String,
 }
 
+#[derive(Template)]
+#[template(path = "sources.html")]
+pub struct SourcesPageTemplate {
+    pub canonical_url: String,
+    pub json_ld: String,
+}
+
+pub fn render_sources_page(production_url: &str) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/sources/");
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "WebPage",
+                "name": "Data Sources & Attribution — Ride Atlas",
+                "description": "Official public data sources, licenses, and methodology behind Ride Atlas route telemetry, fuel stops, elevation profiles, road alerts, and FCC cellular dead zones.",
+                "url": &canonical_url,
+                "isPartOf": {
+                    "@type": "WebSite",
+                    "name": "Ride Atlas",
+                    "url": format!("{trimmed_base}/")
+                }
+            },
+            section_breadcrumb_json_ld(trimmed_base, "Data Sources", &canonical_url)
+        ]
+    }));
+    let template = SourcesPageTemplate {
+        canonical_url,
+        json_ld,
+    };
+    template.render()
+}
+
 pub fn render_about_page(production_url: &str) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
     let canonical_url = format!("{trimmed_base}/about/");
@@ -1359,6 +1470,10 @@ pub fn generate_sitemap_with_posts(
     out.push_str(&format!("  <url><loc>{}/blog/</loc></url>\n", trimmed_base));
     out.push_str(&format!(
         "  <url><loc>{}/about/</loc></url>\n",
+        trimmed_base
+    ));
+    out.push_str(&format!(
+        "  <url><loc>{}/sources/</loc></url>\n",
         trimmed_base
     ));
     out.push_str(&format!(

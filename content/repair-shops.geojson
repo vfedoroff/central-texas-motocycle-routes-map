@@ -1,0 +1,1097 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.85616552,
+     30.5729682
+    ]
+   },
+   "properties": {
+    "name": "Pigg Pen Cycles",
+    "town": "Leander",
+    "address": "410 Municipal Dr, Leander, TX 78641",
+    "phone": "(512) 259-1006",
+    "hours": "Mon–Fri 9 AM–6 PM; closed Sat/Sun",
+    "type": "Independent repair shop (Harley-Davidson focused)",
+    "tire_service": "unknown",
+    "website": "http://www.piggpencycles.com",
+    "note": "In Leander itself; H-D service, accident repair and general motorcycle work."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.89992843,
+     30.60855115
+    ]
+   },
+   "properties": {
+    "name": "Easy Rider Cycle",
+    "town": "Leander",
+    "address": "4050 CR-279, Leander, TX 78641",
+    "phone": "(512) 270-8989",
+    "hours": "Mon–Fri 9 AM–6 PM; Sat 9 AM–5 PM; closed Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://easyridercycle.com/",
+    "note": "Second Leander option, on CR-279 west of town."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.80618699,
+     30.58181266
+    ]
+   },
+   "properties": {
+    "name": "Flychanics Mobile Motorcycle Repair",
+    "town": "Leander",
+    "address": "16760 Ronald Reagan Blvd, Leander, TX 78641",
+    "phone": "(512) 413-1929",
+    "hours": "Mon–Wed & Fri–Sun 7 AM–10 PM; closed Thu (per directory listing)",
+    "type": "Mobile motorcycle repair (comes to you)",
+    "tire_service": "unknown",
+    "website": "",
+    "note": "Mobile mechanic — will come to a stranded bike around Leander/Austin; long hours, closed Thu per listing."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.84618608,
+     30.51468446
+    ]
+   },
+   "properties": {
+    "name": "Sinners Cycle Shop",
+    "town": "Cedar Park",
+    "address": "1300 W Whitestone Blvd bldg f, Cedar Park, TX 78613",
+    "phone": "(512) 656-6380",
+    "hours": "Tue–Fri 10 AM–6 PM; Sat 10 AM–2 PM; closed Mon/Sun",
+    "type": "Independent repair shop (American V-twin)",
+    "tire_service": "unknown",
+    "website": "http://www.sinnerscycleshop.com/",
+    "note": "Cedar Park, on W Whitestone Blvd (RM 1431) — right on the home corridor."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.87917748,
+     30.68906152
+    ]
+   },
+   "properties": {
+    "name": "Poorboy customs",
+    "town": "Liberty Hill",
+    "address": "2401 US-183, Liberty Hill, TX 78642",
+    "phone": "(512) 736-7615",
+    "hours": "Mon–Fri 7 AM–3 PM; Sat 8 AM–12 PM; closed Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/207134779324423",
+    "note": "Liberty Hill, on US-183; small shop, call ahead."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.87881305,
+     30.74258111
+    ]
+   },
+   "properties": {
+    "name": "Phoenix Power Sports",
+    "town": "Liberty Hill",
+    "address": "123 Savanna Terrace Dr, Liberty Hill, TX 78642",
+    "phone": "(512) 818-5888",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 9 AM–5 PM; closed Mon/Sun",
+    "type": "Independent powersports repair",
+    "tire_service": "unknown",
+    "website": "https://phoenixpowersports.shop/",
+    "note": "Liberty Hill; small shop — call ahead."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.66754701,
+     30.66487482
+    ]
+   },
+   "properties": {
+    "name": "Georgetown Motorcycle Repair",
+    "town": "Georgetown",
+    "address": "2209 David Ferretti Dr, Georgetown, TX 78626",
+    "phone": "(512) 508-2017",
+    "hours": "Mon–Thu 7 AM–3 PM; Fri 7 AM–2 PM; closed Sat/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://www.georgetownmotorcyclerepair.com",
+    "note": "Georgetown's independent option."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.6671614,
+     30.66768356
+    ]
+   },
+   "properties": {
+    "name": "RideNow Powersports Georgetown",
+    "town": "Georgetown",
+    "address": "2534 N Austin Ave, Georgetown, TX 78626",
+    "phone": "(737) 345-4307",
+    "hours": "Tue–Fri 10 AM–7 PM; Sat 9 AM–6 PM; closed Mon/Sun",
+    "type": "Powersports dealership with service department",
+    "tire_service": "unknown",
+    "website": "https://www.ridenowgeorgetown.com/",
+    "note": "Multi-brand dealer service in Georgetown; covers Liberty Hill/Florence side."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.69107666,
+     30.53937505
+    ]
+   },
+   "properties": {
+    "name": "Central Texas Harley-Davidson",
+    "town": "Round Rock",
+    "address": "2801 N IH-35 Svc Rd NB, Round Rock, TX 78664",
+    "phone": "(737) 321-4354",
+    "hours": "Tue–Fri 10 AM–6 PM; Sat 9 AM–5 PM; closed Mon/Sun",
+    "type": "Harley-Davidson dealership with service department",
+    "tire_service": "unknown",
+    "website": "https://www.centraltexasharley.com/",
+    "note": "Closest H-D dealer to Leander (Round Rock, I-35). Harley service only."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.6970553,
+     30.5165627
+    ]
+   },
+   "properties": {
+    "name": "Flying Piston Motorcycles",
+    "town": "Round Rock",
+    "address": "1401 Sam Bass Rd, Round Rock, TX 78681",
+    "phone": "(512) 310-8514",
+    "hours": "Tue–Fri 9 AM–5 PM; Sat 9 AM–3 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://flyingpistonmotorcycles.com/",
+    "note": "Round Rock independent; BBB-listed."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.63467439,
+     30.50397363
+    ]
+   },
+   "properties": {
+    "name": "Team Scream Motorcycles",
+    "town": "Round Rock",
+    "address": "1292 Johnson Ln, Round Rock, TX 78665",
+    "phone": "(512) 388-1954",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 9 AM–1 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.teamscream.com/",
+    "note": "Round Rock independent."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.67491069,
+     30.548701
+    ]
+   },
+   "properties": {
+    "name": "DBB Powersports",
+    "town": "Round Rock",
+    "address": "3401 Sunrise Rd Ste 340, Round Rock, TX 78665",
+    "phone": "(737) 465-9000",
+    "hours": "Mon–Fri 9 AM–5 PM; Sat 10 AM–2 PM; closed Sun",
+    "type": "Motorcycle tire specialist / repair shop",
+    "tire_service": "confirmed",
+    "website": "http://www.dbbpowersports.com/",
+    "note": "Sells itself as the fastest motorcycle tire changes in ATX — the flat-tire pick for the home corridor."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.43448067,
+     31.06296898
+    ]
+   },
+   "properties": {
+    "name": "Horny Toad Harley-Davidson",
+    "town": "Temple",
+    "address": "7454 S LH 35, Temple, TX 76502",
+    "phone": "(254) 743-7200",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 9 AM–5 PM; closed Mon/Sun",
+    "type": "Harley-Davidson dealership with service department",
+    "tire_service": "unknown",
+    "website": "http://www.hornytoadhd.com/",
+    "note": "Temple — covers the Salado side of I-35. Harley service only."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.38976921,
+     31.0890662
+    ]
+   },
+   "properties": {
+    "name": "Bell County Motoworks",
+    "town": "Temple",
+    "address": "3925 S General Bruce Dr, Temple, TX 76502",
+    "phone": "(254) 690-1901",
+    "hours": "Tue–Fri 10 AM–6 PM; Sat 10 AM–5 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://www.bellcountymotoworks.com/",
+    "note": "Temple independent, ~15 mi from Salado."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.68576482,
+     30.36358838
+    ]
+   },
+   "properties": {
+    "name": "AF1 Racing",
+    "town": "Austin",
+    "address": "9900 N Interstate Hwy 35, Austin, TX 78753",
+    "phone": "(512) 459-3966",
+    "hours": "Tue–Fri 10 AM–6 PM; Sat 10 AM–5 PM; closed Mon/Sun",
+    "type": "Motorcycle dealership with service department (Aprilia / Moto Guzzi / Vespa)",
+    "tire_service": "unknown",
+    "website": "https://www.af1racingaustin.com/",
+    "note": "Big multi-line dealer service dept on N I-35."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.79388556,
+     30.14287323
+    ]
+   },
+   "properties": {
+    "name": "Teddy Morse's Cowboy Harley-Davidson Austin",
+    "town": "Austin",
+    "address": "10917 S Interstate 35, Austin, TX 78747",
+    "phone": "(512) 448-4294",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 9 AM–5 PM; closed Mon/Sun",
+    "type": "Harley-Davidson dealership with service department",
+    "tire_service": "unknown",
+    "website": "https://www.cowboyharleyaustin.com/",
+    "note": "H-D dealer on S I-35 — the H-D option heading to the southern Hill Country. Harley service only."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.67419512,
+     30.37819242
+    ]
+   },
+   "properties": {
+    "name": "RideNow Powersports Austin",
+    "town": "Austin",
+    "address": "11405 N Interstate Hwy 35, Austin, TX 78753",
+    "phone": "(737) 312-2589",
+    "hours": "Tue–Fri 10 AM–7 PM; Sat 9 AM–6 PM; closed Mon/Sun",
+    "type": "Powersports dealership with service department",
+    "tire_service": "confirmed",
+    "website": "https://www.ridenowaustin.com/",
+    "note": "Formerly Woods Fun Center (same site/phone); reviews describe a walk-in tire change done within an hour."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.68326712,
+     30.36766981
+    ]
+   },
+   "properties": {
+    "name": "TJ's Cycle Sales & Service",
+    "town": "Austin",
+    "address": "10214 N Interstate Hwy 35, Austin, TX 78753",
+    "phone": "(512) 453-6255",
+    "hours": "Tue–Fri 10 AM–6 PM; Sat 9 AM–5 PM; closed Mon/Sun",
+    "type": "Motorcycle dealership with service department (KTM)",
+    "tire_service": "unknown",
+    "website": "http://www.tjs-cycle.com/",
+    "note": "Long-running KTM dealer with service, N I-35."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.72814148,
+     30.37281597
+    ]
+   },
+   "properties": {
+    "name": "Cycle Gear",
+    "town": "Austin",
+    "address": "9070 Research Blvd, Austin, TX 78758",
+    "phone": "(512) 302-0700",
+    "hours": "Mon–Thu 10 AM–7 PM; Fri 9 AM–7 PM; Sat–Sun 10 AM–6 PM",
+    "type": "Retail store with tire mounting service",
+    "tire_service": "confirmed — loose wheels only",
+    "website": "https://www.cyclegear.com/stores/cycle-gear-austin-texas-store-32",
+    "note": "Mounts/balances motorcycle tires, but wheels must come off the bike and be dropped off (~24 h). Not a repair shop — last-resort tire option."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.00618021,
+     30.71506423
+    ]
+   },
+   "properties": {
+    "name": "Fast Line Motorcycle Performance",
+    "town": "Bertram",
+    "address": "4362 E State Hwy 29, Bertram, TX 78605",
+    "phone": "(510) 445-1080",
+    "hours": "Mon–Thu 9 AM–6 PM; Fri 9 AM–5 PM; closed Sat/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://fastlinemotorcycles.com/",
+    "note": "Bertram, on TX-29 — first shop west of Liberty Hill on the Burnet corridor."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.2648126,
+     30.63658433
+    ]
+   },
+   "properties": {
+    "name": "Shawn's Cycle Shop",
+    "town": "Marble Falls",
+    "address": "312 N Ridge Rd, Marble Falls, TX 78654",
+    "phone": "(512) 300-6497",
+    "hours": "Tue–Fri 10 AM–6 PM; Sat 10 AM–2 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://www.shawnscycleshop.com/",
+    "note": "Marble Falls staple; ~200 Google reviews at 4.9."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.24253086,
+     30.57252384
+    ]
+   },
+   "properties": {
+    "name": "One Step Closer Offroad",
+    "town": "Marble Falls",
+    "address": "1730 E Farm to Market 1431 building 2, Marble Falls, TX 78654",
+    "phone": "(512) 299-8953",
+    "hours": "Tue–Sat 9 AM–6 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "confirmed",
+    "website": "https://www.kepsperformance.com/contact",
+    "note": "Right on FM 1431 in Marble Falls; its own listing says it changes tires on 2 or 4 wheels."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.32197702,
+     30.54930632
+    ]
+   },
+   "properties": {
+    "name": "Hill Country Powersports",
+    "town": "Horseshoe Bay",
+    "address": "3907 W FM-2147, Horseshoe Bay, TX 78657",
+    "phone": "(512) 893-5797",
+    "hours": "Mon–Sat 9 AM–5 PM; closed Sun",
+    "type": "Powersports dealership with service department",
+    "tire_service": "unknown",
+    "website": "https://www.hillcountrypowersports.com/",
+    "note": "Horseshoe Bay on FM 2147 — closest service to Kingsland (~10 mi)."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.04678,
+     30.34485
+    ]
+   },
+   "properties": {
+    "name": "Family Powersports Austin",
+    "town": "Spicewood",
+    "address": "19818 State Highway 71 W, Spicewood, TX 78669",
+    "phone": "(512) 729-0700",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 9 AM–5 PM; closed Mon/Sun",
+    "type": "Powersports dealership with service department",
+    "tire_service": "unknown",
+    "website": "https://www.familypowersports.com/austin-location/",
+    "note": "On Hwy 71 in Spicewood, at the west end of the FM 1431 / Pace Bend side."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.06961966,
+     30.39259627
+    ]
+   },
+   "properties": {
+    "name": "Spicewood Moto Shop",
+    "town": "Spicewood",
+    "address": "2214 Pace Bend Rd S, Spicewood, TX 78669",
+    "phone": "(512) 740-6979",
+    "hours": "Mon–Sun 9 AM–5 PM",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://spicewoodmotoshop.com/",
+    "note": "Small Spicewood shop on Pace Bend Rd."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.06043536,
+     30.24522233
+    ]
+   },
+   "properties": {
+    "name": "DirtSpeed",
+    "town": "Dripping Springs",
+    "address": "31350 Ranch Rd 12, Dripping Springs, TX 78620",
+    "phone": "(512) 593-2070",
+    "hours": "Tue–Fri 11 AM–6 PM; Sat 10 AM–4 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://www.dirtspeed.com/",
+    "note": "Dripping Springs, on RR 12."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.0859162,
+     30.20020158
+    ]
+   },
+   "properties": {
+    "name": "Drippin Cycle Shop",
+    "town": "Dripping Springs",
+    "address": "103 Garnett Ln, Dripping Springs, TX 78620",
+    "phone": "(737) 230-7560",
+    "hours": "Tue–Fri 10 AM–5 AM; Sat 11 AM–4 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "",
+    "note": "Only motorcycle shop in Dripping Springs; no own website — directory presence only."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.09434297,
+     29.97843525
+    ]
+   },
+   "properties": {
+    "name": "Road And Track Specialists",
+    "town": "Wimberley",
+    "address": "12111 Ranch Rd 12 Unit 203B, Wimberley, TX 78676",
+    "phone": "(310) 213-4090",
+    "hours": "Mon–Thu 11 AM–5 PM; closed Fri/Sat/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/1616834395219966",
+    "note": "Wimberley, on RR 12 (Devil's Backbone corridor); ex-Honda factory tech, all makes."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -99.07734765,
+     29.73101656
+    ]
+   },
+   "properties": {
+    "name": "Bandera Motorcycle & ATV Repair",
+    "town": "Bandera",
+    "address": "1205 Cottonwood St, Bandera, TX 78003",
+    "phone": "(830) 584-3103",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 10 AM–2 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/927381110466323",
+    "note": "Bandera's main shop; certified Harley-Davidson mechanic; active FB page (Oct 2026 group visit post). Eastern anchor for the Twisted Sisters."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -99.07557917,
+     29.73143988
+    ]
+   },
+   "properties": {
+    "name": "3 Monkeys Motorcycle and ATV",
+    "town": "Bandera",
+    "address": "243 State Highway 173 N, Bandera, TX 78003",
+    "phone": "(830) 460-9157",
+    "hours": "Tue–Fri 9 AM–5 PM; Sat 9 AM–4 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/1540563456195823",
+    "note": "Second Bandera option, on TX-173 N."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -99.01997208,
+     29.74441864
+    ]
+   },
+   "properties": {
+    "name": "Kraken Powersports LLC",
+    "town": "Bandera",
+    "address": "4050 TX-16, Bandera, TX 78003",
+    "phone": "(830) 444-5419",
+    "hours": "Mon–Fri 9:30 AM–5 PM; Sat 11 AM–3 PM; closed Sun",
+    "type": "Independent powersports repair",
+    "tire_service": "unknown",
+    "website": "http://krakenpowersports.com/",
+    "note": "On TX-16 at the north edge of Bandera."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.67582285,
+     29.72978575
+    ]
+   },
+   "properties": {
+    "name": "Javelina Harley-Davidson",
+    "town": "Boerne",
+    "address": "29078 W I-10, Boerne, TX 78006",
+    "phone": "(830) 755-5202",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 9 AM–5 PM; closed Mon/Sun",
+    "type": "Harley-Davidson dealership with service department",
+    "tire_service": "unknown",
+    "website": "http://www.javelinaharley.com/",
+    "note": "The Boerne H-D store (formerly branded Harley-Davidson of Hill Country). Harley service only."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.75178529,
+     29.82263957
+    ]
+   },
+   "properties": {
+    "name": "Charlie's Motorcycle Shop",
+    "town": "Boerne",
+    "address": "109 Shooting Club Rd, Boerne, TX 78006",
+    "phone": "(830) 331-1003",
+    "hours": "Tue–Fri 9 AM–5 PM; Sat 9 AM–2 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "http://cmsmotorcycle.com/",
+    "note": "Boerne independent at 109 Shooting Club Rd."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.89907478,
+     30.28638224
+    ]
+   },
+   "properties": {
+    "name": "Bad Attitude Cycles",
+    "town": "Fredericksburg",
+    "address": "400 Armory Rd, Fredericksburg, TX 78624",
+    "phone": "(830) 998-2776",
+    "hours": "Mon–Fri 9 AM–5:30 PM; closed Sat/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/100580425991085",
+    "note": "Fredericksburg's only validated motorcycle shop — key anchor for the TX-16 / Willow City side."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -99.112047,
+     30.034171
+    ]
+   },
+   "properties": {
+    "name": "Destination Cycle",
+    "town": "Kerrville",
+    "address": "3341A TX-534 Loop, Kerrville, TX 78028",
+    "phone": "(830) 896-2453",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 9 AM–4 PM; closed Mon/Sun",
+    "type": "Powersports dealership with service department",
+    "tire_service": "unknown",
+    "website": "https://www.destinationcycle.com/",
+    "note": "Kerrville dealer service — covers Ingram/Hunt side (~10 mi)."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.4110814,
+     30.0356633
+    ]
+   },
+   "properties": {
+    "name": "Blanco County Customs",
+    "town": "Blanco",
+    "address": "4662 Hwy 281, Blanco, TX 78606",
+    "phone": "(830) 385-4649",
+    "hours": "Tue–Fri 9 AM–5 PM; Sat 10 AM–3 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "",
+    "note": "Blanco, on US-281; its listing mentions a recovery service — useful if the bike can't move. Moved from Hackberry St to the US-281 site."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.10854161,
+     29.72585011
+    ]
+   },
+   "properties": {
+    "name": "Gruene Harley-Davidson",
+    "town": "New Braunfels",
+    "address": "1288 TX-337 Loop, New Braunfels, TX 78130",
+    "phone": "(830) 624-2473",
+    "hours": "Tue–Fri 9 AM–6 PM; Sat 9 AM–5 PM; closed Mon/Sun",
+    "type": "Harley-Davidson dealership with service department",
+    "tire_service": "unknown",
+    "website": "http://www.grueneharley.com/",
+    "note": "Southern edge of the map; H-D service between Boerne and San Marcos. Harley service only."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -98.08806283,
+     29.71935397
+    ]
+   },
+   "properties": {
+    "name": "Woods Cycle Country",
+    "town": "New Braunfels",
+    "address": "1933 N Interstate 35, New Braunfels, TX 78130",
+    "phone": "(830) 606-9828",
+    "hours": "Tue–Sat 9 AM–6 PM; closed Mon/Sun",
+    "type": "Powersports dealership with service department",
+    "tire_service": "unknown",
+    "website": "https://www.woodscyclecountry.com/",
+    "note": "Multi-brand dealer service in New Braunfels (sister store to the old Woods operation)."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.95333846,
+     31.1905052
+    ]
+   },
+   "properties": {
+    "name": "All Makes Cycle Repair",
+    "town": "Copperas Cove",
+    "address": "1220 Duncan Rd, Copperas Cove, TX 76522",
+    "phone": "(254) 680-6881",
+    "hours": "Tue 9 AM–5 PM; Wed–Fri 10 AM–7 PM; Sat 10 AM–5 PM; closed Mon/Sun",
+    "type": "Independent repair shop (all makes)",
+    "tire_service": "unknown",
+    "website": "http://www.allmakescyclerepair.com/",
+    "note": "Lampasas itself has no motorcycle shop — this all-makes shop in Copperas Cove is ~25 mi NE and the closest validated option."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.45807767,
+     31.0360312
+    ]
+   },
+   "properties": {
+    "name": "KMA Cycles",
+    "town": "Belton",
+    "address": "1711 Holland Rd, Belton, TX 76513",
+    "phone": "(254) 831-5115",
+    "hours": "Mon–Fri 8 AM–6 PM; closed Sat/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/648435302015909",
+    "note": "Belton's motorcycle repair shop, on Holland Rd (TX-121) — closest option to Salado's west side."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.36553212,
+     30.98823013
+    ]
+   },
+   "properties": {
+    "name": "Fathead Cycle Werx",
+    "town": "Little River-Academy",
+    "address": "1101 W Main St, Little River-Academy, TX 76554",
+    "phone": "(254) 239-6148",
+    "hours": "Tue–Fri 8:30 AM–4 PM; Sat 9 AM–1 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/100288772143051",
+    "note": "Small shop in Little River-Academy, just SE of Temple on the TX-95 side."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.34009753,
+     30.98608449
+    ]
+   },
+   "properties": {
+    "name": "Bone Box Powersports",
+    "town": "Little River-Academy",
+    "address": "409 N Highway 95, Little River-Academy, TX 76554",
+    "phone": "(512) 368-7533",
+    "hours": "Mon–Thu 9:30 AM–6 PM; Fri 9:30 AM–5 PM; closed Sat/Sun",
+    "type": "Independent repair shop (powersports)",
+    "tire_service": "unknown",
+    "website": "http://www.boneboxpowersports.com/",
+    "note": "On TX-95 in Little River-Academy, SE of Temple."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.75010361,
+     31.10485281
+    ]
+   },
+   "properties": {
+    "name": "Armadillo Bike & Chrome Works",
+    "town": "Killeen",
+    "address": "1311 S Fort Hood St, Killeen, TX 76542",
+    "phone": "(254) 634-1093",
+    "hours": "Tue–Sat 10 AM–6 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/486933257993752",
+    "note": "Killeen shop on S Fort Hood St; rated 4.9 across ~12 reviews."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.74889256,
+     31.10688941
+    ]
+   },
+   "properties": {
+    "name": "Twisted Throttle Cycles",
+    "town": "Killeen",
+    "address": "1209 S Fort Hood St, Killeen, TX 76542",
+    "phone": "(254) 415-7861",
+    "hours": "Mon–Fri 9 AM–6 PM; closed Sat/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "confirmed",
+    "website": "http://twistedthrottlecycle.com/",
+    "note": "Veteran-owned; services all major brands plus ATV/UTV/dirt. Its own site lists tire mount and balance — a confirmed flat-tire option in Killeen."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.72415525,
+     31.12576914
+    ]
+   },
+   "properties": {
+    "name": "Killeen Motorcycles",
+    "town": "Killeen",
+    "address": "411 E Rancier Ave, Killeen, TX 76541",
+    "phone": "(254) 630-1670",
+    "hours": "Mon–Fri 10 AM–6 PM; Sat 12–2 PM; closed Sun",
+    "type": "Independent repair shop",
+    "tire_service": "confirmed",
+    "website": "https://killeenmotorcycles.com/",
+    "note": "Full-service, all makes, veteran-owned. Its own site lists tire mount and balance — a confirmed flat-tire option in Killeen."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.74092252,
+     31.11987552
+    ]
+   },
+   "properties": {
+    "name": "Central Texas Superbikes",
+    "town": "Killeen",
+    "address": "924 W Veterans Memorial Blvd, Killeen, TX 76541",
+    "phone": "(254) 833-5011",
+    "hours": "Mon–Fri 5:30–9 PM; closed Sat/Sun",
+    "type": "Independent repair shop (repair, fabrication, dyno)",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/ctxsuperbikes/",
+    "note": "Small shop with evening-only hours (weekdays 5:30–9 PM) — call ahead. BBB profile (A+) lists it under Motorcycle Services."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.71095819,
+     31.08541783
+    ]
+   },
+   "properties": {
+    "name": "Cycle Gear",
+    "town": "Killeen",
+    "address": "3210 E Central Texas Expy, Killeen, TX 76543",
+    "phone": "(254) 350-2893",
+    "hours": "Mon–Thu 10 AM–7 PM; Fri 9 AM–7 PM; Sat–Sun 10 AM–6 PM",
+    "type": "Retail store with tire mounting service",
+    "tire_service": "confirmed — loose wheels only",
+    "website": "https://www.cyclegear.com/stores/cycle-gear-killeen-texas-store-130",
+    "note": "Mounts/balances motorcycle tires, but wheels must come off the bike and be dropped off (~24 h) — same policy as the Austin store. Not a repair shop; last-resort tire option for the Killeen side."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.6854259,
+     31.0762789
+    ]
+   },
+   "properties": {
+    "name": "Texas Motor Sports",
+    "town": "Harker Heights",
+    "address": "899 W Central Texas Expy, Harker Heights, TX 76548",
+    "phone": "(254) 526-7800",
+    "hours": "Tue–Fri 9:30 AM–6 PM; Sat 9 AM–4 PM; closed Mon/Sun",
+    "type": "Powersports dealership with service department (Yamaha / Kawasaki / CFMOTO)",
+    "tire_service": "unknown",
+    "website": "https://www.texasmotorsports.com/",
+    "note": "Family-owned since 1973; factory-trained service dept. The Fort Cavazos area's main dealer service — covers Killeen, Nolanville and Copperas Cove."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.217849,
+     31.365285
+    ]
+   },
+   "properties": {
+    "name": "Lucky 7 Custom Cycles Waco",
+    "town": "Bruceville",
+    "address": "150 Old Bethany Rd, Bruceville, TX 76630",
+    "phone": "(254) 715-7598",
+    "hours": "Mon 9 AM–5 PM; Tue–Fri 9 AM–6 PM; closed Sat/Sun",
+    "type": "Independent repair shop (custom / Harley-focused)",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/242957619110314",
+    "note": "Despite the name, it sits in Bruceville on the I-35 corridor ~10 mi south of Temple — the closest shop to Troy. Rated 4.9 across ~34 reviews."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.59178988,
+     30.61481292
+    ]
+   },
+   "properties": {
+    "name": "Relic Iron Motorcycles",
+    "town": "Hutto",
+    "address": "1985 Co Rd 105, Hutto, TX 78634",
+    "phone": "(512) 993-0306",
+    "hours": "Mon–Fri 10 AM–6 PM; closed Sat/Sun",
+    "type": "Independent repair shop (vintage restoration & repair)",
+    "tire_service": "unknown",
+    "website": "http://www.relicironmc.com/",
+    "note": "Hutto's validated motorcycle shop, on CR-105 NW of town — closest option to Taylor (~12 mi) and the Granger side. Vintage restoration and general repair."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.60778727,
+     30.44278634
+    ]
+   },
+   "properties": {
+    "name": "Total Performance Cycles",
+    "town": "Pflugerville",
+    "address": "902 Old Austin Hutto Rd #108, Pflugerville, TX 78660",
+    "phone": "(512) 914-8686",
+    "hours": "Mon–Thu 8 AM–3 PM; Fri 8 AM–2 PM; closed Sat/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "confirmed",
+    "website": "http://totalperformancecycles.com/",
+    "note": "Family-owned since 1986; its own site lists tires under maintenance & repair — a confirmed flat-tire option for Pflugerville. All makes, plus ATV/UTV. Short weekday hours — call ahead."
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -97.71129994,
+     30.423614
+    ]
+   },
+   "properties": {
+    "name": "QZ Cycle",
+    "town": "Austin",
+    "address": "3601 W Parmer Ln Ste 108, Austin, TX 78727",
+    "phone": "(512) 837-3327",
+    "hours": "Tue–Fri 10 AM–6 PM; Sat 10 AM–5 PM; closed Mon/Sun",
+    "type": "Independent repair shop",
+    "tire_service": "unknown",
+    "website": "https://www.facebook.com/134301813393639",
+    "note": "North Austin on Parmer Ln, at the Pflugerville edge — the de facto Pflugerville-side option from the east-corridor sweep. Japanese motorcycles, dirt bikes, scooters and ATVs; also works on Harleys. Rated 4.9 (14 reviews)."
+   }
+  }
+ ]
+}

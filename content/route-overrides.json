@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "favorite_fuel_stops": [
+    {
+      "name": "Foodie's Corner",
+      "coordinates": [
+        -97.880081,
+        30.6735252
+      ],
+      "description": "Liberty Hill · US-183",
+      "note": "Favorite fuel stop",
+      "maps_url": "https://www.google.com/maps/place/Foodie's+Corner/@30.6716414,-97.8823558,17.4z/data=!4m6!3m5!1s0x865ad7757a1c8ba5:0x785fff2427e50ee9!8m2!3d30.6735252!4d-97.880081!16s%2Fg%2F11njm3dbvn"
+    },
+    {
+      "name": "Shell (Liberty Hill / US-183)",
+      "brand": "Shell",
+      "coordinates": [
+        -97.8765138,
+        30.7057062
+      ],
+      "description": "Liberty Hill · US-183",
+      "note": "Favorite fuel stop",
+      "maps_url": "https://www.google.com/maps/place/Shell/@30.7051769,-97.8801273,16.67z/data=!4m6!3m5!1s0x865ad68120b67d73:0x768ebc3ad7d818e6!8m2!3d30.7057062!4d-97.8765138!16s%2Fg%2F11mzx6d_7x"
+    },
+    {
+      "name": "Mobil (Bertram)",
+      "brand": "Mobil",
+      "coordinates": [
+        -98.0338118,
+        30.7353852
+      ],
+      "description": "Bertram · SH-29",
+      "note": "Favorite fuel stop",
+      "maps_url": "https://www.google.com/maps/place/Mobil/@30.7353853,-98.0346543,18z/data=!4m6!3m5!1s0x865ad9b32669ef3f:0xc2a072806e9cd4c7!8m2!3d30.7353852!4d-98.0338118!16s%2Fg%2F11ydx45qyz"
+    },
+    {
+      "name": "Shell (Lime Creek Rd Meetup)",
+      "brand": "Shell",
+      "coordinates": [
+        -97.86082,
+        30.49033
+      ],
+      "description": "Anderson Mill Rd / FM 2769 · Lime Creek Rd gateway",
+      "note": "Popular Austin motorcyclist meetup and staging spot for riders heading onto Lime Creek Road, especially on weekends.",
+      "maps_url": "https://www.google.com/maps/search/Shell+gas+station/@30.490330,-97.860820,18z"
+    }
+  ],
+  "routes": {}
+}

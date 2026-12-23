@@ -235,6 +235,82 @@ pub fn Results(
                                     }
                                 });
 
+                                let curviness_badge = summary.curviness.as_ref().map(|c| {
+                                    let level_cls = format!("badge-curviness is-{}", c.level.slug());
+                                    let level_label = c.level.label();
+                                    let turns_text = format!(
+                                        "{} turns ({:.1}/mi)",
+                                        c.total_turns, c.turns_per_mile
+                                    );
+                                    view! {
+                                        <span class=level_cls>{level_label}</span>
+                                        <span class="badge-turns" title="Detected turns and average turns per mile">
+                                            {turns_text}
+                                        </span>
+                                    }
+                                });
+
+                                let elevation_badge = summary.elevation.map(|e| {
+                                    view! {
+                                        <span class="badge-elevation" title=format!(
+                                            "Elevation gain: +{} ft ({:.0} ft/mi), range {}–{} ft",
+                                            e.gain_ft, e.gain_per_mile_ft, e.min_ft, e.max_ft
+                                        )>
+                                            {format!("↗ +{} ft", e.gain_ft)}
+                                        </span>
+                                    }
+                                });
+
+                                let safety_badges = summary.safety.map(|s| {
+                                    let fuel_badge = s.max_fuel_gap_mi.and_then(|gap| {
+                                        (gap >= 60.0).then(|| {
+                                            let cls = if gap >= 90.0 {
+                                                "badge-safety is-danger"
+                                            } else {
+                                                "badge-safety is-warn"
+                                            };
+                                            view! {
+                                                <span class=cls title="Longest stretch without fuel along route">
+                                                    {format!("⛽ {:.0} mi no fuel", gap)}
+                                                </span>
+                                            }
+                                        })
+                                    });
+                                    let gravel_badge = s.unpaved_mi.and_then(|mi| {
+                                        (mi >= 0.2).then(|| {
+                                            view! {
+                                                <span class="badge-safety is-warn" title="Unpaved or gravel road sections tagged in OpenStreetMap">
+                                                    {format!("⚠ {:.1} mi unpaved", mi)}
+                                                </span>
+                                            }
+                                        })
+                                    });
+                                    let water_badge = s.low_water_crossing_count.and_then(|cnt| {
+                                        (cnt > 0).then(|| {
+                                            view! {
+                                                <span class="badge-safety is-water" title="Low-water crossings / fords along route (caution after rain)">
+                                                    {format!("💧 {} low-water", cnt)}
+                                                </span>
+                                            }
+                                        })
+                                    });
+                                    let nocell_badge = s.no_service_mi.and_then(|mi| {
+                                        (mi >= 2.0).then(|| {
+                                            view! {
+                                                <span class="badge-safety is-nocell" title="Miles without 4G/5G cell service (FCC Broadband Data Collection)">
+                                                    {format!("📵 {:.0} mi no cell", mi)}
+                                                </span>
+                                            }
+                                        })
+                                    });
+                                    view! {
+                                        {fuel_badge}
+                                        {gravel_badge}
+                                        {water_badge}
+                                        {nocell_badge}
+                                    }
+                                });
+
                                 let route_type_badge = summary.route_type.map(|rt| {
                                     let label = match rt {
                                         catalog_model::RouteType::Loop => "Loop",
@@ -395,6 +471,9 @@ pub fn Results(
                                                 {cat_badge}
                                                 {route_type_badge}
                                                 {distance_badge}
+                                                {curviness_badge}
+                                                {elevation_badge}
+                                                {safety_badges}
                                                 {start_badge}
                                                 {place_badge}
                                                 {proximity_badge}

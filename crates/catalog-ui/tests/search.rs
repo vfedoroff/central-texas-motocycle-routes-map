@@ -31,6 +31,9 @@ fn make_summary(
         category: category.map(|s| s.to_string()),
         color: None,
         distance_mi,
+        curviness: None,
+        elevation: None,
+        safety: None,
         place_category: if kind == ObjectKind::Place {
             Some(PlaceCategory::Viewpoint)
         } else {

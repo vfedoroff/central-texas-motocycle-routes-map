@@ -1,9 +1,15 @@
 pub mod advisories;
+pub mod metrics;
 pub mod topology;
 pub mod types;
 
 pub use advisories::{
     ManualConditionsPayload, ResolvedRoadAdvisory, RoadAdvisoriesFile, RoadAdvisoryInput,
+};
+pub use metrics::{
+    CuratedFuelStop, CuratedWaterCrossing, ROUTE_METRICS_REL_PATH, ROUTE_METRICS_SCHEMA_VERSION,
+    ROUTE_OVERRIDES_REL_PATH, RouteMetricsEntry, RouteMetricsFile, RouteOverrideEntry,
+    RouteOverridesFile,
 };
 pub use topology::{Spur, detect_spurs};
 pub use types::*;
@@ -23,6 +29,8 @@ pub mod validation;
 
 #[cfg(feature = "native")]
 pub use load::load_catalog;
+#[cfg(feature = "native")]
+pub use metrics::{load_route_metrics, load_route_overrides, save_route_metrics};
 #[cfg(feature = "native")]
 pub use posts::{load_posts, validate_posts};
 #[cfg(feature = "native")]

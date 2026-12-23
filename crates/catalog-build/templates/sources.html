@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Data Sources &amp; Attribution — Ride Atlas</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Official public data sources, licenses, and methodology behind Ride Atlas route telemetry, fuel stops, elevation profiles, road alerts, and FCC cellular dead zones.">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ride Atlas">
+    <meta property="og:title" content="Data Sources &amp; Attribution — Ride Atlas">
+    <meta property="og:description" content="Official public data sources, licenses, and methodology behind Ride Atlas route telemetry, fuel stops, elevation profiles, road alerts, and FCC cellular dead zones.">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Data Sources &amp; Attribution — Ride Atlas">
+    <meta name="twitter:description" content="Official public data sources, licenses, and methodology behind Ride Atlas route telemetry, fuel stops, elevation profiles, road alerts, and FCC cellular dead zones.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <link rel="stylesheet" href="/static/site.css">
+    <script type="application/ld+json">{{ json_ld|safe }}</script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link">
+                <span class="brand-mark" aria-hidden="true">RA</span>
+                <span>Ride Atlas</span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/routes/" class="nav-link">Routes</a>
+                <a href="/places/" class="nav-link">Places</a>
+                <a href="/alerts/" class="nav-link">Alerts</a>
+                <a href="/blog/" class="nav-link">Blog</a>
+                <a href="/about/" class="nav-link">About</a>
+                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="article-wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Ride Atlas</a> &rsaquo; <a href="/about/">About</a> &rsaquo; <span aria-current="page">Data Sources</span>
+        </nav>
+
+        <header class="article-header">
+            <h1 class="article-title">Data Sources &amp; Attribution</h1>
+            <p class="article-summary">Every map layer, fuel gap, elevation profile, road alert, and cellular dead-zone warning in Ride Atlas is built from open public datasets and curated rider verification.</p>
+        </header>
+
+        <div class="article-body">
+            <h2>1. OpenStreetMap (Fuel Stops, Road Surface &amp; Low-Water Crossings)</h2>
+            <p>Fuel stations (<code>amenity=fuel</code>), unpaved and gravel road tags (<code>surface=*</code>), low-water crossings / fords (<code>ford=*</code>, <code>hazard=flooding</code>), and map geometry are sourced from OpenStreetMap contributors and refreshed offline via Overpass API.</p>
+            <ul>
+                <li><strong>Official site:</strong> <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">openstreetmap.org &nearr;</a></li>
+                <li><strong>License &amp; attribution:</strong> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Open Database License (ODbL) &nearr;</a></li>
+                <li><strong>Practical note:</strong> Rural gas station hours and surface conditions change over time. Every fuel stop includes a direct Google Maps link so you can check live hours and recent reviews before riding.</li>
+            </ul>
+
+            <h2>2. FCC Broadband Data Collection (Cellular Dead Zones)</h2>
+            <p>Mobile 4G LTE and 5G-NR coverage gaps ("No Cell" and weak outdoor-only stretches) are derived from the official Federal Communications Commission Broadband Data Collection (BDC) mobile coverage dataset (H3 Resolution 8 hexagons across AT&amp;T, T-Mobile, and Verizon, accessed via the public Esri Policy Maps Living Atlas service).</p>
+            <ul>
+                <li><strong>Official interactive map:</strong> <a href="https://broadbandmap.fcc.gov/location-summary/mobile" target="_blank" rel="noopener noreferrer">FCC National Broadband Map (Mobile) &nearr;</a></li>
+                <li><strong>Official bulk datasets:</strong> <a href="https://broadbandmap.fcc.gov/data-download/nationwide-data" target="_blank" rel="noopener noreferrer">FCC BDC Data Download Portal &nearr;</a></li>
+                <li><strong>Practical note:</strong> FCC coverage polygons are carrier-modeled propagation maps. Deep limestone canyons (such as the Twisted Sisters or Big Bend) can reduce real-world signal further than modeled.</li>
+            </ul>
+
+            <h2>3. USGS 3DEP / National Elevation Dataset (Elevation Profiles)</h2>
+            <p>Total elevation gain, net relief, maximum sustained grade, and route elevation profiles are computed from 10-meter USGS National Elevation Dataset (NED / 3DEP) terrain models queried via OpenTopoData.</p>
+            <ul>
+                <li><strong>Official program:</strong> <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener noreferrer">USGS 3D Elevation Program (3DEP) &nearr;</a></li>
+                <li><strong>API &amp; dataset docs:</strong> <a href="https://www.opentopodata.org/datasets/ned/" target="_blank" rel="noopener noreferrer">OpenTopoData USGS NED 10m &nearr;</a></li>
+            </ul>
+
+            <h2>4. TxDOT DriveTexas (Live Road Alerts &amp; Conditions)</h2>
+            <p>Active highway closures, construction zones, seal-coat / chip-seal notices, and traffic incidents on the interactive map and <a href="/alerts/">Road Alerts</a> page come from the public Texas Department of Transportation DriveTexas feed, supplemented by curated local advisories.</p>
+            <ul>
+                <li><strong>Official live feed:</strong> <a href="https://drivetexas.org/" target="_blank" rel="noopener noreferrer">DriveTexas.org (TxDOT) &nearr;</a></li>
+            </ul>
+
+            <h2>5. Basemaps &amp; Weather Radar</h2>
+            <ul>
+                <li><strong>Map rendering:</strong> <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS &nearr;</a> with OpenFreeMap / OpenTopoMap / USGS topographic &amp; imagery tiles.</li>
+                <li><strong>Precipitation radar:</strong> Public weather radar tiles from <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer &nearr;</a> / NOAA NEXRAD.</li>
+            </ul>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/">Home</a>
+                <a href="/routes/">Routes</a>
+                <a href="/places/">Places</a>
+                <a href="/alerts/">Alerts</a>
+                <a href="/map/">Map</a>
+                <a href="/blog/">Blog</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="/about/">About</a>
+                <a href="/sources/">Data Sources</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

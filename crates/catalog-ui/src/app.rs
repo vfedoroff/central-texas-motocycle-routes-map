@@ -19,6 +19,9 @@ use crate::controls::Controls;
 #[cfg(target_arch = "wasm32")]
 use crate::details::DetailView;
 #[cfg(target_arch = "wasm32")]
+use crate::fuel::{FuelDirectoryItem, FuelPanel, parse_fuel_geojson};
+use crate::repair::{RepairDirectoryItem, RepairPanel, parse_repair_geojson};
+#[cfg(target_arch = "wasm32")]
 use crate::results::Results;
 #[cfg(target_arch = "wasm32")]
 use crate::state::{CatalogState, ConditionsFilter, PAGE_SIZE, PanelSection};
@@ -73,6 +76,8 @@ fn parse_url_panel() -> Option<PanelSection> {
     let tab = params.get("tab")?;
     match tab.trim().to_ascii_lowercase().as_str() {
         "alerts" | "conditions" => Some(PanelSection::Conditions),
+        "fuel" => Some(PanelSection::Fuel),
+        "repair" | "service" => Some(PanelSection::Repair),
         "catalog" | "routes" | "places" => Some(PanelSection::Catalog),
         _ => None,
     }
@@ -106,6 +111,8 @@ fn update_url_selection(selection: Option<&ObjectKey>, panel: PanelSection) {
                     format!("/map/?kind={}&id={}", k, key.id)
                 }
                 None if panel == PanelSection::Conditions => "/map/?tab=alerts".to_string(),
+                None if panel == PanelSection::Fuel => "/map/?tab=fuel".to_string(),
+                None if panel == PanelSection::Repair => "/map/?tab=repair".to_string(),
                 None => "/map/".to_string(),
             };
             let _ = history.push_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&url));
@@ -119,6 +126,8 @@ fn update_url_panel(panel: PanelSection) {
         if let Ok(history) = win.history() {
             let url = match panel {
                 PanelSection::Conditions => "/map/?tab=alerts",
+                PanelSection::Fuel => "/map/?tab=fuel",
+                PanelSection::Repair => "/map/?tab=repair",
                 PanelSection::Catalog => "/map/",
             };
             let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(url));
@@ -715,8 +724,21 @@ pub fn App() -> impl IntoView {
         }
     });
     let route_alert_counts_sig = Signal::from(route_alert_counts);
+    let (fuel_stops_data, set_fuel_stops_data) = signal(Vec::<FuelDirectoryItem>::new());
+    let (fuel_stops_loading, set_fuel_stops_loading) = signal(false);
+    let (fuel_stops_error, set_fuel_stops_error) = signal(Option::<String>::None);
+    let (fuel_stops_loaded, set_fuel_stops_loaded) = signal(false);
+    let (repair_shops_data, set_repair_shops_data) = signal(Vec::<RepairDirectoryItem>::new());
+    let (repair_shops_loading, set_repair_shops_loading) = signal(false);
+    let (repair_shops_error, set_repair_shops_error) = signal(Option::<String>::None);
+    let (repair_shops_loaded, set_repair_shops_loaded) = signal(false);
+
     let conditions_active_memo = Memo::new(move |_| state.get().panel == PanelSection::Conditions);
     let conditions_active_sig = Signal::from(conditions_active_memo);
+    let fuel_active_memo = Memo::new(move |_| state.get().panel == PanelSection::Fuel);
+    let fuel_active_sig = Signal::from(fuel_active_memo);
+    let repair_active_memo = Memo::new(move |_| state.get().panel == PanelSection::Repair);
+    let repair_active_sig = Signal::from(repair_active_memo);
     let on_conditions_change = Callback::new(move |active: bool| {
         let next_panel = if active {
             PanelSection::Conditions
@@ -728,13 +750,149 @@ pub fn App() -> impl IntoView {
             update_url_panel(next_panel);
         }
     });
+    let on_fuel_change = Callback::new(move |active: bool| {
+        let next_panel = if active {
+            PanelSection::Fuel
+        } else {
+            PanelSection::Catalog
+        };
+        set_state.update(|s| {
+            s.set_panel(next_panel);
+            if active {
+                s.set_fuel_layer_visible(true);
+            }
+        });
+        if state.get_untracked().selected_key.is_none() {
+            update_url_panel(next_panel);
+        }
+    });
+    let on_repair_change = Callback::new(move |active: bool| {
+        let next_panel = if active {
+            PanelSection::Repair
+        } else {
+            PanelSection::Catalog
+        };
+        set_state.update(|s| {
+            s.set_panel(next_panel);
+            if active {
+                s.set_repair_layer_visible(true);
+            }
+        });
+        if state.get_untracked().selected_key.is_none() {
+            update_url_panel(next_panel);
+        }
+    });
+
+    Effect::new(move |_| {
+        if fuel_active_sig.get()
+            && !fuel_stops_loaded.get_untracked()
+            && !fuel_stops_loading.get_untracked()
+        {
+            set_fuel_stops_loading.set(true);
+            set_fuel_stops_error.set(None);
+            wasm_bindgen_futures::spawn_local(async move {
+                match gloo_net::http::Request::get("/data/fuel-stops.geojson")
+                    .send()
+                    .await
+                {
+                    Ok(resp) if resp.ok() => match resp.text().await {
+                        Ok(txt) => match parse_fuel_geojson(&txt) {
+                            Ok(items) => {
+                                set_fuel_stops_data.set(items);
+                                set_fuel_stops_loaded.set(true);
+                            }
+                            Err(e) => set_fuel_stops_error.set(Some(e)),
+                        },
+                        Err(e) => set_fuel_stops_error
+                            .set(Some(format!("Failed to read fuel stops: {e}"))),
+                    },
+                    Ok(resp) => set_fuel_stops_error.set(Some(format!(
+                        "Failed to load fuel stops (HTTP {})",
+                        resp.status()
+                    ))),
+                    Err(e) => set_fuel_stops_error.set(Some(format!("Network error: {e}"))),
+                }
+                set_fuel_stops_loading.set(false);
+            });
+        }
+    });
+
+    let map_cell_focus_fuel = map_cell.clone();
+    let on_focus_fuel = Callback::new(move |(lat, lon): (f64, f64)| {
+        set_state.update(|s| s.set_fuel_layer_visible(true));
+        if let Ok(lock) = map_cell_focus_fuel.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.focus_fuel(lat, lon);
+            }
+        }
+    });
+
+    Effect::new(move |_| {
+        if repair_active_sig.get()
+            && !repair_shops_loaded.get_untracked()
+            && !repair_shops_loading.get_untracked()
+        {
+            set_repair_shops_loading.set(true);
+            set_repair_shops_error.set(None);
+            wasm_bindgen_futures::spawn_local(async move {
+                match gloo_net::http::Request::get("/data/repair-shops.geojson")
+                    .send()
+                    .await
+                {
+                    Ok(resp) if resp.ok() => match resp.text().await {
+                        Ok(txt) => match parse_repair_geojson(&txt) {
+                            Ok(items) => {
+                                set_repair_shops_data.set(items);
+                                set_repair_shops_loaded.set(true);
+                            }
+                            Err(e) => set_repair_shops_error.set(Some(e)),
+                        },
+                        Err(e) => set_repair_shops_error
+                            .set(Some(format!("Failed to read repair shops: {e}"))),
+                    },
+                    Ok(resp) => set_repair_shops_error.set(Some(format!(
+                        "Failed to load repair shops (HTTP {})",
+                        resp.status()
+                    ))),
+                    Err(e) => set_repair_shops_error.set(Some(format!("Network error: {e}"))),
+                }
+                set_repair_shops_loading.set(false);
+            });
+        }
+    });
+
+    let map_cell_focus_repair = map_cell.clone();
+    let on_focus_repair = Callback::new(move |(lat, lon): (f64, f64)| {
+        set_state.update(|s| s.set_repair_layer_visible(true));
+        if let Ok(lock) = map_cell_focus_repair.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.focus_repair(lat, lon);
+            }
+        }
+    });
     let conditions_overlay_sig = Signal::derive(move || state.get().conditions_overlay_visible);
     let on_conditions_overlay_toggle = Callback::new(move |v| {
         set_state.update(|s| s.set_conditions_overlay_visible(v));
     });
+    let routes_overlay_sig = Signal::derive(move || state.get().routes_overlay_visible);
+    let on_routes_overlay_toggle = Callback::new(move |v| {
+        set_state.update(|s| s.set_routes_overlay_visible(v));
+    });
     let hill_country_sig = Signal::derive(move || state.get().hill_country_visible);
     let on_hill_country_toggle = Callback::new(move |v| {
         set_state.update(|s| s.set_hill_country_visible(v));
+    });
+    let fuel_layer_sig = Signal::derive(move || state.get().fuel_layer_visible);
+    let on_fuel_layer_toggle = Callback::new(move |v| {
+        set_state.update(|s| s.set_fuel_layer_visible(v));
+    });
+    let dead_zones_sig = Signal::derive(move || state.get().dead_zones_layer_visible);
+    let on_dead_zones_toggle = Callback::new(move |v| {
+        set_state.update(|s| s.set_dead_zones_layer_visible(v));
+    });
+    let repair_layer_sig = Signal::derive(move || state.get().repair_layer_visible);
+    let on_repair_layer_toggle = Callback::new(move |v| {
+        set_state.update(|s| s.set_repair_layer_visible(v));
     });
     let conditions_filter_sig = Signal::derive(move || state.get().conditions_filter);
     let on_conditions_filter_change = Callback::new(move |f: ConditionsFilter| {
@@ -1159,6 +1317,17 @@ pub fn App() -> impl IntoView {
         }
     });
 
+    let routes_overlay_sync_memo = Memo::new(move |_| state.get().routes_overlay_visible);
+    let map_cell_routes_sync = map_cell.clone();
+    Effect::new(move |_| {
+        let routes_visible = routes_overlay_sync_memo.get();
+        if let Ok(lock) = map_cell_routes_sync.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_routes_visible(routes_visible);
+            }
+        }
+    });
+
     let hill_country_sync_memo = Memo::new(move |_| state.get().hill_country_visible);
     let map_cell_hill_sync = map_cell.clone();
     Effect::new(move |_| {
@@ -1166,6 +1335,39 @@ pub fn App() -> impl IntoView {
         if let Ok(lock) = map_cell_hill_sync.lock() {
             if let Some(map) = lock.as_ref() {
                 map.set_hill_country(hill_visible);
+            }
+        }
+    });
+
+    let fuel_layer_sync_memo = Memo::new(move |_| state.get().fuel_layer_visible);
+    let map_cell_fuel_sync = map_cell.clone();
+    Effect::new(move |_| {
+        let fuel_visible = fuel_layer_sync_memo.get();
+        if let Ok(lock) = map_cell_fuel_sync.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_fuel_layer(fuel_visible);
+            }
+        }
+    });
+
+    let dead_zones_sync_memo = Memo::new(move |_| state.get().dead_zones_layer_visible);
+    let map_cell_dz_sync = map_cell.clone();
+    Effect::new(move |_| {
+        let dz_visible = dead_zones_sync_memo.get();
+        if let Ok(lock) = map_cell_dz_sync.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_dead_zones_layer(dz_visible);
+            }
+        }
+    });
+
+    let repair_layer_sync_memo = Memo::new(move |_| state.get().repair_layer_visible);
+    let map_cell_repair_sync = map_cell.clone();
+    Effect::new(move |_| {
+        let repair_visible = repair_layer_sync_memo.get();
+        if let Ok(lock) = map_cell_repair_sync.lock() {
+            if let Some(map) = lock.as_ref() {
+                map.set_repair_layer(repair_visible);
             }
         }
     });
@@ -1946,6 +2148,10 @@ pub fn App() -> impl IntoView {
                                 on_sort_change=on_sort_change
                                 conditions_active=conditions_active_sig
                                 on_conditions_change=on_conditions_change
+                                fuel_active=fuel_active_sig
+                                on_fuel_change=on_fuel_change
+                                repair_active=repair_active_sig
+                                on_repair_change=on_repair_change
                                 has_places=Signal::from(has_places)
                                 id_prefix="desktop"
                             />
@@ -1965,6 +2171,26 @@ pub fn App() -> impl IntoView {
                                         on_locate_me=on_locate_for_alerts
                                         on_select_route=on_select
                                         on_focus_alert=on_focus_alert
+                                        id_prefix="desktop"
+                                    />
+                                }.into_any()
+                            } else if fuel_active_sig.get() {
+                                view! {
+                                    <FuelPanel
+                                        stops=Signal::derive(move || fuel_stops_data.get())
+                                        loading=Signal::derive(move || fuel_stops_loading.get())
+                                        error=Signal::derive(move || fuel_stops_error.get())
+                                        on_focus_fuel=on_focus_fuel
+                                        id_prefix="desktop"
+                                    />
+                                }.into_any()
+                            } else if repair_active_sig.get() {
+                                view! {
+                                    <RepairPanel
+                                        shops=Signal::derive(move || repair_shops_data.get())
+                                        loading=Signal::derive(move || repair_shops_loading.get())
+                                        error=Signal::derive(move || repair_shops_error.get())
+                                        on_focus_repair=on_focus_repair
                                         id_prefix="desktop"
                                     />
                                 }.into_any()
@@ -2029,6 +2255,15 @@ pub fn App() -> impl IntoView {
 
                 // Unified Floating Map Layer Bar
                 <div class="map-layer-bar" role="group" aria-label="Map layers">
+                    <button
+                        type="button"
+                        class=move || if routes_overlay_sig.get() { "layer-pill is-active" } else { "layer-pill" }
+                        aria-pressed=move || if routes_overlay_sig.get() { "true" } else { "false" }
+                        on:click=move |_| on_routes_overlay_toggle.run(!routes_overlay_sig.get())
+                        title="Show or hide motorcycle routes on the map"
+                    >
+                        "Routes"
+                    </button>
                     {move || if has_places.get() {
                         view! {
                             <button
@@ -2065,6 +2300,33 @@ pub fn App() -> impl IntoView {
                         on:click=move |_| on_hill_country_toggle.run(!hill_country_sig.get())
                     >
                         "Hill Country"
+                    </button>
+                    <button
+                        type="button"
+                        class=move || if fuel_layer_sig.get() { "layer-pill is-active" } else { "layer-pill" }
+                        aria-pressed=move || if fuel_layer_sig.get() { "true" } else { "false" }
+                        on:click=move |_| on_fuel_layer_toggle.run(!fuel_layer_sig.get())
+                        title="Show OpenStreetMap fuel stops along routes"
+                    >
+                        "⛽ Fuel"
+                    </button>
+                    <button
+                        type="button"
+                        class=move || if dead_zones_sig.get() { "layer-pill is-active" } else { "layer-pill" }
+                        aria-pressed=move || if dead_zones_sig.get() { "true" } else { "false" }
+                        on:click=move |_| on_dead_zones_toggle.run(!dead_zones_sig.get())
+                        title="Show FCC cellular dead zones and weak signal areas"
+                    >
+                        "📵 No Cell (FCC)"
+                    </button>
+                    <button
+                        type="button"
+                        class=move || if repair_layer_sig.get() { "layer-pill is-active" } else { "layer-pill" }
+                        aria-pressed=move || if repair_layer_sig.get() { "true" } else { "false" }
+                        on:click=move |_| on_repair_layer_toggle.run(!repair_layer_sig.get())
+                        title="Show validated motorcycle repair and tire service shops"
+                    >
+                        "🔧 Repair"
                     </button>
                 </div>
 
@@ -2218,6 +2480,10 @@ pub fn App() -> impl IntoView {
                                     on_sort_change=on_sort_change
                                     conditions_active=conditions_active_sig
                                     on_conditions_change=on_conditions_change
+                                    fuel_active=fuel_active_sig
+                                    on_fuel_change=on_fuel_change
+                                    repair_active=repair_active_sig
+                                    on_repair_change=on_repair_change
                                     has_places=Signal::from(has_places)
                                     compact=true
                                     on_expand=Callback::new(move |_| set_mobile_snap.set(MobileSnapState::Expanded))
@@ -2239,6 +2505,26 @@ pub fn App() -> impl IntoView {
                                             on_locate_me=on_locate_for_alerts
                                             on_select_route=on_select
                                             on_focus_alert=on_focus_alert
+                                            id_prefix="mobile"
+                                        />
+                                    }.into_any()
+                                } else if fuel_active_sig.get() {
+                                    view! {
+                                        <FuelPanel
+                                            stops=Signal::derive(move || fuel_stops_data.get())
+                                            loading=Signal::derive(move || fuel_stops_loading.get())
+                                            error=Signal::derive(move || fuel_stops_error.get())
+                                            on_focus_fuel=on_focus_fuel
+                                            id_prefix="mobile"
+                                        />
+                                    }.into_any()
+                                } else if repair_active_sig.get() {
+                                    view! {
+                                        <RepairPanel
+                                            shops=Signal::derive(move || repair_shops_data.get())
+                                            loading=Signal::derive(move || repair_shops_loading.get())
+                                            error=Signal::derive(move || repair_shops_error.get())
+                                            on_focus_repair=on_focus_repair
                                             id_prefix="mobile"
                                         />
                                     }.into_any()

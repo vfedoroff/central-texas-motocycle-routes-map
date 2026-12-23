@@ -64,6 +64,21 @@ enum Commands {
         #[arg(long)]
         staged: bool,
     },
+    /// Fetch and update external route metrics (elevation, etc.) in content/route-metrics.json
+    Enrich {
+        /// Repository or content root
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        /// Specific route ID(s) to recalculate (repeatable)
+        #[arg(long = "route")]
+        routes: Vec<String>,
+        /// Force recalculation for all matching routes
+        #[arg(long)]
+        force: bool,
+        /// Limit enrichment to a specific layer (elevation, all)
+        #[arg(long)]
+        only: Option<String>,
+    },
 }
 
 fn run_command(cmd: &mut Command, desc: &str) -> Result<()> {
@@ -180,6 +195,30 @@ fn run_build(root: &Path, out: &Path, development: bool) -> Result<()> {
     run_command(&mut cmd, "building static catalog site")
 }
 
+fn run_enrich(root: &Path, routes: &[String], force: bool, only: Option<&str>) -> Result<()> {
+    let mut cmd = Command::new(cargo());
+    cmd.args([
+        "run",
+        "--locked",
+        "-p",
+        "catalog-build",
+        "--",
+        "enrich",
+        "--root",
+    ]);
+    cmd.arg(root);
+    for r in routes {
+        cmd.arg("--route").arg(r);
+    }
+    if force {
+        cmd.arg("--force");
+    }
+    if let Some(layer) = only {
+        cmd.arg("--only").arg(layer);
+    }
+    run_command(&mut cmd, "enriching route metrics")
+}
+
 fn run_fixture(root: &Path) -> Result<()> {
     run_build(root, &root.join("dist"), true)?;
     let fixture_dir = root.join(".build/browser-fixture");
@@ -224,6 +263,12 @@ fn main() -> Result<()> {
         } => run_build(&root, &out, development)?,
         Commands::Fixture { root } => run_fixture(&root)?,
         Commands::Secrets { staged } => secrets::run_secret_scan(Path::new("."), staged)?,
+        Commands::Enrich {
+            root,
+            routes,
+            force,
+            only,
+        } => run_enrich(&root, &routes, force, only.as_deref())?,
     }
     Ok(())
 }

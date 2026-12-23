@@ -400,6 +400,442 @@ pub fn DetailView(
                                 }
                             })}
 
+                            // Curviness / Ride Profile card
+                            {d.curviness.as_ref().map(|c| {
+                                let level_cls = format!("badge-curviness is-{}", c.level.slug());
+                                let level_label = c.level.label();
+                                let total = c.total_turns.max(1) as f64;
+                                let swp_pct = (c.sweepers as f64 / total * 100.0).round();
+                                let med_pct = (c.medium_turns as f64 / total * 100.0).round();
+                                let tgt_pct = (100.0 - swp_pct - med_pct).max(0.0);
+                                let hairpins = c.hairpins;
+                                view! {
+                                    <section class="detail-curviness-card" aria-label="Ride profile">
+                                        <div class="detail-curviness-header">
+                                            <span class="detail-curviness-title">"Ride Profile"</span>
+                                            <span class=level_cls>{level_label}</span>
+                                        </div>
+                                        <div class="detail-curviness-grid">
+                                            <div class="detail-curviness-metric">
+                                                <strong>"Turns"</strong>
+                                                <span>{format!("{} ({:.1}/mi)", c.total_turns, c.turns_per_mile)}</span>
+                                            </div>
+                                            <div class="detail-curviness-metric">
+                                                <strong>"Peak 5 mi"</strong>
+                                                <span>{format!("{:.1} turns/mi", c.peak_5mi_turns_per_mile)}</span>
+                                            </div>
+                                            <div class="detail-curviness-metric">
+                                                <strong>"Twisty road"</strong>
+                                                <span>{format!("{:.0}%", c.twisty_pct)}</span>
+                                            </div>
+                                            <div class="detail-curviness-metric">
+                                                <strong>"Longest straight"</strong>
+                                                <span>{format!("{:.1} mi", c.longest_straight_mi)}</span>
+                                            </div>
+                                        </div>
+                                        {(c.total_turns > 0).then(|| {
+                                            view! {
+                                                <div class="curviness-bar" role="img" aria-label=format!(
+                                                    "{} sweepers, {} medium turns, {} tight turns",
+                                                    c.sweepers, c.medium_turns, c.tight_turns
+                                                )>
+                                                    {(c.sweepers > 0).then(|| view! {
+                                                        <span class="curviness-seg is-sweeper" style=format!("width: {}%;", swp_pct)></span>
+                                                    })}
+                                                    {(c.medium_turns > 0).then(|| view! {
+                                                        <span class="curviness-seg is-medium" style=format!("width: {}%;", med_pct)></span>
+                                                    })}
+                                                    {(c.tight_turns > 0).then(|| view! {
+                                                        <span class="curviness-seg is-tight" style=format!("width: {}%;", tgt_pct)></span>
+                                                    })}
+                                                </div>
+                                                <div class="curviness-legend">
+                                                    <span class="curviness-legend-item">
+                                                        <span class="curviness-dot is-sweeper" aria-hidden="true"></span>
+                                                        {format!("{} sweepers", c.sweepers)}
+                                                    </span>
+                                                    <span class="curviness-legend-item">
+                                                        <span class="curviness-dot is-medium" aria-hidden="true"></span>
+                                                        {format!("{} medium", c.medium_turns)}
+                                                    </span>
+                                                    <span class="curviness-legend-item">
+                                                        <span class="curviness-dot is-tight" aria-hidden="true"></span>
+                                                        {format!("{} tight", c.tight_turns)}
+                                                    </span>
+                                                    {(hairpins > 0).then(|| view! {
+                                                        <span class="curviness-legend-item is-hairpin">
+                                                            {format!("· {} hairpins", hairpins)}
+                                                        </span>
+                                                    })}
+                                                </div>
+                                            }
+                                        })}
+                                    </section>
+                                }
+                            })}
+
+                            // Elevation profile card
+                            {d.elevation.as_ref().map(|elev| {
+                                let width = 320.0_f64;
+                                let height = 74.0_f64;
+                                let pad_x = 4.0_f64;
+                                let pad_y = 6.0_f64;
+                                let usable_w = width - 2.0 * pad_x;
+                                let usable_h = height - 2.0 * pad_y;
+
+                                let max_dist = elev
+                                    .profile
+                                    .last()
+                                    .map(|p| p.distance_mi)
+                                    .unwrap_or(1.0)
+                                    .max(0.1);
+                                let min_e = elev.min_ft as f64;
+                                let span_e = ((elev.max_ft - elev.min_ft) as f64).max(50.0);
+
+                                let mut line_d = String::new();
+                                let mut area_d = String::new();
+                                if elev.profile.len() >= 2 {
+                                    for (idx, pt) in elev.profile.iter().enumerate() {
+                                        let x = pad_x + (pt.distance_mi / max_dist) * usable_w;
+                                        let y = pad_y
+                                            + usable_h
+                                            - ((pt.elevation_ft as f64 - min_e) / span_e) * usable_h;
+                                        if idx == 0 {
+                                            line_d.push_str(&format!("M{x:.1},{y:.1}"));
+                                            area_d.push_str(&format!(
+                                                "M{x:.1},{:.1} L{x:.1},{y:.1}",
+                                                height - pad_y
+                                            ));
+                                        } else {
+                                            line_d.push_str(&format!(" L{x:.1},{y:.1}"));
+                                            area_d.push_str(&format!(" L{x:.1},{y:.1}"));
+                                        }
+                                    }
+                                    area_d.push_str(&format!(
+                                        " L{:.1},{:.1} Z",
+                                        pad_x + usable_w,
+                                        height - pad_y
+                                    ));
+                                }
+
+                                let has_chart = !line_d.is_empty();
+                                let stroke_color = d.color.clone().unwrap_or_else(|| "#2563eb".to_string());
+                                let gain_text = format!("+{} ft ({:.0} ft/mi)", elev.gain_ft, elev.gain_per_mile_ft);
+                                let range_text = format!("{}–{} ft", elev.min_ft, elev.max_ft);
+                                let grade_text = format!("{:.1}%", elev.max_grade_pct);
+                                let relief_text = format!("{} ft", elev.relief_ft);
+                                let max_label = format!("{} ft", elev.max_ft);
+                                let min_label = format!("{} ft", elev.min_ft);
+                                let end_mi_label = format!("{:.0} mi", max_dist);
+                                let aria_label = format!(
+                                    "Elevation profile: +{} ft gain, range {} to {} ft",
+                                    elev.gain_ft, elev.min_ft, elev.max_ft
+                                );
+
+                                view! {
+                                    <section class="detail-elevation-card" aria-label="Elevation profile">
+                                        <div class="detail-curviness-header">
+                                            <span class="detail-curviness-title">"Elevation"</span>
+                                            <span class="elevation-range-pill">{range_text}</span>
+                                        </div>
+                                        <div class="detail-curviness-grid">
+                                            <div class="detail-curviness-metric">
+                                                <strong>"Total gain"</strong>
+                                                <span>{gain_text}</span>
+                                            </div>
+                                            <div class="detail-curviness-metric">
+                                                <strong>"Max grade"</strong>
+                                                <span>{grade_text}</span>
+                                            </div>
+                                            <div class="detail-curviness-metric">
+                                                <strong>"Net relief"</strong>
+                                                <span>{relief_text}</span>
+                                            </div>
+                                            <div class="detail-curviness-metric">
+                                                <strong>"Peak"</strong>
+                                                <span>{max_label.clone()}</span>
+                                            </div>
+                                        </div>
+                                        {has_chart.then(|| {
+                                            view! {
+                                                <div class="elevation-chart-wrap">
+                                                    <svg
+                                                        class="elevation-chart-svg"
+                                                        viewBox="0 0 320 74"
+                                                        preserveAspectRatio="none"
+                                                        role="img"
+                                                        aria-label=aria_label
+                                                    >
+                                                        <path
+                                                            d=area_d
+                                                            fill=stroke_color.clone()
+                                                            fill-opacity="0.16"
+                                                        />
+                                                        <path
+                                                            d=line_d
+                                                            fill="none"
+                                                            stroke=stroke_color
+                                                            stroke-width="2"
+                                                            stroke-linejoin="round"
+                                                            stroke-linecap="round"
+                                                        />
+                                                    </svg>
+                                                    <div class="elevation-chart-axis">
+                                                        <span>"0 mi"</span>
+                                                        <span>{format!("{min_label} – {max_label}")}</span>
+                                                        <span>{end_mi_label}</span>
+                                                    </div>
+                                                </div>
+                                            }
+                                        })}
+                                    </section>
+                                }
+                            })}
+
+                            // Fuel, Surface & Low-Water Crossings safety card
+                            {(d.fuel.is_some()
+                                || d.surface.as_ref().is_some_and(|s| s.unpaved_mi >= 0.1)
+                                || d.water_crossings.as_ref().is_some_and(|w| w.count > 0)
+                                || d.coverage.as_ref().is_some_and(|c| c.no_service_mi >= 0.5 || c.weak_signal_mi >= 1.0))
+                            .then(|| {
+                                let total_mi = d.distance_mi.unwrap_or(1.0).max(0.1);
+                                let fuel_opt = d.fuel.clone();
+                                let surface_opt = d.surface.clone();
+                                let water_opt = d.water_crossings.clone();
+                                let coverage_opt = d.coverage.clone();
+                                view! {
+                                    <section class="detail-safety-card" aria-label="Fuel and road safety">
+                                        {fuel_opt.map(|fuel| {
+                                            let gap_cls = if fuel.max_gap_mi >= 90.0 {
+                                                "badge-safety is-danger"
+                                            } else if fuel.max_gap_mi >= 60.0 {
+                                                "badge-safety is-warn"
+                                            } else {
+                                                "badge-safety is-ok"
+                                            };
+                                            let gap_label = format!("Max gap: {:.1} mi", fuel.max_gap_mi);
+                                            let stops_count_label = if fuel.stop_count == 1 {
+                                                "1 fuel stop along route".to_string()
+                                            } else {
+                                                format!("{} fuel stops along route", fuel.stop_count)
+                                            };
+                                            let is_wrap = fuel.max_gap_end_mi < fuel.max_gap_start_mi;
+                                            let gap_left_pct = (fuel.max_gap_start_mi / total_mi * 100.0).clamp(0.0, 100.0);
+                                            let gap_width_pct = if is_wrap {
+                                                (100.0 - gap_left_pct).max(2.0)
+                                            } else {
+                                                ((fuel.max_gap_end_mi - fuel.max_gap_start_mi) / total_mi * 100.0).clamp(2.0, 100.0 - gap_left_pct)
+                                            };
+                                            let wrap_right_pct = if is_wrap {
+                                                (fuel.max_gap_end_mi / total_mi * 100.0).clamp(0.0, 100.0)
+                                            } else {
+                                                0.0
+                                            };
+                                            let strip_cls = if fuel.max_gap_mi >= 90.0 {
+                                                "fuel-strip-gap is-danger"
+                                            } else if fuel.max_gap_mi >= 60.0 {
+                                                "fuel-strip-gap is-warn"
+                                            } else {
+                                                "fuel-strip-gap"
+                                            };
+                                            let stop_pins: Vec<(f64, String)> = fuel
+                                                .stops
+                                                .iter()
+                                                .map(|s| {
+                                                    let pct = (s.mile / total_mi * 100.0).clamp(0.0, 100.0);
+                                                    (pct, format!("{} (mi {:.1})", s.name, s.mile))
+                                                })
+                                                .collect();
+                                            let stops_list = fuel.stops.clone();
+                                            let updated_on = fuel.updated_on.clone();
+                                            view! {
+                                                <div class="safety-subsection">
+                                                    <div class="detail-curviness-header">
+                                                        <span class="detail-curviness-title">"⛽ Fuel"</span>
+                                                        <span class=gap_cls>{gap_label}</span>
+                                                    </div>
+                                                    <div
+                                                        class="fuel-strip"
+                                                        role="img"
+                                                        aria-label=format!(
+                                                            "Fuel distribution along {:.0} mile route: {} stops, longest stretch without fuel {:.1} miles",
+                                                            total_mi, fuel.stop_count, fuel.max_gap_mi
+                                                        )
+                                                    >
+                                                        <span
+                                                            class=strip_cls
+                                                            style=format!("left: {gap_left_pct:.1}%; width: {gap_width_pct:.1}%;")
+                                                        ></span>
+                                                        {(is_wrap && wrap_right_pct > 0.5).then(|| view! {
+                                                            <span
+                                                                class=strip_cls
+                                                                style=format!("left: 0%; width: {wrap_right_pct:.1}%;")
+                                                            ></span>
+                                                        })}
+                                                        {stop_pins.into_iter().map(|(pct, title)| {
+                                                            view! {
+                                                                <span
+                                                                    class="fuel-strip-pin"
+                                                                    style=format!("left: {pct:.1}%;")
+                                                                    title=title
+                                                                ></span>
+                                                            }
+                                                        }).collect_view()}
+                                                    </div>
+                                                    <div class="elevation-chart-axis">
+                                                        <span>"0 mi"</span>
+                                                        <span>{stops_count_label.clone()}</span>
+                                                        <span>{format!("{:.0} mi", total_mi)}</span>
+                                                    </div>
+                                                    {(!stops_list.is_empty()).then(|| {
+                                                        view! {
+                                                            <details class="fuel-stops-disclosure">
+                                                                <summary class="fuel-stops-summary">{format!("View {stops_count_label}")}</summary>
+                                                                <ul class="fuel-stops-list">
+                                                                    {stops_list.into_iter().map(|s| {
+                                                                        let off_txt = if s.off_route_mi >= 0.05 {
+                                                                            format!(" · {:.2} mi off route", s.off_route_mi)
+                                                                        } else {
+                                                                            String::new()
+                                                                        };
+                                                                        view! {
+                                                                            <li class="fuel-stop-item">
+                                                                                <div class="fuel-stop-top">
+                                                                                    <strong>{s.name}</strong>
+                                                                                    <span class="fuel-stop-mile">{format!("mi {:.1}{off_txt}", s.mile)}</span>
+                                                                                </div>
+                                                                                {s.address.map(|addr| view! {
+                                                                                    <div class="fuel-stop-desc">{addr}</div>
+                                                                                })}
+                                                                                {s.description.map(|desc| view! {
+                                                                                    <div class="fuel-stop-desc">{desc}</div>
+                                                                                })}
+                                                                                {s.note.map(|n| view! {
+                                                                                    <div class="fuel-stop-note">{n}</div>
+                                                                                })}
+                                                                                <div class="fuel-stop-links">
+                                                                                    <a href=s.maps_url target="_blank" rel="noopener noreferrer">
+                                                                                        "Hours & reviews in Google Maps ↗"
+                                                                                    </a>
+                                                                                    {s.osm_id.map(|oid| view! {
+                                                                                        <span>" · "</span>
+                                                                                        <a href=format!("https://www.openstreetmap.org/{oid}") target="_blank" rel="noopener noreferrer">
+                                                                                            "OSM ↗"
+                                                                                        </a>
+                                                                                    })}
+                                                                                    {s.place_url.map(|u| view! {
+                                                                                        <a href=u>" · Place details"</a>
+                                                                                    })}
+                                                                                </div>
+                                                                            </li>
+                                                                        }
+                                                                    }).collect_view()}
+                                                                </ul>
+                                                                <p class="safety-footnote">{format!("OpenStreetMap (ODbL) · checked {updated_on}. Verify hours before riding.")}</p>
+                                                            </details>
+                                                        }
+                                                    })}
+                                                </div>
+                                            }
+                                        })}
+
+                                        {surface_opt.filter(|s| s.unpaved_mi >= 0.1).map(|surf| {
+                                            let segs = surf.unpaved_segments.clone();
+                                            view! {
+                                                <div class="safety-subsection safety-divider">
+                                                    <div class="detail-curviness-header">
+                                                        <span class="detail-curviness-title">"⚠ Surface"</span>
+                                                        <span class="badge-safety is-warn">
+                                                            {format!("{:.1} mi unpaved ({:.0}%)", surf.unpaved_mi, surf.unpaved_pct)}
+                                                        </span>
+                                                    </div>
+                                                    {(!segs.is_empty()).then(|| view! {
+                                                        <ul class="safety-mini-list">
+                                                            {segs.into_iter().map(|seg| {
+                                                                let road = seg.road_name.unwrap_or_else(|| "Unpaved section".to_string());
+                                                                view! {
+                                                                    <li>
+                                                                        {format!("mi {:.1}–{:.1} ({:.1} mi): {} — {}", seg.start_mi, seg.end_mi, seg.length_mi, road, seg.surface)}
+                                                                    </li>
+                                                                }
+                                                            }).collect_view()}
+                                                        </ul>
+                                                    })}
+                                                </div>
+                                            }
+                                        })}
+
+                                        {water_opt.filter(|w| w.count > 0).map(|water| {
+                                            let miles: String = water
+                                                .crossings
+                                                .iter()
+                                                .take(8)
+                                                .map(|c| format!("mi {:.1}", c.mile))
+                                                .collect::<Vec<_>>()
+                                                .join(", ");
+                                            let extra = if water.crossings.len() > 8 {
+                                                format!(" +{} more", water.crossings.len() - 8)
+                                            } else {
+                                                String::new()
+                                            };
+                                            view! {
+                                                <div class="safety-subsection safety-divider">
+                                                    <div class="detail-curviness-header">
+                                                        <span class="detail-curviness-title">"💧 Low-Water Crossings"</span>
+                                                        <span class="badge-safety is-water">
+                                                            {format!("{} crossing{}", water.count, if water.count == 1 { "" } else { "s" })}
+                                                        </span>
+                                                    </div>
+                                                    <p class="safety-water-note">
+                                                        {format!("Mapped at {miles}{extra}. Use caution or check Conditions after heavy rain.")}
+                                                    </p>
+                                                </div>
+                                            }
+                                        })}
+
+                                        {coverage_opt.filter(|c| c.no_service_mi >= 0.5 || c.weak_signal_mi >= 1.0).map(|cov| {
+                                            let badge_cls = if cov.no_service_mi >= 5.0 {
+                                                "badge-safety is-nocell"
+                                            } else {
+                                                "badge-safety is-ok"
+                                            };
+                                            let badge_text = if cov.no_service_mi >= 0.5 {
+                                                format!("{:.1} mi no signal ({:.0}%)", cov.no_service_mi, cov.no_service_pct)
+                                            } else {
+                                                format!("{:.1} mi weak signal", cov.weak_signal_mi)
+                                            };
+                                            let summary_text = if cov.longest_dead_zone_mi >= 0.5 {
+                                                format!(
+                                                    "Longest stretch without 4G/5G: {:.1} mi. Weak/single-carrier: {:.1} mi.",
+                                                    cov.longest_dead_zone_mi, cov.weak_signal_mi
+                                                )
+                                            } else {
+                                                format!(
+                                                    "Modeled outdoor-only or single-carrier signal: {:.1} mi. Canyon terrain may reduce signal further.",
+                                                    cov.weak_signal_mi
+                                                )
+                                            };
+                                            view! {
+                                                <div class="safety-subsection safety-divider">
+                                                    <div class="detail-curviness-header">
+                                                        <span class="detail-curviness-title">"📵 Cell Coverage (FCC)"</span>
+                                                        <span class=badge_cls>{badge_text}</span>
+                                                    </div>
+                                                    <p class="safety-water-note">{summary_text}</p>
+                                                    <div class="fuel-stop-links">
+                                                        <a href=cov.source_url target="_blank" rel="noopener noreferrer">
+                                                            "Official FCC Broadband Map ↗"
+                                                        </a>
+                                                        <span>" · "</span>
+                                                        <a href="/sources/">"All data sources"</a>
+                                                    </div>
+                                                </div>
+                                            }
+                                        })}
+                                    </section>
+                                }
+                            })}
+
                             // Conditions along route (exact route_ids when available, else bounded road-name match)
                             {if d.key.kind == ObjectKind::Route {
                                 let route_id_match = d.key.id.clone();
