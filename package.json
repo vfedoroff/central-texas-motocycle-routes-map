@@ -9,7 +9,7 @@
     "test:browser": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "http-server": "14.1.1"
   },
   "dependencies": {
