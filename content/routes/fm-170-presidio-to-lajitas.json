@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "body_markdown": "FM 170 carries the nickname El Camino del Rio — the River Road — and earns it: for about 50 miles the road follows the Rio Grande between Presidio and Lajitas, with the river close on one side and volcanic cliffs rising on the other. Some sections climb and drop steeply enough to feel like a mountain pass, and the curves demand full attention. Big Bend Ranch State Park borders much of the road, and its pullouts are the stops — canyon viewpoints high above the river, and the tiny community of Redford along the way. Top off the tank in Presidio before leaving, carry plenty of water, and give the drive time. Sourced from the Family Destinations Guide backroads list (2026); not yet ridden or verified by the author.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "Hop In Your Car And Take These 7 Spectacular Backroads In Texas — Family Destinations Guide",
+      "url": "https://familydestinationsguide.com/spectacular-backroads-texas/",
+      "accessed_on": "2026-12-22"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-22"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-22",
+  "author_note": null,
+  "navigation_junctions": [],
+  "stops": [],
+  "id": "fm-170-presidio-to-lajitas",
+  "title": "FM 170 River Road: Presidio to Lajitas",
+  "summary": "El Camino del Rio: FM 170 follows the Rio Grande through canyon country from Presidio to Lajitas, with the river on one side and volcanic cliffs on the other.",
+  "category": "Lakes & Rivers",
+  "color": "#e7298a",
+  "distance_mi": 49.9,
+  "waypoints": [
+    "Presidio",
+    "Redford",
+    "Lajitas"
+  ],
+  "via": "FM 170",
+  "geometry_path": "content/geometry/routes/fm-170-presidio-to-lajitas.geojson",
+  "route_type": "corridor"
+}

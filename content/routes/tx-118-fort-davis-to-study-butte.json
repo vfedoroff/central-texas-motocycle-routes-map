@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "body_markdown": "TX 118 starts in Fort Davis, up in the Davis Mountains where the elevation keeps the air cool and the trees tall — the McDonald Observatory sits in these mountains, under some of the darkest skies in the country. The road runs southeast to Alpine, the region's main service town, then turns south and trades mountain forest for open high desert as it approaches Big Bend. Unusual rock formations line the southern stretch, the Chisos Mountains rise ahead, and Terlingua — the former quicksilver mining town that never quite became a ghost town — sits just west of the Study Butte end. Fuel in Fort Davis, Alpine and Study Butte/Terlingua. Sourced from the Family Destinations Guide backroads list (2026); not yet ridden or verified by the author.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "Hop In Your Car And Take These 7 Spectacular Backroads In Texas — Family Destinations Guide",
+      "url": "https://familydestinationsguide.com/spectacular-backroads-texas/",
+      "accessed_on": "2026-12-22"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-22"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-22",
+  "author_note": null,
+  "navigation_junctions": [],
+  "stops": [],
+  "id": "tx-118-fort-davis-to-study-butte",
+  "title": "TX 118: Fort Davis to Study Butte",
+  "summary": "Davis Mountains to Big Bend: TX 118 drops from cool, high Fort Davis through Alpine and the high desert to Study Butte at the park gate.",
+  "category": "Twisties & Canyons",
+  "color": "#d95f02",
+  "distance_mi": 102.0,
+  "waypoints": [
+    "Fort Davis",
+    "Alpine",
+    "Study Butte"
+  ],
+  "via": "TX 118",
+  "geometry_path": "content/geometry/routes/tx-118-fort-davis-to-study-butte.geojson",
+  "route_type": "corridor"
+}
