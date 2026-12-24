@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "boonville-heritage-park",
+  "title": "Boonville Heritage Park",
+  "summary": "Photo appeal: Medium — an 1856 log cabin, a replica courthouse and the old cemetery in an 11-acre park | Why stop: In Bryan, on FM 158 — the first county seat of Brazos County, which voted itself out of existence in 1866.",
+  "body_markdown": "Boonville was Brazos County's first county seat, laid out in 1841 on 150 acres bought for $150 and named for Mordecai Boon Sr., a nephew of Daniel Boone. It got a jail in 1843, a post office and courthouse in 1846, and a stage line from Houston in 1850, and it flourished for twenty-five years. Then the Houston and Texas Central Railway reached Bryan, two miles away, in 1866 — and Boonville's own residents voted that October to move the county seat to the railroad. The mail followed in December, and the town emptied. By the 1990s only the cemetery was left. Boonville Heritage Park, opened in 2015 on the townsite, keeps that cemetery, the 1936 Centennial marker, a replica courthouse and the 1856 Turner-Peters log cabin, moved here from Grimes County. The grounds are open dawn to dusk; the buildings open Saturdays, September through May.\n\nNearest town: Bryan / Brazos.",
+  "tags": [
+    "history",
+    "bryan-brazos"
+  ],
+  "sources": [
+    {
+      "title": "Boonville, TX — Handbook of Texas (TSHA)",
+      "url": "https://www.tshaonline.org/handbook/entries/boonville-tx",
+      "accessed_on": "2026-12-23"
+    },
+    {
+      "title": "Site of the Town of Boonville — Texas Historical Commission Atlas, marker 8665",
+      "url": "https://atlas.thc.texas.gov/Details/5041008665",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-23",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo appeal: Medium — an 1856 log cabin, a replica courthouse and the old cemetery in an 11-acre park | Why stop: In Bryan, on FM 158 — the first county seat of Brazos County, which voted itself out of existence in 1866.",
+    "updated_on": "2026-12-23"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -96.3314,
+    30.6721
+  ],
+  "address": "2421 Boonville Rd, Bryan, TX 77802",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Boonville+Heritage+Park+Bryan+%2F+Brazos+Texas+historical+marker"
+}

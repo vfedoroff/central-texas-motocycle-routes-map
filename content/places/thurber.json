@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "thurber",
+  "title": "Thurber",
+  "summary": "Photo appeal: High — the lone brick smokestack of the power plant rising over an empty townsite beside I-20 | Why stop: At I-20 exit 367 — Texas' biggest coal town, 10,000 people in 1920 and a ghost town twenty years later.",
+  "body_markdown": "In 1920 this was the largest town between Fort Worth and El Paso. Coal mining began here in December 1886, and in 1888 the Texas and Pacific Coal Company bought the field and built an entire town behind a fence — schools, churches, saloons, stores, a 650-seat opera house, a 200-room hotel, an ice and electric plant and the only library in the county. A brick plant added in 1897 turned out a reported 80,000 bricks a day. At its 1918–20 peak Thurber held 8,000 to 10,000 people and was the principal bituminous-coal town in Texas. The kill was oil: locomotives stopped burning coal, wage cuts brought strikes, and in 1926 the mines closed for good. The brick plant followed in 1930, and the company sold the houses and salvaged or demolished the rest. What survives at the I-20 townsite is the power plant's brick smokestack, the old mercantile, St. Barbara's Church and the cemetery — and Tarleton State University's W. K. Gordon Center museum, which tells the whole story.\n\nNearest town: Mingus / Erath.",
+  "tags": [
+    "history",
+    "mingus-erath"
+  ],
+  "sources": [
+    {
+      "title": "Thurber, TX — Handbook of Texas (TSHA)",
+      "url": "https://www.tshaonline.org/handbook/entries/thurber-tx",
+      "accessed_on": "2026-12-23"
+    },
+    {
+      "title": "W. K. Gordon Center — History of Thurber (Tarleton State University)",
+      "url": "https://www.tarleton.edu/gordoncenter/thurber-history/",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-23",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Photo appeal: High — the lone brick smokestack of the power plant rising over an empty townsite beside I-20 | Why stop: At I-20 exit 367 — Texas' biggest coal town, 10,000 people in 1920 and a ghost town twenty years later.",
+    "updated_on": "2026-12-23"
+  },
+  "place_category": "history",
+  "coordinates": [
+    -98.415572,
+    32.508339
+  ],
+  "address": "Thurber / Erath, TX",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Thurber+Thurber+%2F+Erath+Texas+historical+marker"
+}
