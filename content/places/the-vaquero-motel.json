@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "the-vaquero-motel",
+  "title": "The Vaquero Motel",
+  "summary": "Twelve cabin-style units on Maple St in Bandera, a short walk from Main Street — a rider-friendly overnight at the end of the loop's second day.",
+  "body_markdown": "The Vaquero Motel is a small Bandera motel of 12 cabin-style units on Maple St, a short walk from Main Street's saloons and restaurants — an easy end to a long day over the Sisters. Rates run roughly $88–116/night. Phone: (830) 328-5110.\n\nNearest town: Bandera.",
+  "tags": [
+    "lodging",
+    "bandera"
+  ],
+  "sources": [
+    {
+      "title": "The Vaquero Motel — Kayak",
+      "url": "https://www.kayak.com/Bandera-Hotels-The-Vaquero-Motel.2288669.ksp",
+      "accessed_on": "2026-12-16"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-16",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Rider-recommended Bandera overnight: 12 cabin-style units near Main Street, roughly $88–116/night. Coordinates verified by full-address geocode of 1103 Maple St.",
+    "updated_on": "2026-12-16"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -99.07039,
+    29.72323
+  ],
+  "address": "1103 Maple St, Bandera, TX 78003",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=The+Vaquero+Motel+Texas"
+}

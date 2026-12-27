@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "county-road-353-williamson",
+  "title": "County Road 353 (Williamson County)",
+  "summary": "Short confirmed-gravel link between CR 350 and CR 352, west of Granger Lake.",
+  "body_markdown": "A short Williamson County link between CR 350 and CR 352, west of Granger Lake — one of the few network roads on the lake's home-county side.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.7607/-97.40082) both show it, one of roughly 95 miles of gravel within 15 miles of the lake. Flat farm grid, no creek crossings.\n\nPhoto: [Mapillary street-level view](https://www.mapillary.com/app/?pKey=224248276124616) — © richlv (Mapillary), CC BY-SA 4.0",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer — segment CR24600353 (gravel)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — County Road 353",
+      "url": "https://www.openstreetmap.org/#map=14/30.7607/-97.40082",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#A0522D",
+  "distance_mi": 1.9,
+  "waypoints": [
+    "CR 350",
+    "CR 352"
+  ],
+  "via": "CR 350 -> CR 353 -> CR 352",
+  "geometry_path": "content/geometry/routes/county-road-353-williamson.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

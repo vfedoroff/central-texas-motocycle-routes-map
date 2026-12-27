@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "county-road-104-llano",
+  "title": "County Road 104 (Llano County)",
+  "summary": "Bladed-earth road along the Llano River west of Castell, described by riders as badly eroded dirt.",
+  "body_markdown": "CR 104 is old-school Hill Country dirt along the Llano River west of Castell. A 2006 [TWTEX report](https://www.twtex.com/forums/threads/central-tex-06-the-search-for-forgotten-roads-and-old-stuff.9374/) described it as \"bladed earth, badly eroded\" — the rough, unmanicured character that is this corridor's whole appeal.\n\nThree unvented fords cross it, one of them a Llano River tributary, all listed in the [state inventory](https://feature.geographic.texas.gov/arcgis/rest/services/Basemap/Low_Water_Crossing/MapServer/0), and together with CR 102 and CR 103 it forms the core of the 62-mile Llano River Loop used by the [Overland Trail](http://test-site.overlandtrailguides.com/routes/texas-hill-country-tour); a [2022 TWTEX loop report](https://www.twtex.com/forums/threads/three-day-loops-junction-and-mason.130119/) routes all three roads.\n\n**Know Before You Go**\n\nTwo cautions. The [\"badly eroded\"](https://www.twtex.com/forums/threads/central-tex-06-the-search-for-forgotten-roads-and-old-stuff.9374/) description is twenty years old, and from the satellite the road reads pale and uniform, a look compacted gravel and chip-seal share, so today's surface may be better kept than the reports suggest. And the river fords rise with the Llano: after rain, check conditions before heading out.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TWTEX — Central Tex '06: The Search for Forgotten Roads and Old Stuff",
+      "url": "https://www.twtex.com/forums/threads/central-tex-06-the-search-for-forgotten-roads-and-old-stuff.9374/",
+      "accessed_on": "2026-12-23"
+    },
+    {
+      "title": "TWTEX — Three Day Loops: Junction and Mason",
+      "url": "https://www.twtex.com/forums/threads/three-day-loops-junction-and-mason.130119/",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#A0522D",
+  "distance_mi": 4.4,
+  "waypoints": [
+    "Castell",
+    "Llano River"
+  ],
+  "via": "CR 104 (Llano County)",
+  "geometry_path": "content/geometry/routes/county-road-104-llano.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}
