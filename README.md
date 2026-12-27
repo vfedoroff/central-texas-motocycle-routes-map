@@ -2,7 +2,7 @@
 
 Browse Central Texas motorcycle routes on an interactive map. Find rides by category, distance, search, or map area; save favorites; share links to individual routes; export GPX and GeoJSON; and get directions to a ride’s starting coordinate.
 
-[Live site](https://central-texas-routes-map.netlify.app)
+[Live site](https://ride.v79tx.com)
 
 ## Rider features
 
@@ -87,7 +87,7 @@ The existing adapter supports GA4; analytics is disabled by default.
 "analytics": {
   "enabled": true,
   "measurement_id": "G-MGL3FX7522",
-  "production_host": "central-texas-routes-map.netlify.app"
+  "production_host": "ride.v79tx.com"
 }
 ```
 

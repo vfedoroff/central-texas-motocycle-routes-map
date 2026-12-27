@@ -89,7 +89,7 @@ fn test_successful_dev_build() -> Result<()> {
     assert!(html.contains("property=\"og:title\" content=\"Test Route\""));
     assert!(html.contains("name=\"twitter:card\" content=\"summary_large_image\""));
     assert!(html.contains("/social/routes/test-route.png"));
-    assert!(html.contains("<img class=\"route-preview\" src=\"/social/routes/test-route.png\""));
+    assert!(html.contains("<img class=\"route-preview\" src=\"/social/routes/test-route.jpg\""));
     assert!(!html.contains("window.location.replace"));
     assert!(html.contains("Open on interactive map"));
     assert!(html.contains("btn-download-gpx"));

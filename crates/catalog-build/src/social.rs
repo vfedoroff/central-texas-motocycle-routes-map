@@ -216,7 +216,7 @@ pub fn render_alerts_image(
         1235,
         26.0,
     );
-    image::imageops::resize(&image, 1200, 630, image::imageops::FilterType::Lanczos3).save(path)?;
+    save_preview_variants(&image, path)?;
     Ok(())
 }
 
@@ -322,7 +322,40 @@ pub fn render_route_image(
         1235,
         26.0,
     );
-    image::imageops::resize(&image, 1200, 630, image::imageops::FilterType::Lanczos3).save(path)?;
+    save_preview_variants(&image, path)?;
+    Ok(())
+}
+
+/// Save 1200x630 PNG (for Open Graph), 1200x630 JPEG, and 640x336 card JPEG variants.
+fn save_preview_variants(image: &RgbImage, png_path: &Path) -> Result<()> {
+    let full = image::imageops::resize(image, 1200, 630, image::imageops::FilterType::Lanczos3);
+    full.save(png_path)?;
+
+    let jpg_path = png_path.with_extension("jpg");
+    save_jpeg(&full, &jpg_path, 82)?;
+
+    let stem = png_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .context("Preview image path must have a valid UTF-8 file stem")?;
+    let card_path = png_path.with_file_name(format!("{stem}-card.jpg"));
+    let card = image::imageops::resize(image, 640, 336, image::imageops::FilterType::Lanczos3);
+    save_jpeg(&card, &card_path, 82)?;
+    Ok(())
+}
+
+fn save_jpeg(image: &RgbImage, path: &Path, quality: u8) -> Result<()> {
+    let file = fs::File::create(path)
+        .with_context(|| format!("Failed to create JPEG preview at {}", path.display()))?;
+    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(file, quality);
+    encoder
+        .encode(
+            image.as_raw(),
+            image.width(),
+            image.height(),
+            image::ExtendedColorType::Rgb8,
+        )
+        .with_context(|| format!("Failed to encode JPEG preview at {}", path.display()))?;
     Ok(())
 }
 

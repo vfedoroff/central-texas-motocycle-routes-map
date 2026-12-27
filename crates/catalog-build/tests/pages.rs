@@ -654,6 +654,8 @@ fn test_seo_metadata_favicons_and_cross_links() {
         page_url: "/routes/other-route/".into(),
         map_url: "/map/?kind=route&id=other-route".into(),
         image_url: "/social/routes/other-route.png".into(),
+        card_image_url: "/social/routes/other-route-card.jpg".into(),
+        jpg_image_url: "/social/routes/other-route.jpg".into(),
         lazy_image: true,
         eager_high_priority: false,
     }];
@@ -992,7 +994,7 @@ fn test_render_not_found_page() {
     assert!(html.contains("noindex, follow"));
     assert!(html.contains("/static/404-road-glide.avif"));
     assert!(html.contains("/static/404-road-glide.jpg"));
-    assert!(html.contains("/static/site.css"));
+    assert!(html.contains("<style>"));
     assert!(html.contains("<h1"));
     assert!(html.contains("href=\"/map/\""));
     assert!(html.contains("href=\"/routes/\""));

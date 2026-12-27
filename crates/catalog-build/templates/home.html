@@ -29,7 +29,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
-    <link rel="stylesheet" href="/static/site.css">
+    <style>{{ crate::pages::inline_site_css()|safe }}</style>
     <script type="application/ld+json">{{ json_ld|safe }}</script>
     <script>
       if (window.location.search && window.location.search.indexOf('kind=') !== -1) {
@@ -147,7 +147,7 @@
                 {% for route in &featured_routes %}
                 <a href="{{ route.page_url }}" class="route-card">
                     <div class="route-card-media">
-                        <img src="{{ route.image_url }}" alt="{{ route.title }} route map preview" class="route-card-img" loading="lazy" decoding="async" width="1200" height="630">
+                        <img src="{{ route.card_image_url }}" srcset="{{ route.card_image_url }} 640w, {{ route.jpg_image_url }} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" alt="{{ route.title }} route map preview" class="route-card-img" loading="lazy" decoding="async" width="640" height="336">
                         <span class="route-card-badge">
                             <span class="route-color-dot" style="background-color: {{ route.color }};"></span>
                             {{ route.distance_label }} · {{ route.route_type_label }}

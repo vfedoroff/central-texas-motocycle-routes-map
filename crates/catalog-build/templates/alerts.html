@@ -25,7 +25,7 @@
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
-  <link rel="stylesheet" href="/static/site.css">
+  <style>{{ crate::pages::inline_site_css()|safe }}</style>
   <script type="application/ld+json">{{ json_ld|safe }}</script>
 </head>
 <body>
@@ -59,7 +59,7 @@
         <a class="btn-primary cta-open-map" href="/map/?tab=alerts" rel="nofollow">Open on interactive map</a>
       </div>
       <a href="/map/?tab=alerts" aria-label="Open Central Texas Road Alerts on interactive map" rel="nofollow">
-        <img class="alerts-preview" src="/social/alerts.png" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{ image_alt }}">
+        <img class="alerts-preview" src="/social/alerts.jpg" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{ image_alt }}">
       </a>
     </header>
 
