@@ -154,7 +154,7 @@ pub fn route_places_with_config(
     }
 }
 
-fn haversine_distance_m(p1: Coordinate, p2: Coordinate) -> f64 {
+pub fn haversine_distance_m(p1: Coordinate, p2: Coordinate) -> f64 {
     let lat1 = p1[1].to_radians();
     let lat2 = p2[1].to_radians();
     let dlat = (p2[1] - p1[1]).to_radians();

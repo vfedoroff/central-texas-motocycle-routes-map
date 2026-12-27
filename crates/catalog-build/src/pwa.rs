@@ -192,7 +192,7 @@ pub fn generate_offline_route_packs(
             let mut resource_urls: Vec<String> = Vec::new();
 
             // 1. Core route resources
-            resource_urls.push(format!("/routes/{}/index.html", id));
+            resource_urls.push(format!("/routes/{}/", id));
             resource_urls.push(format!("/data/routes/{}.json", id));
             resource_urls.push(format!("/data/geometry/routes/{}.geojson", id));
             resource_urls.push(format!("/downloads/routes/{}.gpx", id));
@@ -215,7 +215,7 @@ pub fn generate_offline_route_packs(
             // 3. Authored stops (places): page, detail, photo variants
             for stop in stops {
                 let stop_id = &stop.place_id;
-                resource_urls.push(format!("/places/{}/index.html", stop_id));
+                resource_urls.push(format!("/places/{}/", stop_id));
                 resource_urls.push(format!("/data/places/{}.json", stop_id));
 
                 let stop_detail_path = staging_root.join(format!("data/places/{}.json", stop_id));
@@ -240,7 +240,11 @@ pub fn generate_offline_route_packs(
             let mut resources = Vec::new();
             for url in unique_urls {
                 let rel = url.strip_prefix('/').unwrap_or(&url);
-                let file_path = staging_root.join(rel);
+                let file_path = if url.ends_with('/') {
+                    staging_root.join(rel).join("index.html")
+                } else {
+                    staging_root.join(rel)
+                };
                 if file_path.exists() {
                     let (sha256, size_bytes) = file_sha256(&file_path)?;
                     resources.push(OfflineResource {
@@ -353,70 +357,65 @@ pub fn generate_global_offline_manifest(
     let mut shell_urls = Vec::new();
 
     // Collect shell files
-    // 1. Root and index
+    // 1. Root
     if staging_root.join("index.html").exists() {
         let (hash, size) = file_sha256(&staging_root.join("index.html"))?;
         shell_resources.push(ShellResource {
             url: "/".to_string(),
-            sha256: hash.clone(),
-            size_bytes: size,
-        });
-        shell_resources.push(ShellResource {
-            url: "/index.html".to_string(),
             sha256: hash,
             size_bytes: size,
         });
         shell_urls.push("/".to_string());
-        shell_urls.push("/index.html".to_string());
     }
 
-    // 1b. Map shell (/map/ and /map/index.html)
+    // 1b. Map shell (/map/)
     let map_index = staging_root.join("map/index.html");
     if map_index.is_file() {
         let (hash, size) = file_sha256(&map_index)?;
         shell_resources.push(ShellResource {
             url: "/map/".to_string(),
-            sha256: hash.clone(),
-            size_bytes: size,
-        });
-        shell_resources.push(ShellResource {
-            url: "/map/index.html".to_string(),
             sha256: hash,
             size_bytes: size,
         });
         shell_urls.push("/map/".to_string());
-        shell_urls.push("/map/index.html".to_string());
     }
 
-    // 2. Specific shell metadata files
+    // 2. Specific shell metadata files (clean URL, disk path relative to staging_root)
     let shell_candidates = [
-        "/routes/index.html",
-        "/places/index.html",
-        "/blog/index.html",
-        "/about/index.html",
-        "/alerts/index.html",
-        "/static/site.css",
-        "/data/posts-index.json",
-        "/catalog-index.json",
-        "/manifest.webmanifest",
-        "/data/site-config.json",
-        "/privacy/index.html",
-        "/icons/icon-192.png",
-        "/icons/icon-512.png",
-        "/icons/icon-maskable-192.png",
-        "/icons/icon-maskable-512.png",
+        ("/routes/", "routes/index.html"),
+        ("/places/", "places/index.html"),
+        ("/blog/", "blog/index.html"),
+        ("/about/", "about/index.html"),
+        ("/sources/", "sources/index.html"),
+        ("/alerts/", "alerts/index.html"),
+        ("/static/site.css", "static/site.css"),
+        ("/data/posts-index.json", "data/posts-index.json"),
+        ("/catalog-index.json", "catalog-index.json"),
+        ("/manifest.webmanifest", "manifest.webmanifest"),
+        ("/data/site-config.json", "data/site-config.json"),
+        ("/privacy/", "privacy/index.html"),
+        ("/icons/icon-192.png", "icons/icon-192.png"),
+        ("/icons/icon-512.png", "icons/icon-512.png"),
+        (
+            "/icons/icon-maskable-192.png",
+            "icons/icon-maskable-192.png",
+        ),
+        (
+            "/icons/icon-maskable-512.png",
+            "icons/icon-maskable-512.png",
+        ),
     ];
 
-    for rel_url in shell_candidates {
-        let path = staging_root.join(rel_url.strip_prefix('/').unwrap());
+    for (url, disk_rel) in shell_candidates {
+        let path = staging_root.join(disk_rel);
         if path.is_file() {
             let (hash, size) = file_sha256(&path)?;
             shell_resources.push(ShellResource {
-                url: rel_url.to_string(),
+                url: url.to_string(),
                 sha256: hash,
                 size_bytes: size,
             });
-            shell_urls.push(rel_url.to_string());
+            shell_urls.push(url.to_string());
         }
     }
 

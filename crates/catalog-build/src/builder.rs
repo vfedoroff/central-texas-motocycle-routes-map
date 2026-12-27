@@ -697,11 +697,19 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 let page_dir = staging_root.join(format!("places/{}", obj.key.id));
                 fs::create_dir_all(&page_dir)?;
                 let nearby_routes = routes_by_place.remove(&obj.key.id).unwrap_or_default();
-                let page_html = crate::pages::render_place_page_with_routes(
+                let nearby_places = crate::pages::nearby_places_for_place(
+                    &obj.key.id,
+                    *coordinates,
+                    &catalog.objects,
+                    80_467.2,
+                    4,
+                );
+                let page_html = crate::pages::render_place_page_with_context(
                     &detail,
                     production_url,
                     build_config.environment == "development",
                     nearby_routes,
+                    nearby_places,
                 )?;
                 fs::write(page_dir.join("index.html"), page_html)?;
             }

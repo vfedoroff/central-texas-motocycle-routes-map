@@ -131,7 +131,7 @@ fn test_index_exact_urls_and_bounds() {
         .iter()
         .find(|o| o.key.id == "test-loop")
         .unwrap();
-    assert_eq!(r_sum.page_url, "/routes/test-loop/index.html");
+    assert_eq!(r_sum.page_url, "/routes/test-loop/");
     assert_eq!(r_sum.detail_url, "/data/routes/test-loop.json");
     assert_eq!(
         r_sum.overview_url.as_deref(),
@@ -156,7 +156,7 @@ fn test_index_exact_urls_and_bounds() {
         .iter()
         .find(|o| o.key.id == "test-viewpoint")
         .unwrap();
-    assert_eq!(p_sum.page_url, "/places/test-viewpoint/index.html");
+    assert_eq!(p_sum.page_url, "/places/test-viewpoint/");
     assert_eq!(p_sum.detail_url, "/data/places/test-viewpoint.json");
     assert_eq!(p_sum.overview_url, None);
     assert_eq!(p_sum.geometry_url, None);

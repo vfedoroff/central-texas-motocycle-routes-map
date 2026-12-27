@@ -285,7 +285,7 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
 
     assert!(out.join("map/index.html").exists());
     let index_html = fs::read_to_string(out.join("map/index.html"))?;
-    assert!(index_html.contains("Ride Atlas — Central Texas Motorcycle Routes"));
+    assert!(index_html.contains("Interactive Motorcycle Route Map — Ride Atlas"));
     assert!(index_html.contains("<noscript>"));
     assert!(index_html.contains("/routes/test-route/"));
     assert!(index_html.contains("application/ld+json"));

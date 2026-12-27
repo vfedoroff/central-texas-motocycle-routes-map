@@ -8,7 +8,7 @@
     <link rel="canonical" href="{{ canonical_url }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Ride Atlas">
-    <meta property="og:title" content="Ride Atlas — Central Texas Motorcycle Routes">
+    <meta property="og:title" content="Ride Atlas — Curated Central Texas Motorcycle Routes">
     <meta property="og:description" content="Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country.">
     <meta property="og:url" content="{{ canonical_url }}">
     {% if let Some(img) = &og_image_url %}
@@ -22,7 +22,7 @@
     {% else %}
     <meta name="twitter:card" content="summary">
     {% endif %}
-    <meta name="twitter:title" content="Ride Atlas — Central Texas Motorcycle Routes">
+    <meta name="twitter:title" content="Ride Atlas — Curated Central Texas Motorcycle Routes">
     <meta name="twitter:description" content="Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country.">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
@@ -85,7 +85,7 @@
                     <a href="/routes/" class="jump-chip">All {{ route_count }} Routes</a>
                     <a href="/places/" class="jump-chip">{{ place_count }} Stops &amp; Places</a>
                     <a href="/alerts/" class="jump-chip">Road Alerts</a>
-                    <a href="/blog/?type=announcement" class="jump-chip">Announcements</a>
+                    <a href="/blog/?type=announcement" class="jump-chip" rel="nofollow">Announcements</a>
                     <a href="/about/" class="jump-chip">How It Works</a>
                 </div>
             </div>
@@ -124,7 +124,7 @@
                         <h3 class="pillar-title">2. Announcements &amp; Updates</h3>
                         <p class="pillar-desc">Read project updates, new route additions, and curated notices highlighted for Central Texas riders.</p>
                     </div>
-                    <a href="/blog/?type=announcement" class="pillar-cta">View Announcements &rarr;</a>
+                    <a href="/blog/?type=announcement" class="pillar-cta" rel="nofollow">View Announcements &rarr;</a>
                 </article>
                 <article class="pillar-card">
                     <div>
@@ -132,7 +132,7 @@
                         <h3 class="pillar-title">3. Ride Stories &amp; Guides</h3>
                         <p class="pillar-desc">Read ride notes, trip reports, and road write-ups—each linked directly to the routes on the map.</p>
                     </div>
-                    <a href="/blog/?type=story" class="pillar-cta">Read Ride Stories &rarr;</a>
+                    <a href="/blog/?type=story" class="pillar-cta" rel="nofollow">Read Ride Stories &rarr;</a>
                 </article>
             </div>
         </section>

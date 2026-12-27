@@ -50,7 +50,7 @@
       <p class="summary">{{ detail.summary }}</p>
 
       <div class="detail-actions">
-        <a class="btn-primary cta-open-map" href="/map/?kind=place&amp;id={{ detail.key.id }}">Open on interactive map</a>
+        <a class="btn-primary cta-open-map" href="/map/?kind=place&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
       </div>
 
       {% if detail.place_category.is_some() || detail.address.is_some() %}
@@ -118,6 +118,22 @@
       </section>
     {% endif %}
 
+    {% if !nearby_places.is_empty() %}
+      <section class="detail-section nearby-places" aria-labelledby="nearby-places-heading">
+        <h2 id="nearby-places-heading">Nearby stops &amp; places</h2>
+        <div class="related-routes-grid">
+          {% for p in &nearby_places %}
+            <a href="{{ p.page_url }}" class="related-route-link">
+              <div>
+                <div class="related-route-title">{{ p.title }}</div>
+                <div class="related-route-meta">{{ p.category_label }} · {{ p.distance_label }}</div>
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
     {% if !detail.related.is_empty() %}
       <section class="detail-section related">
         <h2>Related</h2>
@@ -153,6 +169,7 @@
         <a href="/blog/">Blog</a>
         <a href="/blog/feed.xml">RSS</a>
         <a href="/about/">About</a>
+        <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
         <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>

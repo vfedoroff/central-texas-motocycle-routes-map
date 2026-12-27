@@ -75,7 +75,7 @@
       <p class="summary">{{ detail.summary }}</p>
 
       <div class="detail-actions">
-        <a class="btn-primary cta-open-map" href="/map/?kind=route&amp;id={{ detail.key.id }}">Open on interactive map</a>
+        <a class="btn-primary cta-open-map" href="/map/?kind=route&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
         {% if let Some(gpx) = &detail.gpx_url %}
           <a class="btn-secondary btn-download-gpx" href="{{ gpx }}" download>Download GPX</a>
         {% endif %}
@@ -95,7 +95,7 @@
         <input id="route-manual-copy-input" type="text" readonly class="input-manual-copy" value="{{ canonical_url }}">
       </div>
 
-      <a href="/map/?kind=route&amp;id={{ detail.key.id }}" aria-label="Open {{ title }} on interactive map">
+      <a href="/map/?kind=route&amp;id={{ detail.key.id }}" aria-label="Open {{ title }} on interactive map" rel="nofollow">
         <img class="route-preview" src="/social/routes/{{ detail.key.id }}.png" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{ title }} route on a geographic map, with its starting point marked">
       </a>
 

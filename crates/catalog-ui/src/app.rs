@@ -2626,7 +2626,7 @@ pub fn App() -> impl IntoView {
                                     "Declining stops further events from being tracked."
                                 </p>
                                 <div class="privacy-link-container">
-                                    <a href="/privacy/index.html" class="privacy-policy-link" target="_blank" rel="noopener">
+                                    <a href="/privacy/" class="privacy-policy-link" target="_blank" rel="noopener">
                                         "Read full Privacy Policy →"
                                     </a>
                                 </div>
@@ -2645,7 +2645,7 @@ pub fn App() -> impl IntoView {
                         <div class="consent-banner-content">
                             <p class="consent-text">
                                 "Ride Atlas uses optional analytics to improve route recommendations. No personal data, search queries, or live locations are tracked. "
-                                <a href="/privacy/index.html" class="consent-privacy-link" target="_blank" rel="noopener">"Privacy Policy"</a>
+                                <a href="/privacy/" class="consent-privacy-link" target="_blank" rel="noopener">"Privacy Policy"</a>
                             </p>
                             <div class="consent-actions">
                                 <button

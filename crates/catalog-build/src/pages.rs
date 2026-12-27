@@ -305,6 +305,7 @@ pub struct PlacePageTemplate<'a> {
     pub detail: &'a ObjectDetail,
     pub note_html: String,
     pub nearby_routes: Vec<PlaceRouteLink>,
+    pub nearby_places: Vec<NearbyPlaceLink>,
     pub development_preview: bool,
 }
 
@@ -448,6 +449,22 @@ pub fn render_place_page_with_routes(
     development_preview: bool,
     nearby_routes: Vec<PlaceRouteLink>,
 ) -> Result<String, askama::Error> {
+    render_place_page_with_context(
+        detail,
+        base_url,
+        development_preview,
+        nearby_routes,
+        Vec::new(),
+    )
+}
+
+pub fn render_place_page_with_context(
+    detail: &ObjectDetail,
+    base_url: &str,
+    development_preview: bool,
+    nearby_routes: Vec<PlaceRouteLink>,
+    nearby_places: Vec<NearbyPlaceLink>,
+) -> Result<String, askama::Error> {
     let note_html = if let Some(note) = &detail.author_note {
         render_markdown(&note.text)
     } else {
@@ -500,6 +517,7 @@ pub fn render_place_page_with_routes(
         detail,
         note_html,
         nearby_routes,
+        nearby_places,
         development_preview,
     };
 
@@ -551,21 +569,24 @@ pub fn render_root_map(
         }
     }
 
+    let root_url = format!("{trimmed_base}/");
     let json_ld = serialize_json_ld(&json!({
         "@context": "https://schema.org",
         "@graph": [
             {
-                "@type": "WebSite",
-                "name": "Ride Atlas",
+                "@type": "WebApplication",
+                "name": "Interactive Motorcycle Route Map — Ride Atlas",
                 "url": &canonical_url,
-                "description": "Curated scenic motorcycle routes, paved roads, and destinations in Central Texas and Hill Country."
+                "applicationCategory": "MapsApplication",
+                "operatingSystem": "All",
+                "description": "Explore Central Texas and Hill Country motorcycle routes, scenic stops, fuel gaps, cell dead zones, repair shops, and live TxDOT road alerts on an interactive map.",
+                "isPartOf": {
+                    "@type": "WebSite",
+                    "name": "Ride Atlas",
+                    "url": &root_url
+                }
             },
-            {
-                "@type": "CollectionPage",
-                "name": "Ride Atlas — Central Texas Motorcycle Routes",
-                "url": &canonical_url,
-                "about": "Central Texas and Hill Country motorcycle routes, scenic roads, and riding destinations."
-            }
+            section_breadcrumb_json_ld(trimmed_base, "Interactive Map", &canonical_url)
         ]
     }));
 
@@ -659,6 +680,59 @@ pub struct PlaceRouteLink {
     pub distance_label: String,
     pub route_type_label: String,
     pub relation_label: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NearbyPlaceLink {
+    pub title: String,
+    pub page_url: String,
+    pub category_label: String,
+    pub distance_label: String,
+}
+
+pub fn nearby_places_for_place(
+    place_id: &str,
+    coords: catalog_model::Coordinate,
+    objects: &[CatalogObject],
+    max_distance_m: f64,
+    limit: usize,
+) -> Vec<NearbyPlaceLink> {
+    let mut candidates: Vec<(f64, String, &str, catalog_model::PlaceCategory)> = objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Place && o.key.id != place_id)
+        .filter_map(|o| match &o.payload {
+            CatalogPayload::Place {
+                coordinates,
+                place_category,
+                ..
+            } => {
+                let dist_m = crate::places_along_route::haversine_distance_m(coords, *coordinates);
+                if dist_m <= max_distance_m {
+                    Some((dist_m, o.title.clone(), o.key.id.as_str(), *place_category))
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        })
+        .collect();
+
+    candidates.sort_by(|a, b| {
+        a.0.total_cmp(&b.0)
+            .then_with(|| a.1.to_ascii_lowercase().cmp(&b.1.to_ascii_lowercase()))
+            .then_with(|| a.2.cmp(b.2))
+    });
+
+    candidates
+        .into_iter()
+        .take(limit)
+        .map(|(dist_m, title, id, place_category)| NearbyPlaceLink {
+            title,
+            page_url: format!("/places/{id}/"),
+            category_label: place_category_label(place_category).to_string(),
+            distance_label: format!("{:.1} mi away", dist_m / 1609.344),
+        })
+        .collect()
 }
 
 #[derive(Clone, Debug)]
@@ -1512,7 +1586,9 @@ pub fn generate_sitemap_with_posts(
 pub fn generate_robots_txt(base_url: &str, is_production: bool) -> String {
     if is_production {
         let trimmed_base = base_url.trim_end_matches('/');
-        format!("User-agent: *\nAllow: /\n\nSitemap: {trimmed_base}/sitemap.xml\n")
+        format!(
+            "User-agent: *\nAllow: /\nDisallow: /map/?\nDisallow: /blog/?\nDisallow: /*?kind=\nDisallow: /index.html$\nDisallow: /*/index.html$\n\nSitemap: {trimmed_base}/sitemap.xml\n"
+        )
     } else {
         "User-agent: *\nDisallow: /\n".to_string()
     }

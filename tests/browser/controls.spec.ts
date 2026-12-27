@@ -627,7 +627,7 @@ test.describe('catalog controls', () => {
     // Check full-page static route badge
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const staticPage = await context.newPage();
-    await staticPage.goto('/routes/austin-to-llano-hill-country-blast/index.html');
+    await staticPage.goto('/routes/austin-to-llano-hill-country-blast/');
     const fullBadge = staticPage.locator('.badge');
     await expect(fullBadge).toBeVisible();
     const fullBadgeStyle = await fullBadge.getAttribute('style');

@@ -1,7 +1,9 @@
 use catalog_build::pages::{
-    FeaturedRouteCard, PlaceRouteLink, render_about_page, render_blog_index, render_not_found_page,
+    FeaturedRouteCard, PlaceRouteLink, nearby_places_for_place, render_about_page,
+    render_blog_index, render_not_found_page, render_place_page_with_context,
     render_place_page_with_preview, render_place_page_with_routes, render_privacy_page,
-    render_road_page_with_preview, render_route_page_with_preview, render_route_page_with_related,
+    render_road_page_with_preview, render_root_map, render_route_page_with_preview,
+    render_route_page_with_related,
 };
 use catalog_build::{
     generate_sitemap, is_safe_link, render_alerts_page, render_home_page, render_markdown,
@@ -443,10 +445,20 @@ fn test_privacy_page_rendering() {
 fn test_robots_txt_generation() {
     let prod = catalog_build::generate_robots_txt("https://rideatlas.org/", true);
     assert!(prod.contains("Allow: /"));
+    assert!(prod.contains("Disallow: /map/?"));
+    assert!(prod.contains("Disallow: /blog/?"));
+    assert!(prod.contains("Disallow: /*?kind="));
+    assert!(prod.contains("Disallow: /index.html$"));
+    assert!(prod.contains("Disallow: /*/index.html$"));
     assert!(prod.contains("Sitemap: https://rideatlas.org/sitemap.xml"));
 
     let dev = catalog_build::generate_robots_txt("https://rideatlas.org/", false);
     assert!(dev.contains("Disallow: /"));
+    assert!(!dev.contains("Disallow: /map/?"));
+    assert!(!dev.contains("Disallow: /blog/?"));
+    assert!(!dev.contains("Disallow: /*?kind="));
+    assert!(!dev.contains("Disallow: /index.html$"));
+    assert!(!dev.contains("Disallow: /*/index.html$"));
     assert!(!dev.contains("Sitemap:"));
 }
 
@@ -987,4 +999,116 @@ fn test_render_not_found_page() {
     assert!(html.contains("href=\"/places/\""));
     assert!(html.contains("href=\"/alerts/\""));
     assert!(html.contains("href=\"/\""));
+}
+
+#[test]
+fn test_render_root_map_metadata_and_json_ld() {
+    let html =
+        render_root_map("", false, "{}", "https://rideatlas.org/", &[]).expect("render root map");
+    assert!(html.contains("<title>Interactive Motorcycle Route Map — Ride Atlas</title>"));
+    assert!(html.contains("<link rel=\"canonical\" href=\"https://rideatlas.org/map/\">"));
+    assert!(html.contains("\"@type\":\"WebApplication\""));
+    assert!(html.contains("\"isPartOf\":{\"@type\":\"WebSite\",\"name\":\"Ride Atlas\",\"url\":\"https://rideatlas.org/\"}"));
+    assert!(!html.contains(
+        "\"@type\":\"WebSite\",\"name\":\"Ride Atlas\",\"url\":\"https://rideatlas.org/map/\""
+    ));
+    assert!(html.contains("BreadcrumbList"));
+    assert!(html.contains("href=\"/sources/\""));
+}
+
+#[test]
+fn test_nearby_places_for_place_and_render_context() {
+    let make_place = |id: &str, title: &str, coords: [f64; 2], cat: PlaceCategory| CatalogObject {
+        schema_version: 1,
+        key: ObjectKey {
+            kind: ObjectKind::Place,
+            id: id.into(),
+        },
+        title: title.into(),
+        summary: format!("{title} summary"),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        author_note: None,
+        updated_on: None,
+        geometry: None,
+        source_path: format!("content/places/{id}.json"),
+        payload: CatalogPayload::Place {
+            place_category: cat,
+            coordinates: coords,
+            address: None,
+            photos_url: None,
+            google_place_id: None,
+        },
+    };
+
+    let objects = vec![
+        make_place("origin", "Origin Stop", [-98.0, 30.0], PlaceCategory::Stop),
+        make_place("far", "Far Stop", [-99.5, 31.5], PlaceCategory::Landmark),
+        make_place("close", "Close Diner", [-98.01, 30.0], PlaceCategory::Food),
+        make_place(
+            "mid",
+            "Mid Overlook",
+            [-98.05, 30.0],
+            PlaceCategory::Viewpoint,
+        ),
+    ];
+
+    let nearby = nearby_places_for_place("origin", [-98.0, 30.0], &objects, 80_467.2, 4);
+    assert_eq!(nearby.len(), 2);
+    assert_eq!(nearby[0].page_url, "/places/close/");
+    assert_eq!(nearby[0].title, "Close Diner");
+    assert_eq!(nearby[1].page_url, "/places/mid/");
+    assert_eq!(nearby[1].title, "Mid Overlook");
+
+    let detail = ObjectDetail {
+        schema_version: 1,
+        key: ObjectKey {
+            kind: ObjectKind::Place,
+            id: "origin".into(),
+        },
+        title: "Origin Stop".into(),
+        summary: "Origin stop summary".into(),
+        body_html: String::new(),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        stops: vec![],
+        nearby_places: vec![],
+        bounds: [-98.0, 30.0, -98.0, 30.0],
+        coordinates: Some([-98.0, 30.0]),
+        category: None,
+        color: None,
+        distance_mi: None,
+        curviness: None,
+        elevation: None,
+        fuel: None,
+        surface: None,
+        water_crossings: None,
+        coverage: None,
+        waypoints: None,
+        via: None,
+        route_type: None,
+        start_label: None,
+        place_category: Some(PlaceCategory::Stop),
+        address: None,
+        photos_url: None,
+        author_note: None,
+        navigation_links: vec![],
+        geometry_url: None,
+        gpx_url: None,
+    };
+
+    let html =
+        render_place_page_with_context(&detail, "https://rideatlas.org", false, vec![], nearby)
+            .expect("render place with context");
+    assert!(html.contains("Nearby stops &amp; places"));
+    assert!(html.contains("href=\"/places/close/\""));
+    assert!(html.contains("href=\"/places/mid/\""));
+    assert!(html.contains("href=\"/map/?kind=place&amp;id=origin\" rel=\"nofollow\""));
+    assert!(html.contains("href=\"/sources/\""));
 }

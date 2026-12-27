@@ -70,7 +70,7 @@ pub fn build_summary_with_metrics(
         ObjectKind::Place => "places",
     };
 
-    let page_url = format!("/{}/{}/index.html", kind_str, obj.key.id);
+    let page_url = format!("/{}/{}/", kind_str, obj.key.id);
     let detail_url = format!("/data/{}/{}.json", kind_str, obj.key.id);
 
     let (

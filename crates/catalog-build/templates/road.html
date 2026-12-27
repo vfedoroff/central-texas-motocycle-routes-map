@@ -50,7 +50,7 @@
       <p class="summary">{{ detail.summary }}</p>
 
       <div class="detail-actions">
-        <a class="btn-primary cta-open-map" href="/map/?kind=road&amp;id={{ detail.key.id }}">Open on interactive map</a>
+        <a class="btn-primary cta-open-map" href="/map/?kind=road&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
       </div>
 
       {% if !detail.navigation_links.is_empty() %}
@@ -105,6 +105,7 @@
         <a href="/blog/">Blog</a>
         <a href="/blog/feed.xml">RSS</a>
         <a href="/about/">About</a>
+        <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
         <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>

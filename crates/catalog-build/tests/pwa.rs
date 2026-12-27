@@ -1,7 +1,8 @@
 use catalog_build::pwa::{
-    compute_site_version, generate_brand_icon, generate_manifest, generate_pwa_icons,
-    generate_service_worker,
+    compute_site_version, generate_brand_icon, generate_global_offline_manifest, generate_manifest,
+    generate_offline_route_packs, generate_pwa_icons, generate_service_worker,
 };
+use catalog_model::{Catalog, CatalogObject, CatalogPayload, ObjectKey, ObjectKind, RouteType};
 use std::fs;
 use tempfile::tempdir;
 
@@ -77,4 +78,84 @@ fn test_site_version_and_service_worker() {
     assert!(sw_content.contains("self.skipWaiting()"));
     assert!(sw_content.contains("cache: \"no-cache\""));
     assert!(sw_content.contains("openstreetmap"));
+}
+
+#[test]
+fn test_offline_manifest_and_route_packs_use_clean_urls() {
+    let dir = tempdir().expect("tempdir");
+    let staging = dir.path();
+
+    for rel in [
+        "index.html",
+        "map/index.html",
+        "routes/index.html",
+        "places/index.html",
+        "blog/index.html",
+        "about/index.html",
+        "sources/index.html",
+        "alerts/index.html",
+        "privacy/index.html",
+        "routes/test-loop/index.html",
+        "data/routes/test-loop.json",
+        "data/geometry/routes/test-loop.geojson",
+        "downloads/routes/test-loop.gpx",
+    ] {
+        let p = staging.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, "content").unwrap();
+    }
+
+    let catalog = Catalog {
+        objects: vec![CatalogObject {
+            schema_version: 1,
+            key: ObjectKey {
+                kind: ObjectKind::Route,
+                id: "test-loop".into(),
+            },
+            title: "Test Loop".into(),
+            summary: "Summary".into(),
+            body_markdown: String::new(),
+            tags: vec![],
+            sources: vec![],
+            photos: vec![],
+            related: vec![],
+            author_note: None,
+            updated_on: None,
+            source_path: "content/routes/test-loop.json".into(),
+            payload: CatalogPayload::Route {
+                category: "Twisties & Canyons".into(),
+                color: "#e74c3c".into(),
+                distance_mi: 10.0,
+                waypoints: vec![],
+                via: String::new(),
+                geometry_path: String::new(),
+                route_type: RouteType::Loop,
+                navigation_junctions: vec![],
+                stops: vec![],
+            },
+            geometry: None,
+        }],
+    };
+
+    let packs = generate_offline_route_packs(&catalog, staging).expect("route packs");
+    assert_eq!(packs.len(), 1);
+    let pack_json = fs::read_to_string(staging.join("data/offline/routes/test-loop.json")).unwrap();
+    assert!(pack_json.contains("\"/routes/test-loop/\""));
+    assert!(!pack_json.contains("/index.html"));
+
+    let shell_urls =
+        generate_global_offline_manifest(staging, "abc123", packs).expect("offline manifest");
+    assert!(shell_urls.contains(&"/".to_string()));
+    assert!(shell_urls.contains(&"/map/".to_string()));
+    assert!(shell_urls.contains(&"/routes/".to_string()));
+    assert!(shell_urls.contains(&"/places/".to_string()));
+    assert!(shell_urls.contains(&"/blog/".to_string()));
+    assert!(shell_urls.contains(&"/about/".to_string()));
+    assert!(shell_urls.contains(&"/sources/".to_string()));
+    assert!(shell_urls.contains(&"/alerts/".to_string()));
+    assert!(shell_urls.contains(&"/privacy/".to_string()));
+    assert!(!shell_urls.iter().any(|u| u.contains("/index.html")));
+
+    let manifest_json = fs::read_to_string(staging.join("offline-manifest.json")).unwrap();
+    assert!(!manifest_json.contains("/index.html"));
 }

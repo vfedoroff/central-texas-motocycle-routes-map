@@ -229,7 +229,7 @@ test.describe('catalog analytics', () => {
   });
 
   test('static privacy page renders policy details and interactive consent controls', async ({ page }) => {
-    await page.goto('/privacy/index.html');
+    await page.goto('/privacy/');
     await expect(page.locator('h1')).toHaveText('Privacy Policy');
 
     // Check event documentation
