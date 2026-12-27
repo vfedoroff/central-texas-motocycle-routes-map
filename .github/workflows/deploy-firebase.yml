@@ -20,32 +20,61 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Cache catalog-build binary
+        id: bin-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          node-version: "24"
-          cache: "npm"
-          cache-dependency-path: "web/map/package-lock.json"
+          path: .cache/bin/catalog-build
+          key: ${{ runner.os }}-catalog-build-bin-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/catalog-model/**', 'crates/catalog-build/**') }}
 
       - name: Install Rust toolchain
+        if: steps.bin-cache.outputs.cache-hit != 'true'
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: "1.99.0"
 
-      - name: Cache Cargo
+      - name: Cache Cargo registry
+        if: steps.bin-cache.outputs.cache-hit != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-
+            ${{ runner.os }}-cargo-registry-
 
-      - name: Install map UI dependencies
-        run: npm --prefix web/map ci
+      - name: Build catalog-build binary
+        if: steps.bin-cache.outputs.cache-hit != 'true'
+        run: |
+          cargo xtask secrets
+          cargo build --release --locked -p catalog-build
+          mkdir -p .cache/bin
+          cp target/release/catalog-build .cache/bin/catalog-build
+
+      - name: Cache map UI bundle
+        id: ui-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .build/ui
+          key: ${{ runner.os }}-map-ui-bundle-${{ hashFiles('web/map/**') }}
+
+      - name: Setup Node.js
+        if: steps.ui-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: "web/map/package-lock.json"
+
+      - name: Build and test map UI
+        if: steps.ui-cache.outputs.cache-hit != 'true'
+        run: |
+          npm --prefix web/map ci
+          npm --prefix web/map run typecheck
+          npm --prefix web/map test
+          npm --prefix web/map run build
 
       - name: Cache social map previews
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -59,11 +88,9 @@ jobs:
 
       - name: Validate catalog and build production site
         run: |
-          cargo xtask secrets
-          cargo xtask validate
-          npm --prefix web/map run typecheck
-          npm --prefix web/map test
-          cargo xtask build
+          chmod +x .cache/bin/catalog-build
+          .cache/bin/catalog-build validate --root .
+          .cache/bin/catalog-build build --root . --out dist --ui-dir ./.build/ui --format json --environment production
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0
