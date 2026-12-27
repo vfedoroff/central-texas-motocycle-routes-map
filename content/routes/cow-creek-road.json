@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "cow-creek-road",
+  "title": "Cow Creek Road (CR 328)",
+  "summary": "Narrow creek-valley road between FM 1174 and FM 1431 that crosses Cow Creek about six times over low-water fords.",
+  "body_markdown": "Cow Creek Road (CR 328) links FM 1174 to FM 1431 through the Cow Creek valley on the Burnet–Travis county line. It is mostly narrow chip and asphalt with gravel patches and dirt shoulders — a character road rather than a true dirt road — and the crossings themselves are natural gravel and rock fords, including an algae-slick low-water slab near FM 1174 that catches riders out. The short CR 328A spur off it is confirmed gravel in both TxDOT and OpenStreetMap data. Ride Texas put this road at #1 on its Top 10 Dual Sport Roads list, and it is still the standard quick dirt-flavoured loop out of the Leander area.\n\nConditions change fast here: in October 2026 a rider entering from FM 1174 reported turning back at a low-water crossing washed out after summer floods. Check conditions after heavy rain before counting on getting through.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TWTEX — Top 10 Dual Sport Roads in Texas (Ride Texas list)",
+      "url": "https://www.twtex.com/forums/threads/top-10-dual-sport-roads-in-texas.7554/",
+      "accessed_on": "2026-12-23"
+    },
+    {
+      "title": "TWTEX — Austin area riders, what roads do you like",
+      "url": "https://www.twtex.com/forums/threads/austin-area-riders-what-roads-do-you-like.141331/",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#A0522D",
+  "distance_mi": 8.4,
+  "waypoints": [
+    "FM 1174",
+    "Cow Creek",
+    "FM 1431"
+  ],
+  "via": "FM 1174 -> CR 328 (Cow Creek Rd) -> FM 1431",
+  "geometry_path": "content/geometry/routes/cow-creek-road.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}
