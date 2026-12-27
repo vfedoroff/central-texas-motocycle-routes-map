@@ -7,60 +7,28 @@ use pulldown_cmark::{Event, Parser, Tag, TagEnd, html};
 use serde_json::{Value, json};
 use url::Url;
 
-pub const SITE_CSS: &str = include_str!("../assets/site.css");
-pub const NOT_FOUND_IMAGE_AVIF: &[u8] = include_bytes!("../assets/404-road-glide.avif");
-pub const NOT_FOUND_IMAGE_JPG: &[u8] = include_bytes!("../assets/404-road-glide.jpg");
+pub use crate::render::css::{SITE_CSS, inline_site_css};
+pub const NOT_FOUND_IMAGE_AVIF: &[u8] = include_bytes!("../../assets/404-road-glide.avif");
+pub const NOT_FOUND_IMAGE_JPG: &[u8] = include_bytes!("../../assets/404-road-glide.jpg");
 
-/// Return a lightly minified copy of `SITE_CSS` suitable for inlining in `<style>`.
-pub fn inline_site_css() -> &'static str {
-    static MINIFIED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-    MINIFIED.get_or_init(|| minify_css(SITE_CSS)).as_str()
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SiteBranding {
+    pub site_title: String,
+    pub region_short: String,
+    pub region_description: String,
+    pub repository_url: String,
 }
 
-fn minify_css(css: &str) -> String {
-    let mut out = String::with_capacity(css.len());
-    let mut chars = css.chars().peekable();
-    let mut in_comment = false;
-
-    while let Some(c) = chars.next() {
-        if in_comment {
-            if c == '*' && chars.peek() == Some(&'/') {
-                chars.next();
-                in_comment = false;
-            }
-            continue;
-        }
-        if c == '/' && chars.peek() == Some(&'*') {
-            chars.next();
-            in_comment = true;
-            continue;
-        }
-        out.push(c);
-    }
-
-    let mut result = String::with_capacity(out.len());
-    for line in out.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        if !result.is_empty() {
-            result.push('\n');
-        }
-        let mut prev_space = false;
-        for ch in trimmed.chars() {
-            if ch == ' ' || ch == '\t' {
-                if !prev_space {
-                    result.push(' ');
-                    prev_space = true;
-                }
-            } else {
-                result.push(ch);
-                prev_space = false;
-            }
+impl Default for SiteBranding {
+    fn default() -> Self {
+        Self {
+            site_title: "Ride Atlas".to_string(),
+            region_short: "Central Texas".to_string(),
+            region_description: "Central Texas and the Hill Country".to_string(),
+            repository_url: "https://github.com/vfedoroff/central-texas-motocycle-routes-map"
+                .to_string(),
         }
     }
-    result
 }
 
 fn serialize_json_ld(value: &Value) -> String {
@@ -324,10 +292,12 @@ fn build_elevation_chart(detail: &ObjectDetail) -> Option<ElevationChartView> {
 #[derive(Template)]
 #[template(path = "route.html")]
 pub struct RoutePageTemplate<'a> {
+    pub branding: SiteBranding,
     pub title: &'a str,
     pub description: &'a str,
     pub canonical_url: &'a str,
     pub social_image_url: String,
+    pub preview_image_url: String,
     pub json_ld: String,
     pub detail: &'a ObjectDetail,
     pub elevation_chart: Option<ElevationChartView>,
@@ -339,6 +309,7 @@ pub struct RoutePageTemplate<'a> {
 #[derive(Template)]
 #[template(path = "road.html")]
 pub struct RoadPageTemplate<'a> {
+    pub branding: SiteBranding,
     pub title: &'a str,
     pub description: &'a str,
     pub canonical_url: &'a str,
@@ -350,6 +321,7 @@ pub struct RoadPageTemplate<'a> {
 #[derive(Template)]
 #[template(path = "place.html")]
 pub struct PlacePageTemplate<'a> {
+    pub branding: SiteBranding,
     pub title: &'a str,
     pub description: &'a str,
     pub canonical_url: &'a str,
@@ -379,6 +351,24 @@ pub fn render_route_page_with_related(
     development_preview: bool,
     more_routes: Vec<FeaturedRouteCard>,
 ) -> Result<String, askama::Error> {
+    render_route_page_with_branding(
+        detail,
+        base_url,
+        development_preview,
+        more_routes,
+        &format!("/social/routes/{}.jpg", detail.key.id),
+        &SiteBranding::default(),
+    )
+}
+
+pub fn render_route_page_with_branding(
+    detail: &ObjectDetail,
+    base_url: &str,
+    development_preview: bool,
+    more_routes: Vec<FeaturedRouteCard>,
+    preview_image_url: &str,
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
     let note_html = if let Some(note) = &detail.author_note {
         render_markdown(&note.text)
     } else {
@@ -397,7 +387,7 @@ pub fn render_route_page_with_related(
     attraction.insert("image".into(), json!(&social_image_url));
     attraction.insert("touristType".into(), json!("Motorcyclists"));
     attraction.insert("isAccessibleForFree".into(), json!(true));
-    attraction.insert("areaServed".into(), json!("Central Texas, TX"));
+    attraction.insert("areaServed".into(), json!(branding.region_short));
     attraction.insert(
         "provider".into(),
         json!({
@@ -431,10 +421,12 @@ pub fn render_route_page_with_related(
 
     let elevation_chart = build_elevation_chart(detail);
     let template = RoutePageTemplate {
+        branding: branding.clone(),
         title: &detail.title,
         description: &detail.summary,
         canonical_url: &canonical_url,
         social_image_url,
+        preview_image_url: preview_image_url.to_string(),
         json_ld,
         detail,
         elevation_chart,
@@ -472,6 +464,7 @@ pub fn render_road_page_with_preview(
     }));
 
     let template = RoadPageTemplate {
+        branding: SiteBranding::default(),
         title: &detail.title,
         description: &detail.summary,
         canonical_url: &canonical_url,
@@ -562,6 +555,7 @@ pub fn render_place_page_with_context(
     }));
 
     let template = PlacePageTemplate {
+        branding: SiteBranding::default(),
         title: &detail.title,
         description: &detail.summary,
         canonical_url: &canonical_url,
@@ -579,6 +573,7 @@ pub fn render_place_page_with_context(
 #[derive(Template)]
 #[template(path = "root_map.html")]
 pub struct RootMapTemplate<'a> {
+    pub branding: SiteBranding,
     pub head_assets: &'a str,
     pub development_preview: bool,
     pub config_json: &'a str,
@@ -643,6 +638,7 @@ pub fn render_root_map(
     }));
 
     let template = RootMapTemplate {
+        branding: SiteBranding::default(),
         head_assets,
         development_preview,
         config_json,
@@ -658,6 +654,7 @@ pub fn render_root_map(
 #[derive(Template)]
 #[template(path = "privacy.html")]
 pub struct PrivacyPageTemplate<'a> {
+    pub branding: SiteBranding,
     pub title: &'a str,
     pub description: &'a str,
     pub canonical_url: &'a str,
@@ -692,6 +689,7 @@ pub fn render_privacy_page(
         ]
     }));
     let template = PrivacyPageTemplate {
+        branding: SiteBranding::default(),
         title,
         description,
         canonical_url: &canonical_url,
@@ -723,6 +721,13 @@ pub struct FeaturedRouteCard {
     pub jpg_image_url: String,
     pub lazy_image: bool,
     pub eager_high_priority: bool,
+}
+
+impl FeaturedRouteCard {
+    pub fn apply_preview(&mut self, preview: &crate::social::RenderedPreview) {
+        self.jpg_image_url = format!("/social/routes/{}", preview.jpg_filename);
+        self.card_image_url = format!("/social/routes/{}", preview.card_jpg_filename);
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -940,6 +945,7 @@ pub fn related_routes_for_route(
 #[derive(Template)]
 #[template(path = "home.html")]
 pub struct HomePageTemplate {
+    pub branding: SiteBranding,
     pub canonical_url: String,
     pub og_image_url: Option<String>,
     pub json_ld: String,
@@ -955,6 +961,24 @@ pub fn render_home_page(
     objects: &[CatalogObject],
     featured_ids: &[String],
     visible_posts: &[BlogPost],
+) -> Result<String, askama::Error> {
+    render_home_page_with_branding(
+        production_url,
+        objects,
+        featured_ids,
+        visible_posts,
+        &std::collections::BTreeMap::new(),
+        &SiteBranding::default(),
+    )
+}
+
+pub fn render_home_page_with_branding(
+    production_url: &str,
+    objects: &[CatalogObject],
+    featured_ids: &[String],
+    visible_posts: &[BlogPost],
+    previews: &std::collections::BTreeMap<String, crate::social::RenderedPreview>,
+    branding: &SiteBranding,
 ) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
     let canonical_url = format!("{trimmed_base}/");
@@ -973,8 +997,11 @@ pub fn render_home_page(
         if let Some(obj) = objects
             .iter()
             .find(|o| o.key.kind == ObjectKind::Route && o.key.id == *fid)
-            && let Some(card) = route_to_featured_card(obj, true, false)
+            && let Some(mut card) = route_to_featured_card(obj, true, false)
         {
+            if let Some(preview) = previews.get(&card.id) {
+                card.apply_preview(preview);
+            }
             featured_routes.push(card);
         }
     }
@@ -984,7 +1011,10 @@ pub fn render_home_page(
             .filter(|o| o.key.kind == ObjectKind::Route)
             .take(4)
         {
-            if let Some(card) = route_to_featured_card(obj, true, false) {
+            if let Some(mut card) = route_to_featured_card(obj, true, false) {
+                if let Some(preview) = previews.get(&card.id) {
+                    card.apply_preview(preview);
+                }
                 featured_routes.push(card);
             }
         }
@@ -1006,14 +1036,14 @@ pub fn render_home_page(
         "@graph": [
             {
                 "@type": "WebSite",
-                "name": "Ride Atlas",
+                "name": &branding.site_title,
                 "url": &canonical_url,
                 "inLanguage": "en-US",
-                "description": "Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across Central Texas and the Hill Country."
+                "description": format!("Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across {}.", branding.region_description)
             },
             {
                 "@type": "Organization",
-                "name": "Ride Atlas",
+                "name": &branding.site_title,
                 "url": &canonical_url,
                 "logo": format!("{trimmed_base}/icons/icon-512.png")
             }
@@ -1021,6 +1051,7 @@ pub fn render_home_page(
     }));
 
     let template = HomePageTemplate {
+        branding: branding.clone(),
         canonical_url,
         og_image_url,
         json_ld,
@@ -1036,6 +1067,7 @@ pub fn render_home_page(
 #[derive(Template)]
 #[template(path = "routes_index.html")]
 pub struct RoutesIndexTemplate {
+    pub branding: SiteBranding,
     pub canonical_url: String,
     pub og_image_url: Option<String>,
     pub json_ld: String,
@@ -1047,6 +1079,20 @@ pub struct RoutesIndexTemplate {
 pub fn render_routes_index(
     production_url: &str,
     objects: &[CatalogObject],
+) -> Result<String, askama::Error> {
+    render_routes_index_with_branding(
+        production_url,
+        objects,
+        &std::collections::BTreeMap::new(),
+        &SiteBranding::default(),
+    )
+}
+
+pub fn render_routes_index_with_branding(
+    production_url: &str,
+    objects: &[CatalogObject],
+    previews: &std::collections::BTreeMap<String, crate::social::RenderedPreview>,
+    branding: &SiteBranding,
 ) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
     let canonical_url = format!("{trimmed_base}/routes/");
@@ -1066,7 +1112,10 @@ pub fn render_routes_index(
         std::collections::BTreeMap::new();
     let mut routes = Vec::with_capacity(route_objs.len());
     for (idx, obj) in route_objs.iter().enumerate() {
-        if let Some(card) = route_to_featured_card(obj, idx >= 2, idx == 0) {
+        if let Some(mut card) = route_to_featured_card(obj, idx >= 2, idx == 0) {
+            if let Some(preview) = previews.get(&card.id) {
+                card.apply_preview(preview);
+            }
             category_counts
                 .entry(card.category.clone())
                 .and_modify(|(_, count)| *count += 1)
@@ -1102,8 +1151,8 @@ pub fn render_routes_index(
         "@graph": [
             {
                 "@type": "CollectionPage",
-                "name": "Central Texas Motorcycle Routes",
-                "description": "Browse curated paved motorcycle loops and scenic corridors across Central Texas and the Hill Country, with maps and GPX downloads.",
+                "name": format!("{} Motorcycle Routes", branding.region_short),
+                "description": format!("Browse curated paved motorcycle loops and scenic corridors across {}, with maps and GPX downloads.", branding.region_description),
                 "url": &canonical_url,
                 "mainEntity": {
                     "@type": "ItemList",
@@ -1116,6 +1165,7 @@ pub fn render_routes_index(
     }));
 
     let template = RoutesIndexTemplate {
+        branding: branding.clone(),
         canonical_url,
         og_image_url,
         json_ld,
@@ -1129,6 +1179,7 @@ pub fn render_routes_index(
 #[derive(Template)]
 #[template(path = "places_index.html")]
 pub struct PlacesIndexTemplate {
+    pub branding: SiteBranding,
     pub canonical_url: String,
     pub json_ld: String,
     pub place_count: usize,
@@ -1220,6 +1271,7 @@ pub fn render_places_index(
     }));
 
     let template = PlacesIndexTemplate {
+        branding: SiteBranding::default(),
         canonical_url,
         json_ld,
         place_count: places.len(),
@@ -1232,6 +1284,7 @@ pub fn render_places_index(
 #[derive(Template)]
 #[template(path = "blog_index.html")]
 pub struct BlogIndexTemplate {
+    pub branding: SiteBranding,
     pub canonical_url: String,
     pub json_ld: String,
     pub posts: Vec<PostCardView>,
@@ -1258,6 +1311,7 @@ pub fn render_blog_index(
         ]
     }));
     let template = BlogIndexTemplate {
+        branding: SiteBranding::default(),
         canonical_url,
         json_ld,
         posts,
@@ -1268,6 +1322,7 @@ pub fn render_blog_index(
 #[derive(Template)]
 #[template(path = "blog_post.html")]
 pub struct BlogPostTemplate {
+    pub branding: SiteBranding,
     pub title: String,
     pub description: String,
     pub canonical_url: String,
@@ -1362,6 +1417,7 @@ pub fn render_blog_post(
     }));
 
     let template = BlogPostTemplate {
+        branding: SiteBranding::default(),
         title: post.title.clone(),
         description: post.summary.clone(),
         canonical_url,
@@ -1442,6 +1498,7 @@ pub fn render_blog_rss(production_url: &str, visible_posts: &[BlogPost]) -> Stri
 #[derive(Template)]
 #[template(path = "about.html")]
 pub struct AboutPageTemplate {
+    pub branding: SiteBranding,
     pub canonical_url: String,
     pub json_ld: String,
 }
@@ -1449,11 +1506,19 @@ pub struct AboutPageTemplate {
 #[derive(Template)]
 #[template(path = "sources.html")]
 pub struct SourcesPageTemplate {
+    pub branding: SiteBranding,
     pub canonical_url: String,
     pub json_ld: String,
 }
 
 pub fn render_sources_page(production_url: &str) -> Result<String, askama::Error> {
+    render_sources_page_with_branding(production_url, &SiteBranding::default())
+}
+
+pub fn render_sources_page_with_branding(
+    production_url: &str,
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
     let canonical_url = format!("{trimmed_base}/sources/");
     let json_ld = serialize_json_ld(&json!({
@@ -1474,6 +1539,7 @@ pub fn render_sources_page(production_url: &str) -> Result<String, askama::Error
         ]
     }));
     let template = SourcesPageTemplate {
+        branding: branding.clone(),
         canonical_url,
         json_ld,
     };
@@ -1481,6 +1547,13 @@ pub fn render_sources_page(production_url: &str) -> Result<String, askama::Error
 }
 
 pub fn render_about_page(production_url: &str) -> Result<String, askama::Error> {
+    render_about_page_with_branding(production_url, &SiteBranding::default())
+}
+
+pub fn render_about_page_with_branding(
+    production_url: &str,
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
     let canonical_url = format!("{trimmed_base}/about/");
     let json_ld = serialize_json_ld(&json!({
@@ -1488,8 +1561,8 @@ pub fn render_about_page(production_url: &str) -> Result<String, askama::Error> 
         "@graph": [
             {
                 "@type": "AboutPage",
-                "name": "About Ride Atlas",
-                "description": "About Ride Atlas: a curated open-source collection of paved motorcycle routes in Central Texas and the Hill Country.",
+                "name": format!("About {}", branding.site_title),
+                "description": format!("About {}: a curated open-source collection of paved motorcycle routes in {}.", branding.site_title, branding.region_description),
                 "url": &canonical_url,
                 "isPartOf": {
                     "@type": "WebSite",
@@ -1501,6 +1574,7 @@ pub fn render_about_page(production_url: &str) -> Result<String, askama::Error> 
         ]
     }));
     let template = AboutPageTemplate {
+        branding: branding.clone(),
         canonical_url,
         json_ld,
     };
@@ -1510,10 +1584,12 @@ pub fn render_about_page(production_url: &str) -> Result<String, askama::Error> 
 #[derive(Template)]
 #[template(path = "alerts.html")]
 pub struct AlertsPageTemplate<'a> {
+    pub branding: SiteBranding,
     pub title: &'a str,
     pub description: &'a str,
     pub canonical_url: String,
     pub social_image_url: String,
+    pub preview_image_url: String,
     pub image_alt: &'a str,
     pub json_ld: String,
     pub advisories: &'a [ResolvedRoadAdvisory],
@@ -1522,6 +1598,20 @@ pub struct AlertsPageTemplate<'a> {
 pub fn render_alerts_page(
     production_url: &str,
     advisories: &[ResolvedRoadAdvisory],
+) -> Result<String, askama::Error> {
+    render_alerts_page_with_branding(
+        production_url,
+        advisories,
+        "/social/alerts.jpg",
+        &SiteBranding::default(),
+    )
+}
+
+pub fn render_alerts_page_with_branding(
+    production_url: &str,
+    advisories: &[ResolvedRoadAdvisory],
+    preview_image_url: &str,
+    branding: &SiteBranding,
 ) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
     let canonical_url = format!("{trimmed_base}/alerts/");
@@ -1548,10 +1638,12 @@ pub fn render_alerts_page(
     }));
 
     let template = AlertsPageTemplate {
+        branding: branding.clone(),
         title,
         description,
         canonical_url,
         social_image_url,
+        preview_image_url: preview_image_url.to_string(),
         image_alt,
         json_ld,
         advisories,
@@ -1561,10 +1653,21 @@ pub fn render_alerts_page(
 
 #[derive(Template)]
 #[template(path = "404.html")]
-pub struct NotFoundPageTemplate;
+pub struct NotFoundPageTemplate {
+    pub branding: SiteBranding,
+}
 
 pub fn render_not_found_page() -> Result<String, askama::Error> {
-    NotFoundPageTemplate.render()
+    render_not_found_page_with_branding(&SiteBranding::default())
+}
+
+pub fn render_not_found_page_with_branding(
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
+    NotFoundPageTemplate {
+        branding: branding.clone(),
+    }
+    .render()
 }
 
 /// Generate sitemap.xml for all catalog objects.

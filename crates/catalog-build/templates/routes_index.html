@@ -2,28 +2,28 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Central Texas Motorcycle Routes — Ride Atlas</title>
+    <title>{{ branding.region_short }} Motorcycle Routes — {{ branding.site_title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across Central Texas and the Hill Country, with GPX downloads and interactive maps.">
+    <meta name="description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across {{ branding.region_description }}, with GPX downloads and interactive maps.">
     <link rel="canonical" href="{{ canonical_url }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Ride Atlas">
-    <meta property="og:title" content="Central Texas Motorcycle Routes — Ride Atlas">
-    <meta property="og:description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across Central Texas and the Hill Country, with GPX downloads and interactive maps.">
+    <meta property="og:title" content="{{ branding.region_short }} Motorcycle Routes — {{ branding.site_title }}">
+    <meta property="og:description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across {{ branding.region_description }}, with GPX downloads and interactive maps.">
     <meta property="og:url" content="{{ canonical_url }}">
     {% if let Some(img) = &og_image_url %}
     <meta property="og:image" content="{{ img }}">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Central Texas motorcycle routes preview on Ride Atlas">
+    <meta property="og:image:alt" content="{{ branding.region_short }} motorcycle routes preview on {{ branding.site_title }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ img }}">
     {% else %}
     <meta name="twitter:card" content="summary">
     {% endif %}
-    <meta name="twitter:title" content="Central Texas Motorcycle Routes — Ride Atlas">
-    <meta name="twitter:description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across Central Texas and the Hill Country, with GPX downloads and interactive maps.">
+    <meta name="twitter:title" content="{{ branding.region_short }} Motorcycle Routes — {{ branding.site_title }}">
+    <meta name="twitter:description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across {{ branding.region_description }}, with GPX downloads and interactive maps.">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
@@ -59,7 +59,7 @@
 
             <div class="section-head">
                 <div>
-                    <h1 class="hero-title" style="margin-bottom: 6px;">Central Texas Motorcycle Routes</h1>
+                    <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Motorcycle Routes</h1>
                     <p class="hero-lead" style="margin-bottom: 0;">{{ route_count }} curated paved loops and scenic corridors across the Hill Country, each with ride notes, maps, and GPX downloads.</p>
                 </div>
                 <a href="/map/" class="btn-primary">Open on interactive map</a>
@@ -128,7 +128,7 @@
 
     <footer class="site-footer">
         <div class="site-footer-inner">
-            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
             <div class="footer-links">
                 <a href="/">Home</a>
                 <a href="/routes/">Routes</a>
@@ -140,7 +140,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
-                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+                <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
     </footer>

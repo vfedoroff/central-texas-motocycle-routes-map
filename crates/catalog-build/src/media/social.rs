@@ -128,96 +128,255 @@ fn draw_warning_triangle(image: &mut RgbImage, cx: f64, cy: f64, size: f64, fill
     );
 }
 
-/// Render the 1200x630 Central Texas Road Alerts social preview over a cached USGS National Map export.
+/// Bump this constant whenever rendered preview layout, fonts, or styling changes
+/// so `.cache/social-renders/` invalidates stale images automatically.
+pub const RENDERER_VERSION: u32 = 1;
+
+const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
+const JPEG_MAGIC: &[u8] = b"\xFF\xD8";
+
+pub fn render_cache_key_route(
+    coords: &[[f64; 2]],
+    color: &str,
+    title: &str,
+    distance: f64,
+) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(RENDERER_VERSION.to_le_bytes());
+    hasher.update(b"\0route\0");
+    hash_str(&mut hasher, color.strip_prefix('#').unwrap_or(color));
+    hash_str(&mut hasher, title);
+    hasher.update(distance.to_bits().to_le_bytes());
+    hasher.update((coords.len() as u64).to_le_bytes());
+    for &[lon, lat] in coords {
+        hasher.update(lon.to_bits().to_le_bytes());
+        hasher.update(lat.to_bits().to_le_bytes());
+    }
+    hex_encode(&hasher.finalize())
+}
+
+pub fn render_cache_key_alerts(
+    routes: &[(&[[f64; 2]], &str)],
+    alert_pins: &[([f64; 2], bool)],
+) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(RENDERER_VERSION.to_le_bytes());
+    hasher.update(b"\0alerts\0");
+    hasher.update((routes.len() as u64).to_le_bytes());
+    for &(coords, color) in routes {
+        hash_str(&mut hasher, color.strip_prefix('#').unwrap_or(color));
+        hasher.update((coords.len() as u64).to_le_bytes());
+        for &[lon, lat] in coords {
+            hasher.update(lon.to_bits().to_le_bytes());
+            hasher.update(lat.to_bits().to_le_bytes());
+        }
+    }
+    hasher.update((alert_pins.len() as u64).to_le_bytes());
+    for &([lon, lat], is_closure) in alert_pins {
+        hasher.update(lon.to_bits().to_le_bytes());
+        hasher.update(lat.to_bits().to_le_bytes());
+        hasher.update([u8::from(is_closure)]);
+    }
+    hex_encode(&hasher.finalize())
+}
+
+fn hash_str(hasher: &mut Sha256, value: &str) {
+    hasher.update((value.len() as u64).to_le_bytes());
+    hasher.update(value.as_bytes());
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        use std::fmt::Write;
+        let _ = write!(&mut out, "{byte:02x}");
+    }
+    out
+}
+
+fn render_cache_dir_for(map_cache_dir: &Path) -> std::path::PathBuf {
+    map_cache_dir
+        .parent()
+        .unwrap_or(map_cache_dir)
+        .join("social-renders")
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RenderedPreview {
+    pub jpg_filename: String,
+    pub card_jpg_filename: String,
+}
+
+/// Compute a 12-character lowercase hex SHA-256 fingerprint for asset cache busting.
+pub fn fingerprint_bytes(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    hex_encode(&digest[..6])
+}
+
+fn preview_stem(png_path: &Path) -> Result<&str> {
+    png_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .context("Preview image path must have a valid UTF-8 file stem")
+}
+
+fn has_valid_magic(path: &Path, magic: &[u8]) -> bool {
+    use std::io::Read;
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    let mut buf = vec![0u8; magic.len()];
+    file.read_exact(&mut buf).is_ok() && buf == magic
+}
+
+fn render_or_reuse_cached<F>(
+    render_cache_dir: &Path,
+    cache_key: &str,
+    png_path: &Path,
+    render_fn: F,
+) -> Result<RenderedPreview>
+where
+    F: FnOnce() -> Result<RgbImage>,
+{
+    let stem = preview_stem(png_path)?;
+    let entry_dir = render_cache_dir.join(cache_key);
+    let cached_png = entry_dir.join("full.png");
+    let cached_jpg = entry_dir.join("full.jpg");
+    let cached_card = entry_dir.join("card.jpg");
+
+    if has_valid_magic(&cached_png, PNG_MAGIC)
+        && has_valid_magic(&cached_jpg, JPEG_MAGIC)
+        && has_valid_magic(&cached_card, JPEG_MAGIC)
+    {
+        let jpg_bytes = fs::read(&cached_jpg)?;
+        let card_bytes = fs::read(&cached_card)?;
+        let jpg_filename = format!("{stem}.{}.jpg", fingerprint_bytes(&jpg_bytes));
+        let card_jpg_filename = format!("{stem}-card.{}.jpg", fingerprint_bytes(&card_bytes));
+        fs::copy(&cached_png, png_path)?;
+        fs::write(png_path.with_file_name(&jpg_filename), &jpg_bytes)?;
+        fs::write(png_path.with_file_name(&card_jpg_filename), &card_bytes)?;
+        return Ok(RenderedPreview {
+            jpg_filename,
+            card_jpg_filename,
+        });
+    }
+
+    let image = render_fn()?;
+    let (jpg_bytes, card_bytes) = save_preview_variants(&image, png_path)?;
+    let jpg_filename = format!("{stem}.{}.jpg", fingerprint_bytes(&jpg_bytes));
+    let card_jpg_filename = format!("{stem}-card.{}.jpg", fingerprint_bytes(&card_bytes));
+    fs::write(png_path.with_file_name(&jpg_filename), &jpg_bytes)?;
+    fs::write(png_path.with_file_name(&card_jpg_filename), &card_bytes)?;
+
+    fs::create_dir_all(&entry_dir)?;
+    let tmp_png = entry_dir.join("full.png.tmp");
+    let tmp_jpg = entry_dir.join("full.jpg.tmp");
+    let tmp_card = entry_dir.join("card.jpg.tmp");
+    fs::copy(png_path, &tmp_png)?;
+    fs::write(&tmp_jpg, &jpg_bytes)?;
+    fs::write(&tmp_card, &card_bytes)?;
+    fs::rename(&tmp_png, &cached_png)?;
+    fs::rename(&tmp_jpg, &cached_jpg)?;
+    fs::rename(&tmp_card, &cached_card)?;
+    Ok(RenderedPreview {
+        jpg_filename,
+        card_jpg_filename,
+    })
+}
+
+/// Render the 1200x630 Road Alerts social preview over a cached USGS National Map export.
 pub fn render_alerts_image(
     routes: &[(&[[f64; 2]], &str)],
     alert_pins: &[([f64; 2], bool)],
     path: &Path,
     cache_dir: &Path,
-) -> Result<()> {
-    let mut image = RgbImage::from_pixel(2400, 1260, Rgb([246, 248, 245]));
-    let route_slices: Vec<&[[f64; 2]]> = routes.iter().map(|(c, _)| *c).collect();
-    let requested = alerts_viewport(&route_slices)?;
-    let (background, viewport) = load_background(&requested, cache_dir)?;
-    let background = image::imageops::resize(
-        &background,
-        MAP_WIDTH,
-        MAP_HEIGHT,
-        image::imageops::FilterType::Lanczos3,
-    );
-    image::imageops::replace(&mut image, &background, 0, 340);
+) -> Result<RenderedPreview> {
+    let key = render_cache_key_alerts(routes, alert_pins);
+    let render_cache_dir = render_cache_dir_for(cache_dir);
+    render_or_reuse_cached(&render_cache_dir, &key, path, || {
+        let mut image = RgbImage::from_pixel(2400, 1260, Rgb([246, 248, 245]));
+        let route_slices: Vec<&[[f64; 2]]> = routes.iter().map(|(c, _)| *c).collect();
+        let requested = alerts_viewport(&route_slices)?;
+        let (background, viewport) = load_background(&requested, cache_dir)?;
+        let background = image::imageops::resize(
+            &background,
+            MAP_WIDTH,
+            MAP_HEIGHT,
+            image::imageops::FilterType::Lanczos3,
+        );
+        image::imageops::replace(&mut image, &background, 0, 340);
 
-    for (coords, color) in routes {
-        let route_color = parse_hex_color(color, Rgb([60, 80, 100]));
-        let projected: Vec<_> = coords
-            .iter()
-            .map(|&p| {
-                let [x, y] = viewport.pixel(p);
-                [x, y + 340.0]
-            })
-            .collect();
-        for segment in projected.windows(2) {
-            stroke(
-                &mut image,
-                segment[0],
-                segment[1],
-                5.0,
-                Rgb([255, 255, 255]),
-            );
+        for (coords, color) in routes {
+            let route_color = parse_hex_color(color, Rgb([60, 80, 100]));
+            let projected: Vec<_> = coords
+                .iter()
+                .map(|&p| {
+                    let [x, y] = viewport.pixel(p);
+                    [x, y + 340.0]
+                })
+                .collect();
+            for segment in projected.windows(2) {
+                stroke(
+                    &mut image,
+                    segment[0],
+                    segment[1],
+                    5.0,
+                    Rgb([255, 255, 255]),
+                );
+            }
+            for segment in projected.windows(2) {
+                stroke(&mut image, segment[0], segment[1], 3.0, route_color);
+            }
         }
-        for segment in projected.windows(2) {
-            stroke(&mut image, segment[0], segment[1], 3.0, route_color);
+
+        for &(coord, is_closure) in alert_pins {
+            let [px, py_raw] = viewport.pixel(coord);
+            let py = py_raw + 340.0;
+            if (40.0..=2360.0).contains(&px) && (360.0..=1160.0).contains(&py) {
+                let fill = if is_closure {
+                    Rgb([192, 57, 43])
+                } else {
+                    Rgb([243, 156, 18])
+                };
+                draw_warning_triangle(&mut image, px, py, 24.0, fill);
+            }
         }
-    }
 
-    for &(coord, is_closure) in alert_pins {
-        let [px, py_raw] = viewport.pixel(coord);
-        let py = py_raw + 340.0;
-        if (40.0..=2360.0).contains(&px) && (360.0..=1160.0).contains(&py) {
-            let fill = if is_closure {
-                Rgb([192, 57, 43])
-            } else {
-                Rgb([243, 156, 18])
-            };
-            draw_warning_triangle(&mut image, px, py, 24.0, fill);
-        }
-    }
+        let font = fontdue::Font::from_bytes(
+            include_bytes!("../../assets/fonts/Roboto.ttf") as &[u8],
+            fontdue::FontSettings::default(),
+        )
+        .map_err(|e| anyhow::anyhow!(e))?;
 
-    let font = fontdue::Font::from_bytes(
-        include_bytes!("../assets/fonts/Roboto.ttf") as &[u8],
-        fontdue::FontSettings::default(),
-    )
-    .map_err(|e| anyhow::anyhow!(e))?;
-
-    draw_warning_triangle(&mut image, 125.0, 175.0, 42.0, Rgb([243, 156, 18]));
-    draw_text(
-        &mut image,
-        &font,
-        "Central Texas Road Alerts",
-        200,
-        205,
-        96.0,
-    );
-    draw_text_color(
-        &mut image,
-        &font,
-        "Live TxDOT & County Closures · Hill Country",
-        200,
-        300,
-        46.0,
-        Rgb([146, 64, 14]),
-    );
-    draw_text(&mut image, &font, "RIDE ATLAS", 60, 1235, 30.0);
-    draw_text(
-        &mut image,
-        &font,
-        "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
-        750,
-        1235,
-        26.0,
-    );
-    save_preview_variants(&image, path)?;
-    Ok(())
+        draw_warning_triangle(&mut image, 125.0, 175.0, 42.0, Rgb([243, 156, 18]));
+        draw_text(
+            &mut image,
+            &font,
+            "Central Texas Road Alerts",
+            200,
+            205,
+            96.0,
+        );
+        draw_text_color(
+            &mut image,
+            &font,
+            "Live TxDOT & County Closures · Hill Country",
+            200,
+            300,
+            46.0,
+            Rgb([146, 64, 14]),
+        );
+        draw_text(&mut image, &font, "RIDE ATLAS", 60, 1235, 30.0);
+        draw_text(
+            &mut image,
+            &font,
+            "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
+            750,
+            1235,
+            26.0,
+        );
+        Ok(image)
+    })
 }
 
 /// Render a route over a cached USGS National Map export.
@@ -228,126 +387,121 @@ pub fn render_route_image(
     distance: f64,
     path: &Path,
     cache_dir: &Path,
-) -> Result<()> {
-    let mut image = RgbImage::from_pixel(2400, 1260, Rgb([246, 248, 245]));
-    let color = color.strip_prefix('#').unwrap_or(color);
-    let route_color = parse_hex_color(color, Rgb([60, 80, 100]));
-    let requested = MapViewport::for_route(coords)?;
-    let (background, viewport) = load_background(&requested, cache_dir)?;
-    let background = image::imageops::resize(
-        &background,
-        MAP_WIDTH,
-        MAP_HEIGHT,
-        image::imageops::FilterType::Lanczos3,
-    );
-    image::imageops::replace(&mut image, &background, 0, 340);
-    let projected: Vec<_> = coords
-        .iter()
-        .map(|&p| {
-            let [x, y] = viewport.pixel(p);
-            [x, y + 340.0]
-        })
-        .collect();
-    {
-        for segment in projected.windows(2) {
+) -> Result<RenderedPreview> {
+    let key = render_cache_key_route(coords, color, title, distance);
+    let render_cache_dir = render_cache_dir_for(cache_dir);
+    render_or_reuse_cached(&render_cache_dir, &key, path, || {
+        let mut image = RgbImage::from_pixel(2400, 1260, Rgb([246, 248, 245]));
+        let color = color.strip_prefix('#').unwrap_or(color);
+        let route_color = parse_hex_color(color, Rgb([60, 80, 100]));
+        let requested = MapViewport::for_route(coords)?;
+        let (background, viewport) = load_background(&requested, cache_dir)?;
+        let background = image::imageops::resize(
+            &background,
+            MAP_WIDTH,
+            MAP_HEIGHT,
+            image::imageops::FilterType::Lanczos3,
+        );
+        image::imageops::replace(&mut image, &background, 0, 340);
+        let projected: Vec<_> = coords
+            .iter()
+            .map(|&p| {
+                let [x, y] = viewport.pixel(p);
+                [x, y + 340.0]
+            })
+            .collect();
+        {
+            for segment in projected.windows(2) {
+                stroke(
+                    &mut image,
+                    segment[0],
+                    segment[1],
+                    13.0,
+                    Rgb([255, 255, 255]),
+                );
+            }
+            for segment in projected.windows(2) {
+                stroke(&mut image, segment[0], segment[1], 7.0, route_color);
+            }
             stroke(
                 &mut image,
-                segment[0],
-                segment[1],
-                13.0,
+                projected[0],
+                projected[0],
+                27.0,
+                Rgb([255, 255, 255]),
+            );
+            stroke(
+                &mut image,
+                projected[0],
+                projected[0],
+                18.0,
+                Rgb([32, 46, 40]),
+            );
+            stroke(
+                &mut image,
+                projected[0],
+                projected[0],
+                7.0,
                 Rgb([255, 255, 255]),
             );
         }
-        for segment in projected.windows(2) {
-            stroke(&mut image, segment[0], segment[1], 7.0, route_color);
-        }
-        stroke(
+        let font = fontdue::Font::from_bytes(
+            include_bytes!("../../assets/fonts/Roboto.ttf") as &[u8],
+            fontdue::FontSettings::default(),
+        )
+        .map_err(|e| anyhow::anyhow!(e))?;
+        crate::social_places::draw_towns(
             &mut image,
-            projected[0],
-            projected[0],
-            27.0,
-            Rgb([255, 255, 255]),
+            &font,
+            &viewport,
+            coords,
+            cache_dir,
+            fetch_map_asset,
+        )?;
+        let title_size = (105.0_f32).min(
+            2100.0
+                / title
+                    .chars()
+                    .map(|c| font.metrics(c, 1.0).advance_width)
+                    .sum::<f32>()
+                    .max(1.0),
         );
-        stroke(
+        draw_text(&mut image, &font, title, 150, 210, title_size);
+        draw_text(
             &mut image,
-            projected[0],
-            projected[0],
-            18.0,
-            Rgb([32, 46, 40]),
+            &font,
+            &format!("{distance:.1} miles · Central Texas"),
+            150,
+            310,
+            48.0,
         );
-        stroke(
+        draw_text(&mut image, &font, "RIDE ATLAS", 60, 1235, 30.0);
+        draw_text(
             &mut image,
-            projected[0],
-            projected[0],
-            7.0,
-            Rgb([255, 255, 255]),
+            &font,
+            "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
+            750,
+            1235,
+            26.0,
         );
-    }
-    let font = fontdue::Font::from_bytes(
-        include_bytes!("../assets/fonts/Roboto.ttf") as &[u8],
-        fontdue::FontSettings::default(),
-    )
-    .map_err(|e| anyhow::anyhow!(e))?;
-    crate::social_places::draw_towns(
-        &mut image,
-        &font,
-        &viewport,
-        coords,
-        cache_dir,
-        fetch_map_asset,
-    )?;
-    let title_size = (105.0_f32).min(
-        2100.0
-            / title
-                .chars()
-                .map(|c| font.metrics(c, 1.0).advance_width)
-                .sum::<f32>()
-                .max(1.0),
-    );
-    draw_text(&mut image, &font, title, 150, 210, title_size);
-    draw_text(
-        &mut image,
-        &font,
-        &format!("{distance:.1} miles · Central Texas"),
-        150,
-        310,
-        48.0,
-    );
-    draw_text(&mut image, &font, "RIDE ATLAS", 60, 1235, 30.0);
-    draw_text(
-        &mut image,
-        &font,
-        "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
-        750,
-        1235,
-        26.0,
-    );
-    save_preview_variants(&image, path)?;
-    Ok(())
+        Ok(image)
+    })
 }
 
-/// Save 1200x630 PNG (for Open Graph), 1200x630 JPEG, and 640x336 card JPEG variants.
-fn save_preview_variants(image: &RgbImage, png_path: &Path) -> Result<()> {
+/// Save 1200x630 PNG (for Open Graph) and return encoded 1200x630 and 640x336 JPEG bytes.
+fn save_preview_variants(image: &RgbImage, png_path: &Path) -> Result<(Vec<u8>, Vec<u8>)> {
     let full = image::imageops::resize(image, 1200, 630, image::imageops::FilterType::Lanczos3);
     full.save(png_path)?;
 
-    let jpg_path = png_path.with_extension("jpg");
-    save_jpeg(&full, &jpg_path, 82)?;
-
-    let stem = png_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .context("Preview image path must have a valid UTF-8 file stem")?;
-    let card_path = png_path.with_file_name(format!("{stem}-card.jpg"));
+    let jpg_bytes = encode_jpeg(&full, 82)?;
     let card = image::imageops::resize(image, 640, 336, image::imageops::FilterType::Lanczos3);
-    save_jpeg(&card, &card_path, 82)?;
-    Ok(())
+    let card_bytes = encode_jpeg(&card, 82)?;
+    Ok((jpg_bytes, card_bytes))
 }
 
-fn save_jpeg(image: &RgbImage, path: &Path, quality: u8) -> Result<()> {
-    let file = fs::File::create(path)
-        .with_context(|| format!("Failed to create JPEG preview at {}", path.display()))?;
-    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(file, quality);
+fn encode_jpeg(image: &RgbImage, quality: u8) -> Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, quality);
     encoder
         .encode(
             image.as_raw(),
@@ -355,8 +509,8 @@ fn save_jpeg(image: &RgbImage, path: &Path, quality: u8) -> Result<()> {
             image.height(),
             image::ExtendedColorType::Rgb8,
         )
-        .with_context(|| format!("Failed to encode JPEG preview at {}", path.display()))?;
-    Ok(())
+        .context("Failed to encode JPEG preview")?;
+    Ok(bytes)
 }
 
 pub(crate) fn stroke(image: &mut RgbImage, a: [f64; 2], b: [f64; 2], radius: f64, color: Rgb<u8>) {
@@ -732,6 +886,80 @@ mod tests {
             a.cache_paths(Path::new("cache"))?,
             b.cache_paths(Path::new("cache"))?
         );
+        Ok(())
+    }
+
+    #[test]
+    fn fingerprint_bytes_is_deterministic_and_sensitive() {
+        let a = fingerprint_bytes(b"hello");
+        let b = fingerprint_bytes(b"hello");
+        let c = fingerprint_bytes(b"hellp");
+        assert_eq!(a.len(), 12);
+        assert_eq!(a, b);
+        assert_ne!(a, c);
+    }
+
+    #[test]
+    fn rendered_cache_reuses_all_three_variants_on_hit() -> Result<()> {
+        let cache = tempfile::tempdir()?;
+        let out = tempfile::tempdir()?;
+        let png_path = out.path().join("route.png");
+        let coords = [[-98.0, 30.0], [-97.8, 30.2]];
+        let key = render_cache_key_route(&coords, "#ff0000", "Test Loop", 25.0);
+
+        let mut renders = 0;
+        let first = render_or_reuse_cached(cache.path(), &key, &png_path, || {
+            renders += 1;
+            Ok(RgbImage::from_pixel(120, 63, Rgb([100, 120, 140])))
+        })?;
+        assert_eq!(renders, 1);
+
+        let out2 = tempfile::tempdir()?;
+        let png_path2 = out2.path().join("route.png");
+        let second = render_or_reuse_cached(cache.path(), &key, &png_path2, || {
+            renders += 1;
+            panic!("warm render cache must skip rendering")
+        })?;
+        assert_eq!(renders, 1);
+        assert_eq!(first, second);
+        assert!(png_path2.exists());
+        assert!(out2.path().join(&second.jpg_filename).exists());
+        assert!(out2.path().join(&second.card_jpg_filename).exists());
+        Ok(())
+    }
+
+    #[test]
+    fn rendered_cache_invalidates_on_title_color_or_distance_change() {
+        let coords = [[-98.0, 30.0], [-97.8, 30.2]];
+        let base = render_cache_key_route(&coords, "#ff0000", "Test Loop", 25.0);
+        let diff_title = render_cache_key_route(&coords, "#ff0000", "Other Loop", 25.0);
+        let diff_color = render_cache_key_route(&coords, "#00ff00", "Test Loop", 25.0);
+        let diff_dist = render_cache_key_route(&coords, "#ff0000", "Test Loop", 25.5);
+        assert_ne!(base, diff_title);
+        assert_ne!(base, diff_color);
+        assert_ne!(base, diff_dist);
+    }
+
+    #[test]
+    fn rendered_cache_recovers_from_corrupt_entry() -> Result<()> {
+        let cache = tempfile::tempdir()?;
+        let out = tempfile::tempdir()?;
+        let png_path = out.path().join("route.png");
+        let coords = [[-98.0, 30.0], [-97.8, 30.2]];
+        let key = render_cache_key_route(&coords, "#ff0000", "Test Loop", 25.0);
+        let entry = cache.path().join(&key);
+        fs::create_dir_all(&entry)?;
+        fs::write(entry.join("full.png"), b"not-a-png")?;
+        fs::write(entry.join("full.jpg"), b"\xFF\xD8ok")?;
+        fs::write(entry.join("card.jpg"), b"\xFF\xD8ok")?;
+
+        let mut renders = 0;
+        render_or_reuse_cached(cache.path(), &key, &png_path, || {
+            renders += 1;
+            Ok(RgbImage::from_pixel(120, 63, Rgb([200, 180, 160])))
+        })?;
+        assert_eq!(renders, 1);
+        assert!(has_valid_magic(&entry.join("full.png"), PNG_MAGIC));
         Ok(())
     }
 }

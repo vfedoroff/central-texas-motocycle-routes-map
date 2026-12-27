@@ -28,7 +28,7 @@ pub struct BuildConfig {
     pub ui_dir: Option<PathBuf>,
 }
 
-const DEFAULT_PRODUCTION_URL: &str = "https://central-texas-routes-map.netlify.app";
+const DEFAULT_PRODUCTION_URL: &str = "https://ride.v79tx.com";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -36,6 +36,16 @@ pub struct SiteConfig {
     pub schema_version: u32,
     pub title: String,
     pub region_label: String,
+    #[serde(default)]
+    pub region_short: Option<String>,
+    #[serde(default)]
+    pub region_description: Option<String>,
+    #[serde(default)]
+    pub repository_url: Option<String>,
+    #[serde(default)]
+    pub default_map_bounds: Option<[[f64; 2]; 2]>,
+    #[serde(default)]
+    pub static_overrides_dir: Option<String>,
     pub production_url: String,
     pub language: String,
     pub nearby_radius_m: u32,
@@ -47,6 +57,30 @@ pub struct SiteConfig {
     pub featured_routes: Vec<String>,
     #[serde(default)]
     pub api_base_url: Option<String>,
+}
+
+impl SiteConfig {
+    pub fn branding(&self) -> crate::pages::SiteBranding {
+        let defaults = crate::pages::SiteBranding::default();
+        crate::pages::SiteBranding {
+            site_title: self.title.clone(),
+            region_short: self
+                .region_short
+                .clone()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(defaults.region_short),
+            region_description: self
+                .region_description
+                .clone()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(defaults.region_description),
+            repository_url: self
+                .repository_url
+                .clone()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(defaults.repository_url),
+        }
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -77,10 +111,33 @@ pub fn load_site_config(root: &Path) -> Result<SiteConfig> {
             "nearby_radius_m": 2000,
             "nearby_limit": 20,
             "results_page_size": 30,
-            "analytics": { "enabled": false, "measurement_id": null, "production_host": "central-texas-routes-map.netlify.app" },
+            "analytics": { "enabled": false, "measurement_id": null, "production_host": "ride.v79tx.com" },
             "pwa": { "enabled": true }
         }))?
     };
+    if let Some(ref repo_url) = config.repository_url {
+        let parsed = url::Url::parse(repo_url)
+            .with_context(|| format!("Invalid config/site.json repository_url: {repo_url}"))?;
+        if parsed.scheme() != "https" || parsed.host_str().is_none() {
+            bail!("config/site.json repository_url must be an HTTPS URL");
+        }
+    }
+    if let Some([[min_lon, min_lat], [max_lon, max_lat]]) = config.default_map_bounds
+        && (!min_lon.is_finite()
+            || !min_lat.is_finite()
+            || !max_lon.is_finite()
+            || !max_lat.is_finite()
+            || !(-180.0..=180.0).contains(&min_lon)
+            || !(-180.0..=180.0).contains(&max_lon)
+            || !(-85.0..=85.0).contains(&min_lat)
+            || !(-85.0..=85.0).contains(&max_lat)
+            || min_lon >= max_lon
+            || min_lat >= max_lat)
+    {
+        bail!(
+            "config/site.json default_map_bounds must be valid [[min_lon, min_lat], [max_lon, max_lat]]"
+        );
+    }
     if config.schema_version != 1
         || config.title.trim().is_empty()
         || config.region_label.trim().is_empty()
@@ -104,6 +161,45 @@ pub fn load_site_config(root: &Path) -> Result<SiteConfig> {
         bail!("config/site.json analytics.production_host must match production_url host");
     }
     Ok(config)
+}
+
+fn copy_static_overrides(root: &Path, staging_root: &Path, rel_dir: &str) -> Result<()> {
+    let rel_path = Path::new(rel_dir);
+    if rel_path.is_absolute()
+        || rel_path
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        bail!("config/site.json static_overrides_dir must be a safe relative path");
+    }
+    let src_dir = root.join(rel_path);
+    if !src_dir.exists() {
+        return Ok(());
+    }
+    let dest_dir = staging_root.join("static");
+    fs::create_dir_all(&dest_dir)?;
+    copy_dir_no_symlinks(&src_dir, &dest_dir)
+}
+
+fn copy_dir_no_symlinks(src: &Path, dst: &Path) -> Result<()> {
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        if file_type.is_symlink() {
+            bail!(
+                "Refusing to copy symlink in static overrides: {}",
+                entry.path().display()
+            );
+        }
+        let target = dst.join(entry.file_name());
+        if file_type.is_dir() {
+            fs::create_dir_all(&target)?;
+            copy_dir_no_symlinks(&entry.path(), &target)?;
+        } else if file_type.is_file() {
+            fs::copy(entry.path(), &target)?;
+        }
+    }
+    Ok(())
 }
 
 fn resolve_related(
@@ -386,6 +482,35 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         routes_by_place.insert(place_id, links);
     }
 
+    let branding = site_config.branding();
+    let social_dir = staging_root.join("social/routes");
+    fs::create_dir_all(&social_dir)?;
+    let mut route_previews: std::collections::BTreeMap<String, crate::social::RenderedPreview> =
+        std::collections::BTreeMap::new();
+    for obj in &catalog.objects {
+        if let CatalogPayload::Route {
+            color, distance_mi, ..
+        } = &obj.payload
+        {
+            let coords = obj.geometry.as_deref().unwrap_or(&[]);
+            let rendered = crate::social::render_route_image(
+                coords,
+                color,
+                &obj.title,
+                *distance_mi,
+                &social_dir.join(format!("{}.png", obj.key.id)),
+                &canonical_root.join(".cache/social-maps"),
+            )
+            .with_context(|| {
+                format!(
+                    "Failed to generate geographic preview for route {}",
+                    obj.key.id
+                )
+            })?;
+            route_previews.insert(obj.key.id.clone(), rendered);
+        }
+    }
+
     for obj in &catalog.objects {
         match &obj.payload {
             CatalogPayload::Route {
@@ -514,35 +639,30 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 )?;
 
                 // Static HTML page
-                let social_dir = staging_root.join("social/routes");
-                fs::create_dir_all(&social_dir)?;
-                crate::social::render_route_image(
-                    coords,
-                    color,
-                    &obj.title,
-                    *distance_mi,
-                    &social_dir.join(format!("{}.png", obj.key.id)),
-                    &canonical_root.join(".cache/social-maps"),
-                )
-                .with_context(|| {
-                    format!(
-                        "Failed to generate geographic preview for route {}",
-                        obj.key.id
-                    )
-                })?;
                 let page_dir = staging_root.join(format!("routes/{}", obj.key.id));
                 fs::create_dir_all(&page_dir)?;
-                let more_routes = crate::pages::related_routes_for_route(
+                let mut more_routes = crate::pages::related_routes_for_route(
                     &obj.key.id,
                     Some(category),
                     &catalog.objects,
                     4,
                 );
-                let page_html = crate::pages::render_route_page_with_related(
+                for card in &mut more_routes {
+                    if let Some(preview) = route_previews.get(&card.id) {
+                        card.apply_preview(preview);
+                    }
+                }
+                let preview_url = route_previews
+                    .get(&obj.key.id)
+                    .map(|p| format!("/social/routes/{}", p.jpg_filename))
+                    .unwrap_or_else(|| format!("/social/routes/{}.jpg", obj.key.id));
+                let page_html = crate::pages::render_route_page_with_branding(
                     &detail,
                     production_url,
                     build_config.environment == "development",
                     more_routes,
+                    &preview_url,
+                    &branding,
                 )?;
                 fs::write(page_dir.join("index.html"), page_html)?;
             }
@@ -727,20 +847,30 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         staging_root.join("static/404-road-glide.jpg"),
         crate::pages::NOT_FOUND_IMAGE_JPG,
     )?;
-    let not_found_html = crate::pages::render_not_found_page()?;
+    if let Some(ref overrides_rel) = site_config.static_overrides_dir {
+        copy_static_overrides(&canonical_root, staging_root, overrides_rel)?;
+    }
+    let not_found_html = crate::pages::render_not_found_page_with_branding(&branding)?;
     fs::write(staging_root.join("404.html"), not_found_html)?;
 
-    let home_html = crate::pages::render_home_page(
+    let home_html = crate::pages::render_home_page_with_branding(
         production_url,
         &catalog.objects,
         &site_config.featured_routes,
         &visible_posts,
+        &route_previews,
+        &branding,
     )?;
     fs::write(staging_root.join("index.html"), home_html)?;
 
     let routes_dir = staging_root.join("routes");
     fs::create_dir_all(&routes_dir)?;
-    let routes_index_html = crate::pages::render_routes_index(production_url, &catalog.objects)?;
+    let routes_index_html = crate::pages::render_routes_index_with_branding(
+        production_url,
+        &catalog.objects,
+        &route_previews,
+        &branding,
+    )?;
     fs::write(routes_dir.join("index.html"), routes_index_html)?;
 
     let places_dir = staging_root.join("places");
@@ -825,12 +955,12 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
 
     let about_dir = staging_root.join("about");
     fs::create_dir_all(&about_dir)?;
-    let about_html = crate::pages::render_about_page(production_url)?;
+    let about_html = crate::pages::render_about_page_with_branding(production_url, &branding)?;
     fs::write(about_dir.join("index.html"), about_html)?;
 
     let sources_dir = staging_root.join("sources");
     fs::create_dir_all(&sources_dir)?;
-    let sources_html = crate::pages::render_sources_page(production_url)?;
+    let sources_html = crate::pages::render_sources_page_with_branding(production_url, &branding)?;
     fs::write(sources_dir.join("index.html"), sources_html)?;
 
     // 7a. Generate static map overlay GeoJSON layers (/data/fuel-stops.geojson & /data/cell-dead-zones.geojson)
@@ -1061,7 +1191,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         .collect();
     let social_root_dir = staging_root.join("social");
     fs::create_dir_all(&social_root_dir)?;
-    crate::social::render_alerts_image(
+    let alerts_preview = crate::social::render_alerts_image(
         &route_slices,
         &alert_pins,
         &social_root_dir.join("alerts.png"),
@@ -1070,8 +1200,13 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     .context("Failed to generate geographic preview for /alerts/")?;
     let alerts_dir = staging_root.join("alerts");
     fs::create_dir_all(&alerts_dir)?;
-    let alerts_html =
-        crate::pages::render_alerts_page(production_url, &manual_conditions.advisories)?;
+    let alerts_preview_url = format!("/social/{}", alerts_preview.jpg_filename);
+    let alerts_html = crate::pages::render_alerts_page_with_branding(
+        production_url,
+        &manual_conditions.advisories,
+        &alerts_preview_url,
+        &branding,
+    )?;
     fs::write(alerts_dir.join("index.html"), alerts_html)?;
 
     // 8. Generate sitemap.xml and robots.txt

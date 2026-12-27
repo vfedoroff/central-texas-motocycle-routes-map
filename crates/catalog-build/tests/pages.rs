@@ -6,7 +6,8 @@ use catalog_build::pages::{
     render_route_page_with_related,
 };
 use catalog_build::{
-    generate_sitemap, is_safe_link, render_alerts_page, render_home_page, render_markdown,
+    SiteBranding, generate_sitemap, is_safe_link, render_about_page_with_branding,
+    render_alerts_page, render_home_page, render_home_page_with_branding, render_markdown,
     render_place_page, render_places_index, render_route_page, render_routes_index,
 };
 use catalog_model::{
@@ -667,7 +668,7 @@ fn test_seo_metadata_favicons_and_cross_links() {
     assert!(route_html.contains("fetchpriority=\"high\""));
     assert!(route_html.contains("rel=\"icon\""));
     assert!(route_html.contains("\"isAccessibleForFree\":true"));
-    assert!(route_html.contains("\"areaServed\":\"Central Texas, TX\""));
+    assert!(route_html.contains("\"areaServed\":\"Central Texas\""));
 
     let place_detail = ObjectDetail {
         schema_version: 1,
@@ -986,6 +987,38 @@ fn test_home_page_route_cards_link_to_static_routes() {
     assert!(html.contains("href=\"/routes/\""));
     assert!(html.contains("href=\"/places/\""));
     assert!(html.contains("href=\"/alerts/\""));
+}
+
+#[test]
+fn test_custom_region_branding_replaces_default_literals() {
+    let branding = SiteBranding {
+        site_title: "Blue Ridge Atlas".into(),
+        region_short: "Blue Ridge".into(),
+        region_description: "the Blue Ridge Mountains".into(),
+        repository_url: "https://github.com/example/blue-ridge-routes".into(),
+    };
+    let home = render_home_page_with_branding(
+        "https://blueridge.example.com",
+        &[],
+        &[],
+        &[],
+        &std::collections::BTreeMap::new(),
+        &branding,
+    )
+    .expect("render branded home");
+    assert!(home.contains("Blue Ridge Atlas"));
+    assert!(home.contains("Blue Ridge"));
+    assert!(home.contains("https://github.com/example/blue-ridge-routes"));
+    assert!(!home.contains("Central Texas"));
+    assert!(!home.contains("vfedoroff"));
+
+    let about = render_about_page_with_branding("https://blueridge.example.com", &branding)
+        .expect("render branded about");
+    assert!(about.contains("Blue Ridge Atlas"));
+    assert!(about.contains("the Blue Ridge Mountains"));
+    assert!(about.contains("https://github.com/example/blue-ridge-routes"));
+    assert!(!about.contains("Central Texas"));
+    assert!(!about.contains("vfedoroff"));
 }
 
 #[test]

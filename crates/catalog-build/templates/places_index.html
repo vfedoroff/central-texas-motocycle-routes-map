@@ -2,18 +2,18 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Central Texas Stops &amp; Places — Ride Atlas</title>
+    <title>{{ branding.region_short }} Stops &amp; Places — {{ branding.site_title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along Central Texas and Hill Country motorcycle routes.">
+    <meta name="description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along {{ branding.region_description }} motorcycle routes.">
     <link rel="canonical" href="{{ canonical_url }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Ride Atlas">
-    <meta property="og:title" content="Central Texas Stops &amp; Places — Ride Atlas">
-    <meta property="og:description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along Central Texas and Hill Country motorcycle routes.">
+    <meta property="og:title" content="{{ branding.region_short }} Stops &amp; Places — {{ branding.site_title }}">
+    <meta property="og:description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along {{ branding.region_description }} motorcycle routes.">
     <meta property="og:url" content="{{ canonical_url }}">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Central Texas Stops &amp; Places — Ride Atlas">
-    <meta name="twitter:description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along Central Texas and Hill Country motorcycle routes.">
+    <meta name="twitter:title" content="{{ branding.region_short }} Stops &amp; Places — {{ branding.site_title }}">
+    <meta name="twitter:description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along {{ branding.region_description }} motorcycle routes.">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
@@ -49,8 +49,8 @@
 
             <div class="section-head">
                 <div>
-                    <h1 class="hero-title" style="margin-bottom: 6px;">Central Texas Stops &amp; Places</h1>
-                    <p class="hero-lead" style="margin-bottom: 0;">{{ place_count }} overlooks, diners, historic landmarks, and riding stops across Central Texas and the Hill Country.</p>
+                    <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Stops &amp; Places</h1>
+                    <p class="hero-lead" style="margin-bottom: 0;">{{ place_count }} overlooks, diners, historic landmarks, and riding stops across {{ branding.region_description }}.</p>
                 </div>
                 <a href="/map/" class="btn-primary">Open on interactive map</a>
             </div>
@@ -101,7 +101,7 @@
 
     <footer class="site-footer">
         <div class="site-footer-inner">
-            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
             <div class="footer-links">
                 <a href="/">Home</a>
                 <a href="/routes/">Routes</a>
@@ -113,7 +113,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
-                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+                <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
     </footer>

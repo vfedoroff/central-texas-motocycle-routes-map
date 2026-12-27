@@ -1,0 +1,151 @@
+name: Release SSG Binaries
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-ssg-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Ensure draft release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$REPO" --title "Ride Atlas SSG $TAG" --generate-notes --draft
+          fi
+
+  build-binaries:
+    needs: [prepare-release]
+    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            sha_cmd: sha256sum
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            sha_cmd: shasum -a 256
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.99.0"
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-ssg-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-ssg-
+
+      - name: Build catalog-build release binary
+        run: |
+          cargo build -p catalog-build --release --locked
+          ./target/release/catalog-build --version
+
+      - name: Package binary archive and checksum
+        env:
+          TARGET: ${{ matrix.target }}
+          SHA_CMD: ${{ matrix.sha_cmd }}
+        run: |
+          mkdir -p release-dist
+          ARCHIVE="catalog-build-${TARGET}.tar.gz"
+          tar -C target/release -czf "release-dist/${ARCHIVE}" catalog-build
+          (cd release-dist && $SHA_CMD "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          cat "release-dist/${ARCHIVE}.sha256"
+
+      - name: Upload binary archive to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release upload "$TAG" release-dist/*.tar.gz release-dist/*.sha256 --repo "$REPO" --clobber
+
+  build-ui-bundle:
+    needs: [prepare-release]
+    if: always() && (needs.prepare-release.result == 'success' || needs.prepare-release.result == 'skipped')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.99.0"
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo and Trunk
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/trunk
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-trunk-0.21.14-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-trunk-0.21.14-
+
+      - name: Install Trunk
+        run: |
+          if ! command -v trunk >/dev/null 2>&1; then
+            cargo install trunk --version 0.21.14 --locked
+          fi
+
+      - name: Build and package UI bundle
+        run: |
+          npm ci
+          trunk build --config Trunk.toml --release --dist .build/ui
+          mkdir -p release-dist
+          tar -C .build/ui -czf release-dist/catalog-ui-bundle.tar.gz .
+          (cd release-dist && sha256sum catalog-ui-bundle.tar.gz > catalog-ui-bundle.tar.gz.sha256)
+          cat release-dist/catalog-ui-bundle.tar.gz.sha256
+
+      - name: Upload UI bundle to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh release upload "$TAG" release-dist/catalog-ui-bundle.tar.gz release-dist/catalog-ui-bundle.tar.gz.sha256 --repo "$REPO" --clobber

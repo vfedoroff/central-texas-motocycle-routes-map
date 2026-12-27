@@ -89,7 +89,23 @@ fn test_successful_dev_build() -> Result<()> {
     assert!(html.contains("property=\"og:title\" content=\"Test Route\""));
     assert!(html.contains("name=\"twitter:card\" content=\"summary_large_image\""));
     assert!(html.contains("/social/routes/test-route.png"));
-    assert!(html.contains("<img class=\"route-preview\" src=\"/social/routes/test-route.jpg\""));
+    assert!(html.contains("<img class=\"route-preview\" src=\"/social/routes/test-route."));
+    let social_entries: Vec<_> = fs::read_dir(out.join("social/routes"))?
+        .filter_map(|e| e.ok())
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert!(
+        social_entries
+            .iter()
+            .any(|n| n.starts_with("test-route.") && n.ends_with(".jpg")),
+        "expected fingerprinted route jpg in {social_entries:?}"
+    );
+    assert!(
+        social_entries
+            .iter()
+            .any(|n| n.starts_with("test-route-card.") && n.ends_with(".jpg")),
+        "expected fingerprinted card jpg in {social_entries:?}"
+    );
     assert!(!html.contains("window.location.replace"));
     assert!(html.contains("Open on interactive map"));
     assert!(html.contains("btn-download-gpx"));
@@ -321,7 +337,7 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     assert!(!index_html.contains("unverified route"));
     let page = fs::read_to_string(out.join("routes/test-route/index.html"))?;
     assert!(!page.contains("unverified route"));
-    assert!(page.contains("https://central-texas-routes-map.netlify.app/routes/test-route/"));
+    assert!(page.contains("https://ride.v79tx.com/routes/test-route/"));
 
     // Static route pages intact
     assert!(out.join("routes/test-route/index.html").exists());

@@ -53,8 +53,10 @@ jobs:
       - name: Cache social map previews
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .cache/social-maps
-          key: ${{ runner.os }}-social-maps-${{ hashFiles('content/routes/**', 'content/geometry/routes/**') }}
+          path: |
+            .cache/social-maps
+            .cache/social-renders
+          key: ${{ runner.os }}-social-maps-${{ hashFiles('content/routes/**', 'content/geometry/routes/**', 'content/road-advisories.json', 'crates/catalog-build/src/media/social.rs') }}
           restore-keys: |
             ${{ runner.os }}-social-maps-
 

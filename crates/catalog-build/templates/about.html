@@ -4,16 +4,16 @@
     <meta charset="utf-8">
     <title>About — Ride Atlas</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="About Ride Atlas: a curated open-source collection of paved motorcycle routes in Central Texas and the Hill Country.">
+    <meta name="description" content="About {{ branding.site_title }}: a curated open-source collection of paved motorcycle routes in {{ branding.region_description }}.">
     <link rel="canonical" href="{{ canonical_url }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Ride Atlas">
     <meta property="og:title" content="About — Ride Atlas">
-    <meta property="og:description" content="About Ride Atlas: a curated open-source collection of paved motorcycle routes in Central Texas and the Hill Country.">
+    <meta property="og:description" content="About {{ branding.site_title }}: a curated open-source collection of paved motorcycle routes in {{ branding.region_description }}.">
     <meta property="og:url" content="{{ canonical_url }}">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="About — Ride Atlas">
-    <meta name="twitter:description" content="About Ride Atlas: a curated open-source collection of paved motorcycle routes in Central Texas and the Hill Country.">
+    <meta name="twitter:description" content="About {{ branding.site_title }}: a curated open-source collection of paved motorcycle routes in {{ branding.region_description }}.">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
@@ -43,7 +43,7 @@
     <main class="article-wrap">
         <header class="article-header">
             <h1 class="article-title">About Ride Atlas</h1>
-            <p class="article-summary">An open-source, rider-curated guide to paved motorcycle routes, scenic stops, and road conditions across Central Texas.</p>
+            <p class="article-summary">An open-source, rider-curated guide to paved motorcycle routes, scenic stops, and road conditions across {{ branding.region_short }}.</p>
         </header>
 
         <div class="article-body">
@@ -63,7 +63,7 @@
             <p>Route telemetry—including fuel stops, road surfaces, low-water crossings, USGS 10m elevation profiles, live TxDOT alerts, and FCC cellular dead zones—is compiled from open public sources. See the full list of official links and licenses on the <a href="/sources/">Data Sources &amp; Attribution</a> page.</p>
 
             <h2>Open Source &amp; Contributing</h2>
-            <p>Ride Atlas is an open-source project. Route metadata, geometry, and blog posts live in our public repository. You can suggest new routes, report map issues, or submit pull requests on <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>.</p>
+            <p>Ride Atlas is an open-source project. Route metadata, geometry, and blog posts live in our public repository. You can suggest new routes, report map issues, or submit pull requests on <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>.</p>
 
             <h2>Privacy</h2>
             <p>GPS location lookups stay strictly inside your browser, and optional usage analytics are opt-in. Read the full <a href="/privacy/">Privacy Policy</a>.</p>
@@ -72,7 +72,7 @@
 
     <footer class="site-footer">
         <div class="site-footer-inner">
-            <span>Ride Atlas — Open Source Central Texas Motorcycle Route Guide</span>
+            <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
             <div class="footer-links">
                 <a href="/">Home</a>
                 <a href="/routes/">Routes</a>
@@ -84,7 +84,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
-                <a href="https://github.com/vfedoroff/central-texas-motocycle-routes-map" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+                <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
     </footer>
