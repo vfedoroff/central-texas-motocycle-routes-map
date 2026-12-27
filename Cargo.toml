@@ -2,7 +2,6 @@
 members = [
     "crates/catalog-model",
     "crates/catalog-build",
-    "crates/catalog-ui",
     "crates/xtask",
     "services/api",
 ]

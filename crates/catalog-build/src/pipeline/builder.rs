@@ -1442,10 +1442,9 @@ fn compose_ui(
         }
     }
     if !referenced_urls.iter().any(|url| url.ends_with(".js"))
-        || !referenced_urls.iter().any(|url| url.ends_with(".wasm"))
         || !referenced_urls.iter().any(|url| url.ends_with(".css"))
     {
-        bail!("Trunk index.html must reference JS, WASM, and CSS assets");
+        bail!("UI index.html must reference JS and CSS assets");
     }
 
     let manifest = json!({

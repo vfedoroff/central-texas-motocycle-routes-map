@@ -1,0 +1,439 @@
+import { distanceToUserMi, placeGoogleMapsUrl } from '../search';
+import {
+  type CatalogSummary,
+  type Coordinate,
+  type ObjectKey,
+  type ObjectKind,
+  objectKeyEq,
+  objectKeyStr,
+} from '../types';
+
+function categoryDarkTextColor(category: string): string {
+  switch (category) {
+    case 'Twisties & Canyons':
+      return '#991b1b';
+    case 'Lakes & Rivers':
+      return '#075985';
+    case 'German Towns & Culture':
+      return '#581c87';
+    case 'Plains & Ranchlands':
+      return '#14532d';
+    default:
+      return '#1e293b';
+  }
+}
+
+function curvinessLabel(level: string): string {
+  switch (level) {
+    case 'cruising':
+      return 'Cruising';
+    case 'flowing':
+      return 'Flowing';
+    case 'twisty':
+      return 'Twisty';
+    case 'technical':
+      return 'Technical';
+    default:
+      return level;
+  }
+}
+
+interface ResultsProps {
+  idPrefix: 'desktop' | 'mobile';
+  kind: ObjectKind;
+  loading: boolean;
+  error: string | null;
+  items: CatalogSummary[];
+  totalCount: number;
+  page: number;
+  totalPages: number;
+  selectedKey: ObjectKey | null;
+  savedKeys: ReadonlySet<string>;
+  unavailableKeys: ObjectKey[];
+  userLocation: Coordinate | null;
+  savedOnly: boolean;
+  catalogPlacesCount: number;
+  routeAlertCounts: ReadonlyMap<string, [number, boolean]>;
+  onRetry: () => void;
+  onSelect: (key: ObjectKey) => void;
+  onToggleSave: (key: ObjectKey) => void;
+  onClearFilters: () => void;
+  onClearBounds: () => void;
+  onBrowseRoutes: () => void;
+  onDisableSavedOnly: () => void;
+  onPageChange: (page: number) => void;
+}
+
+export function Results(props: ResultsProps) {
+  const {
+    idPrefix,
+    kind,
+    loading,
+    error,
+    items,
+    totalCount,
+    page,
+    totalPages,
+    unavailableKeys,
+    userLocation,
+    savedOnly,
+    catalogPlacesCount,
+    routeAlertCounts,
+  } = props;
+  const panelId = `${idPrefix}-catalog-results-panel`;
+  const labelledBy = kind === 'place' ? `${idPrefix}-tab-places` : `${idPrefix}-tab-routes`;
+
+  if (loading) {
+    return (
+      <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
+        <div class="state-message state-loading" role="status">
+          <div class="spinner" />
+          <p>Loading catalog...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
+        <div class="state-message state-error" role="alert">
+          <p class="error-text">Failed to load catalog: {error}</p>
+          <button type="button" class="btn-retry" onClick={props.onRetry}>
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (totalCount === 0 && unavailableKeys.length === 0) {
+    if (kind === 'place' && catalogPlacesCount === 0) {
+      return (
+        <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
+          <div class="state-message state-empty">
+            <p class="empty-title">No places have been added yet</p>
+            <p class="empty-hint">
+              Points of interest, scenic stops, and destinations will appear here as they are added
+              to the catalog.
+            </p>
+            <div class="empty-actions">
+              <button
+                type="button"
+                class="btn-action btn-browse-routes"
+                onClick={props.onBrowseRoutes}
+              >
+                Browse routes
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (savedOnly && props.savedKeys.size === 0) {
+      const title =
+        kind === 'route'
+          ? "You haven't saved any routes yet"
+          : "You haven't saved any places yet";
+      const hint =
+        kind === 'route'
+          ? 'Tap Save on a route to find it here.'
+          : 'Tap Save on a place to find it here.';
+      return (
+        <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
+          <div class="state-message state-empty">
+            <p class="empty-title">{title}</p>
+            <p class="empty-hint">{hint}</p>
+            <div class="empty-actions">
+              <button
+                type="button"
+                class="btn-action btn-browse-all"
+                onClick={props.onDisableSavedOnly}
+              >
+                Browse routes
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
+        <div class="state-message state-empty">
+          <p class="empty-title">No matching results found</p>
+          <p class="empty-hint">Try clearing active filters or searching a wider area.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn-action btn-clear-filters" onClick={props.onClearFilters}>
+              Clear filters
+            </button>
+            <button type="button" class="btn-action btn-search-all" onClick={props.onClearBounds}>
+              Search all areas
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const displayCount = totalCount + unavailableKeys.length;
+  const countLabel =
+    totalPages > 1
+      ? `${displayCount} results (Page ${page + 1} of ${totalPages})`
+      : `${displayCount} results`;
+
+  return (
+    <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
+      <div class="results-content">
+        <div class="results-header">
+          <span class="results-count">{countLabel}</span>
+        </div>
+
+        <ul class="results-list" role="list">
+          {items.map((summary) => {
+            const keyId = objectKeyStr(summary.key);
+            const selected = objectKeyEq(props.selectedKey, summary.key);
+            const saved = props.savedKeys.has(keyId);
+            const color = summary.color ?? '#64748b';
+            const cardId = `${idPrefix}-card-${summary.key.id}`;
+            const mapsUrl =
+              summary.key.kind === 'place' && summary.point
+                ? placeGoogleMapsUrl(summary.title, summary.address)
+                : null;
+            const alertInfo =
+              summary.key.kind === 'route' ? routeAlertCounts.get(summary.key.id) : undefined;
+            const distMi = userLocation ? distanceToUserMi(summary, userLocation) : null;
+
+            const handleKeyDown = (ev: KeyboardEvent) => {
+              if (ev.key === 'Enter' || ev.key === ' ') {
+                const target = ev.target as Element | null;
+                if (
+                  target?.closest?.('.btn-card-save') ||
+                  target?.closest?.('.btn-card-maps')
+                ) {
+                  return;
+                }
+                ev.preventDefault();
+                props.onSelect(summary.key);
+              }
+            };
+
+            return (
+              <li key={keyId} class="result-item">
+                <article
+                  id={cardId}
+                  class={selected ? 'result-card card-selected' : 'result-card'}
+                  style={
+                    summary.key.kind === 'route' ? `--route-color: ${color};` : undefined
+                  }
+                  role="button"
+                  tabIndex={0}
+                  data-kind={summary.key.kind}
+                  data-id={summary.key.id}
+                  onClick={() => props.onSelect(summary.key)}
+                  onKeyDown={handleKeyDown}
+                >
+                  {summary.key.kind === 'route' && (
+                    <span
+                      class="card-color-stripe"
+                      aria-hidden="true"
+                      style={`background-color: ${color};`}
+                    />
+                  )}
+                  <div class="card-header">
+                    <h2 class="card-title">{summary.title}</h2>
+                    <button
+                      type="button"
+                      class={saved ? 'btn-card-save is-saved' : 'btn-card-save'}
+                      aria-label={
+                        saved ? `Remove ${summary.title} from saved` : `Save ${summary.title}`
+                      }
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        props.onToggleSave(summary.key);
+                      }}
+                    >
+                      {saved ? '★ Saved' : '☆ Save'}
+                    </button>
+                  </div>
+                  <div class="card-badges">
+                    {summary.category && (
+                      <span
+                        class="badge-category"
+                        ref={(el) => {
+                          if (el) {
+                            el.setAttribute(
+                              'style',
+                              `background-color: ${color}20; color: ${categoryDarkTextColor(summary.category!)};`,
+                            );
+                          }
+                        }}
+                      >
+                        <span class="badge-dot" style={`background-color: ${color};`} />
+                        {summary.category}
+                      </span>
+                    )}
+                    {summary.route_type && (
+                      <span class="badge-route-type">
+                        {summary.route_type === 'loop' ? 'Loop' : 'Corridor'}
+                      </span>
+                    )}
+                    {summary.distance_mi != null && (
+                      <span class="badge-distance">{summary.distance_mi.toFixed(1)} mi</span>
+                    )}
+                    {summary.curviness && (
+                      <>
+                        <span class={`badge-curviness is-${summary.curviness.level}`}>
+                          {curvinessLabel(summary.curviness.level)}
+                        </span>
+                        <span
+                          class="badge-turns"
+                          title="Detected turns and average turns per mile"
+                        >
+                          {summary.curviness.total_turns} turns (
+                          {summary.curviness.turns_per_mile.toFixed(1)}/mi)
+                        </span>
+                      </>
+                    )}
+                    {summary.elevation && (
+                      <span
+                        class="badge-elevation"
+                        title={`Elevation gain: +${summary.elevation.gain_ft} ft (${summary.elevation.gain_per_mile_ft.toFixed(0)} ft/mi), range ${summary.elevation.min_ft}–${summary.elevation.max_ft} ft`}
+                      >
+                        ↗ +{summary.elevation.gain_ft} ft
+                      </span>
+                    )}
+                    {summary.safety?.max_fuel_gap_mi != null &&
+                      summary.safety.max_fuel_gap_mi >= 60 && (
+                        <span
+                          class={
+                            summary.safety.max_fuel_gap_mi >= 90
+                              ? 'badge-safety is-danger'
+                              : 'badge-safety is-warn'
+                          }
+                          title="Longest stretch without fuel along route"
+                        >
+                          ⛽ {summary.safety.max_fuel_gap_mi.toFixed(0)} mi no fuel
+                        </span>
+                      )}
+                    {summary.safety?.unpaved_mi != null && summary.safety.unpaved_mi >= 0.2 && (
+                      <span
+                        class="badge-safety is-warn"
+                        title="Unpaved or gravel road sections tagged in OpenStreetMap"
+                      >
+                        ⚠ {summary.safety.unpaved_mi.toFixed(1)} mi unpaved
+                      </span>
+                    )}
+                    {summary.safety?.low_water_crossing_count != null &&
+                      summary.safety.low_water_crossing_count > 0 && (
+                        <span
+                          class="badge-safety is-water"
+                          title="Low-water crossings / fords along route (caution after rain)"
+                        >
+                          💧 {summary.safety.low_water_crossing_count} low-water
+                        </span>
+                      )}
+                    {summary.safety?.no_service_mi != null &&
+                      summary.safety.no_service_mi >= 2 && (
+                        <span
+                          class="badge-safety is-nocell"
+                          title="Miles without 4G/5G cell service (FCC Broadband Data Collection)"
+                        >
+                          📵 {summary.safety.no_service_mi.toFixed(0)} mi no cell
+                        </span>
+                      )}
+                    {summary.start_label && (
+                      <span class="badge-start-label">Starts at: {summary.start_label}</span>
+                    )}
+                    {summary.place_category && (
+                      <span class="badge-place">{summary.place_category}</span>
+                    )}
+                    {distMi !== null && (
+                      <span class="badge-proximity" title="Distance from your location">
+                        📍 {distMi.toFixed(1)} mi away
+                      </span>
+                    )}
+                    {alertInfo && alertInfo[0] > 0 && (
+                      <span
+                        class={
+                          alertInfo[1] ? 'badge-route-alert is-closure' : 'badge-route-alert'
+                        }
+                      >
+                        {alertInfo[1] && alertInfo[0] === 1
+                          ? '⚠ Closure'
+                          : alertInfo[1]
+                            ? `⚠ ${alertInfo[0]} alerts (closure)`
+                            : alertInfo[0] === 1
+                              ? '⚠ 1 alert'
+                              : `⚠ ${alertInfo[0]} alerts`}
+                      </span>
+                    )}
+                  </div>
+                  <p class="card-summary">{summary.summary}</p>
+                  {summary.address?.trim() && <p class="card-address">{summary.address}</p>}
+                  {mapsUrl && (
+                    <a
+                      class="btn-card-maps"
+                      aria-label="Open in Google Maps"
+                      href={mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(ev) => ev.stopPropagation()}
+                      onKeyDown={(ev) => ev.stopPropagation()}
+                    >
+                      Open in Google Maps
+                    </a>
+                  )}
+                </article>
+              </li>
+            );
+          })}
+
+          {unavailableKeys.map((k) => (
+            <li key={objectKeyStr(k)} class="result-item result-item-unavailable">
+              <div class="result-card card-unavailable">
+                <div class="card-header">
+                  <h2 class="card-title">Unavailable {k.kind}</h2>
+                  <button
+                    type="button"
+                    class="btn-card-save btn-remove-saved is-saved"
+                    aria-label="Remove unavailable saved item"
+                    onClick={() => props.onToggleSave(k)}
+                  >
+                    Remove
+                  </button>
+                </div>
+                <p class="card-summary">This item is no longer available in the catalog.</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        {totalPages > 1 && (
+          <nav class="pagination-nav" aria-label="Pagination">
+            <button
+              type="button"
+              class="btn-page btn-prev"
+              disabled={page === 0}
+              onClick={() => props.onPageChange(page - 1)}
+            >
+              Previous
+            </button>
+            <span class="page-indicator">
+              Page {page + 1} of {totalPages}
+            </span>
+            <button
+              type="button"
+              class="btn-page btn-next"
+              disabled={page + 1 >= totalPages}
+              onClick={() => props.onPageChange(page + 1)}
+            >
+              Next
+            </button>
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}

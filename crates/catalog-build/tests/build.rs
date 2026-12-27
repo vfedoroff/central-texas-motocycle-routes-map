@@ -346,6 +346,54 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
 }
 
 #[test]
+fn test_ui_composition_accepts_js_only_bundle_without_wasm() -> Result<()> {
+    let dir = setup_fixture()?;
+    let ui_dir = dir.path().join("mock-ui-js");
+    fs::create_dir_all(&ui_dir)?;
+    fs::write(
+        ui_dir.join("index.html"),
+        r#"<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Map</title>
+    <script type="module" crossorigin src="/app/ride-atlas-map-abc123.js"></script>
+    <link rel="stylesheet" crossorigin href="/app/asset-abc123.css" />
+</head>
+<body></body>
+</html>"#,
+    )?;
+    fs::write(
+        ui_dir.join("ride-atlas-map-abc123.js"),
+        "console.log('ts');",
+    )?;
+    fs::write(ui_dir.join("asset-abc123.css"), "body {}")?;
+
+    let out = dir.path().join("dist");
+    let config = BuildConfig {
+        root: dir.path().to_path_buf(),
+        out: out.clone(),
+        environment: "production".into(),
+        ui_dir: Some(ui_dir),
+    };
+    build_site(&config)?;
+
+    assert!(out.join("app/ride-atlas-map-abc123.js").exists());
+    assert!(out.join("app/asset-abc123.css").exists());
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(out.join("app/manifest.json"))?)?;
+    assert_eq!(manifest["wasm"], serde_json::json!([]));
+    assert_eq!(
+        manifest["scripts"],
+        serde_json::json!(["/app/ride-atlas-map-abc123.js"])
+    );
+    assert_eq!(
+        manifest["css"],
+        serde_json::json!(["/app/asset-abc123.css"])
+    );
+    Ok(())
+}
+
+#[test]
 fn test_ui_composition_rejects_unsafe_reference_and_preserves_output() -> Result<()> {
     let dir = setup_fixture()?;
     let root = dir.path().to_path_buf();

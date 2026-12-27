@@ -160,14 +160,12 @@ fn run_validate(root: &Path, audit_spurs: bool) -> Result<()> {
 }
 
 fn run_build(root: &Path, out: &Path, development: bool) -> Result<()> {
-    // 1. Build Trunk UI into .build/ui
-    let trunk_cmd = std::env::var("TRUNK").unwrap_or_else(|_| "trunk".to_string());
-    let mut trunk = Command::new(trunk_cmd);
-    trunk.args(["build", "--release", "--locked", "--config", "Trunk.toml"]);
-    trunk.current_dir(root);
-    // Trunk's clap color setting rejects NO_COLOR=1 inherited from some hosts.
-    trunk.env_remove("NO_COLOR");
-    run_command(&mut trunk, "building Trunk UI assets")?;
+    // 1. Build TypeScript/Preact map UI into .build/ui
+    let npm_cmd = std::env::var("NPM").unwrap_or_else(|_| "npm".to_string());
+    let mut npm = Command::new(npm_cmd);
+    npm.args(["--prefix", "web/map", "run", "build"]);
+    npm.current_dir(root);
+    run_command(&mut npm, "building TypeScript map UI assets")?;
 
     // 2. Build static catalog site with UI composition
     let mut cmd = Command::new(cargo());

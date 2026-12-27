@@ -146,7 +146,7 @@ fn test_route_without_optional_content() {
     );
 
     // Title, description, canonical, JSON-LD
-    assert!(html.contains("<title>Minimal Route - Ride Atlas</title>"));
+    assert!(html.contains("<title>Ride Atlas — Minimal Route</title>"));
     assert!(
         html.contains(
             "<link rel=\"canonical\" href=\"https://rideatlas.org/routes/minimal-route/\">"
@@ -335,7 +335,7 @@ fn test_place_without_photos_rendered_cleanly() {
             .unwrap()
             .contains("unverified route")
     );
-    assert!(html.contains("<title>Peaceful Park - Ride Atlas</title>"));
+    assert!(html.contains("<title>Ride Atlas — Peaceful Park</title>"));
     assert!(html.contains("property=\"og:title\" content=\"Peaceful Park\""));
     assert!(html.contains("name=\"twitter:card\" content=\"summary\""));
     assert!(html.contains("application/ld+json"));
@@ -1040,7 +1040,7 @@ fn test_render_not_found_page() {
 fn test_render_root_map_metadata_and_json_ld() {
     let html =
         render_root_map("", false, "{}", "https://rideatlas.org/", &[]).expect("render root map");
-    assert!(html.contains("<title>Interactive Motorcycle Route Map — Ride Atlas</title>"));
+    assert!(html.contains("<title>Ride Atlas — Interactive Map</title>"));
     assert!(html.contains("<link rel=\"canonical\" href=\"https://rideatlas.org/map/\">"));
     assert!(html.contains("\"@type\":\"WebApplication\""));
     assert!(html.contains("\"isPartOf\":{\"@type\":\"WebSite\",\"name\":\"Ride Atlas\",\"url\":\"https://rideatlas.org/\"}"));

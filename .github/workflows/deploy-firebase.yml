@@ -24,31 +24,28 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+          cache: "npm"
+          cache-dependency-path: "web/map/package-lock.json"
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: "1.99.0"
-          targets: wasm32-unknown-unknown
 
-      - name: Cache Cargo and Trunk
+      - name: Cache Cargo
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/.cargo/bin/trunk
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-cargo-trunk-0.21.14-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-trunk-0.21.14-
+            ${{ runner.os }}-cargo-
 
-      - name: Install Trunk
-        run: |
-          if ! command -v trunk >/dev/null 2>&1; then
-            cargo install trunk --version 0.21.14 --locked
-          fi
+      - name: Install map UI dependencies
+        run: npm --prefix web/map ci
 
       - name: Cache social map previews
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -64,6 +61,8 @@ jobs:
         run: |
           cargo xtask secrets
           cargo xtask validate
+          npm --prefix web/map run typecheck
+          npm --prefix web/map test
           cargo xtask build
 
       - name: Deploy to Firebase Hosting

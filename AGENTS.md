@@ -2,7 +2,7 @@
 
 ## Architecture
 
-Authored catalog records and geometry live in `content/`; site configuration lives in `config/`. The Rust workspace contains `catalog-model`, `catalog-build`, `catalog-ui`, `xtask`, and `services/api`. The Leptos WebAssembly app uses MapLibre GL JS. Browser tests live in `tests/browser/`.
+Authored catalog records and geometry live in `content/`; site configuration lives in `config/`. The Rust workspace contains `catalog-model`, `catalog-build`, `xtask`, and `services/api`. The interactive `/map/` SPA lives in `web/map/` (Preact + TypeScript + Vite) and uses MapLibre GL JS. Browser tests live in `tests/browser/`.
 
 ## Generated output
 

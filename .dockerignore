@@ -19,6 +19,7 @@
 *.keystore
 target
 node_modules
+web
 dist
 .build
 .cache
