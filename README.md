@@ -1,36 +1,40 @@
-# Ride Atlas: Central Texas Motorcycle Routes
+# Ride Atlas: Central Texas Motorcycle Roads
 
-Browse Central Texas motorcycle routes on an interactive map. Find rides by category, distance, search, or map area; save favorites; share links to individual routes; export GPX and GeoJSON; and get directions to a ride’s starting coordinate.
+An interactive atlas of Central Texas and Hill Country motorcycle roads, curated stops, free GPX downloads, fuel gaps, FCC cellular dead zones, validated motorcycle repair shops, and live TxDOT road alerts.
 
-[Live site](https://ride.v79tx.com)
+[Live site](https://ride.v79tx.com) &middot; [Interactive Map](https://ride.v79tx.com/map/) &middot; [Rides](https://ride.v79tx.com/routes/) &middot; [Stops](https://ride.v79tx.com/places/) &middot; [Road Alerts](https://ride.v79tx.com/alerts/) &middot; [Blog](https://ride.v79tx.com/blog/) ([RSS](https://ride.v79tx.com/blog/feed.xml)) &middot; [Data Sources](https://ride.v79tx.com/sources/)
 
 ## Rider features
 
-- Responsive route and place catalog with sorting, filters, and map markers.
-- Saved rides persist in the browser. Offline packs cache route details, geometry, and GPX; **map tiles are not included**.
-- Outdated or incomplete packs explain their state and offer update and removal actions.
-- “Directions to start” navigates to the starting coordinate, not along the entire ride.
-- Moving the map leaves list results unchanged until you choose “Search this area.”
-- Optional Google Analytics loads only after consent on the configured production host.
+- **Map-first browsing:** The home page opens directly with the live interactive MapLibre GL JS map (routes, stops, and road alerts on by default). Carrying the viewport, active layers, filters, and selection in the URL makes every view shareable and keeps the full `/map/` view in sync with catalog lists.
+- **Unified site-wide search:** One search box in the header, on the home page, and on `/map/` indexes routes (by name and FM/RM/RR road number), stops (by name and town), road alerts, and blog posts. Entering a 5-digit Texas ZIP code hands off straight to distance filtering.
+- **Shared filters & offline Texas ZIP lookup:** Filter rides and stops by current location or Texas ZIP code (10, 25, 50, or 100 mi radius via a cached offline US Census table), distance buckets, ride character, surface, category, and town, with live match counts and removable chips.
+- **Free, no-login GPX downloads:** Every ride provides direct `.gpx` downloads (with an app-by-app [How to use GPX](https://ride.v79tx.com/how-to-use-gpx/) guide), secondary GeoJSON exports, Open in Google Maps, and Share ride links.
+- **Fuel, cell coverage, and repair layers:** Offline-enriched telemetry shows curviness, USGS 10m elevation profiles, OSM fuel stops and longest fuel gaps, unpaved/gravel warnings, and low-water crossings. Optional map layers show area-wide FCC H3 Resolution-7 `No Cell` coverage zones (`no_service` and `weak`), rider-filtered fuel stops, and 52 validated motorcycle repair and tire shops.
+- **Road alerts:** A dedicated Cloud Run API (`services/api/`) merges live TxDOT highway notices with curated county road advisories from `content/road-advisories.json`.
+- **Saved rides & offline packs:** Saved rides persist in the browser. Offline packs cache route details, geometry, and GPX (**map tiles are not included**) and report when an update is available.
+- **Consent-gated analytics:** Optional Google Analytics 4 loads only after explicit visitor consent on the production host and stays disabled in development builds.
 
 ## Architecture
 
-A Rust workspace generates a static site with a Leptos/WebAssembly UI and Leaflet map.
+A Rust workspace generates the static site and social preview maps, paired with a Preact + TypeScript + Vite SPA for `/map/` (and shared search/filter widgets) plus a small Rust API on Cloud Run for live road conditions.
 
 ```text
-content/                     Authored routes, geometry, places and roads
-config/                      Site settings
-crates/catalog-model/        Domain models and schema validation
-crates/catalog-build/        Static pages, exports and service worker generation
-crates/catalog-ui/           Leptos UI and JavaScript browser adapters
-crates/xtask/                 Build and validation commands
+content/                     Authored routes, geometry, places, posts, advisories, repair shops, overrides, route-metrics.json & post cover media
+config/                      Site configuration and JSON schemas
+crates/catalog-model/        Domain models, post/advisory loaders and schema validation
+crates/catalog-build/        Static HTML/RSS/sitemap/search/ZIP/FCC generators, GPX/GeoJSON exports and USGS preview renderer
+crates/xtask/                Workspace checks, validation, enrichment, secret scan and build commands
+web/map/                     Preact + TypeScript + Vite interactive map SPA and MapLibre GL JS adapter
+services/api/                Live TxDOT + curated county road conditions API (Cloud Run)
+infra/                       OpenTofu infrastructure configuration
 tests/browser/               Desktop and mobile Playwright tests
-dist/                        Generated site; never edit or commit
+dist/                        Generated site (gitignored; never edit or commit)
 ```
 
 ## Local development
 
-Pinned versions are in `mise.toml` and `rust-toolchain.toml`: Rust 1.99.0, Node 24.21.0 and Trunk 0.21.14.
+Pinned toolchain versions live in `mise.toml` and `rust-toolchain.toml`: Rust `1.99.0`, Node `24.21.0`, `prek`, `gitleaks`, `gcloud`, `opentofu`, and `codegraph` (`1.6.7`).
 
 ```sh
 mise trust
@@ -44,17 +48,18 @@ mise exec -- npm run preview
 Open http://127.0.0.1:8000. Development builds allow unverified route previews and disable analytics.
 
 ```sh
-cargo xtask check              # Formatting, Clippy and workspace tests
-cargo xtask validate           # Authored catalog validation
-npm run test:browser           # Desktop and mobile browser tests
-cargo xtask build              # Production build
+cargo xtask check              # Formatting, Clippy, workspace tests and secret scan
+cargo xtask validate           # Authored catalog, post, advisory and geometry validation
+cargo xtask enrich             # Refresh cached route telemetry (elevation, OSM, FCC)
+npm --prefix web/map test      # Vitest unit tests for map state, filters and URL state
+npm run test:browser           # Desktop and mobile Playwright browser tests
+cargo xtask build              # Production static site build
+codegraph status               # Local semantic code graph index status
 ```
-
-If macOS `rust-lld` cannot locate `libLLVM.dylib`, supply the installed toolchain’s library directory through `DYLD_FALLBACK_LIBRARY_PATH` for the build command.
 
 ## Prebuilt generator binary
 
-Tagged releases (`v*`) publish standalone `catalog-build` binaries (`linux-x86_64`, `macos-arm64`), the prebuilt `/map/` UI bundle (`catalog-ui-bundle.tar.gz`), and `.sha256` checksum files so agents and CI can validate, scaffold, and build the site without installing Rust, Node, or Trunk:
+Tagged releases (`v*`) publish standalone `catalog-build` binaries (`linux-x86_64`, `macos-arm64`), the prebuilt `/map/` UI bundle (`catalog-ui-bundle.tar.gz`), and `.sha256` checksum files so agents and CI can validate, scaffold, and build the site without installing Rust or Node:
 
 ```sh
 # After downloading and verifying the release archives:
@@ -76,36 +81,38 @@ Scaffold new content files directly from the binary (use `--dry-run` to preview 
 ./catalog-build new advisory fm-123-closure --road "FM 123" --kind Z --valid-for-days 30
 ```
 
-## Sharing preview maps
+## Build caches and public data
 
-Route sharing pages have static 1200×630 PNG previews generated by the Rust build, with a geographic background from [USGS The National Map](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer). The service includes roads, place names, water and terrain. Supplemental town labels come from the [USGS Geographic Names service](https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3) and remain readable on longer rides. The USGS services need no account, API key or payment. USGS permits reuse and caching of these [public-domain map services](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map); each preview includes the requested acknowledgment.
+To keep CI builds fast and deterministic, the generator caches downloaded public-domain datasets in three gitignored directories (restored across runs in GitHub Actions):
 
-The first build fetches one map export and one town-name query per distinct route extent. Backgrounds, their returned Web Mercator extents and town coordinates are cached in the ignored `.cache/social-maps/` directory. Unchanged geography reuses the cache, including when titles or route colors change. The local Netlify build plugin restores and saves this directory between hosted builds. Other CI systems should preserve it too. Delete the directory locally, or clear the Netlify build cache, to refresh map data. A cold build needs network access to `basemap.nationalmap.gov` and `carto.nationalmap.gov`; a missing map or invalid response fails the build without replacing the previous site output.
+- `.cache/social-maps/` — [USGS The National Map](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) and [USGS Geographic Names](https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3) backgrounds for static 1200×630 route, place, and alerts preview PNGs (keyed by geography so title/color edits reuse cached tiles).
+- `.cache/census-zips/` — US Census 2023 Texas ZCTA centroids (`tx-zips-2023.json` and sidecar `tx-zips-2023.meta.json`) powering offline ZIP-code distance filtering.
+- `.cache/fcc-coverage/` — FCC Broadband Data Collection (BDC) H3 Resolution-7 areal coverage zones (`.geojson` containing dissolved `no_service` and `weak` polygons plus `fetched_on` and `source_edited_on` metadata).
 
-## Route authoring
+Build freshness and cached dataset timestamps are emitted in `/build-info.json`. A cold build without caches requires network access to those public endpoints; failed downloads never replace the previous output. Full dataset attributions and licenses are listed on the [Data Sources](https://ride.v79tx.com/sources/) page.
 
-Edit authored files in `content/` and `config/`. Routes require metadata and canonical road geometry. Use stable IDs; keep all references consistent. Routes must be paved, follow public road centerlines, avoid parking-lot incursions and unwanted spurs, and cite factual sources. Closed loops must have identical first and last coordinates.
+## Content authoring
 
-See [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) for the authoring workflows.
+Edit authored files in `content/` and `config/`. Use stable kebab-case IDs and keep cross-references consistent. Routes require metadata in `content/routes/` and GeoJSON geometry in `content/geometry/routes/` (closed loops must share identical first and last coordinates). Cite factual sources and keep editorial notes accurate.
 
-Community expectations are in the [Code of Conduct](CODE_OF_CONDUCT.md).
+See [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [ROAD_ADVISORIES.md](ROAD_ADVISORIES.md) for authoring workflows and validation rules. Community expectations are in the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Netlify deployment
+## Deployment
 
-Netlify publishes `dist/` from the production branch, normally `main`. The build configuration installs the pinned Trunk version and WebAssembly target before running `cargo xtask build`. Node dependencies are installed from `package-lock.json`.
+GitHub Actions builds and deploys production output from `main`:
 
-Production builds validate catalog schemas and geometry, generate optimized WebAssembly and static assets, and use production analytics settings.
+- **Static site (`Deploy to Firebase Hosting`, `.github/workflows/deploy-firebase.yml`):** validates the catalog, builds `web/map/` and `dist/` with cached `.cache/*` datasets, and deploys to Firebase Hosting on pushes to `main`.
+- **Conditions API (`Deploy API to Cloud Run`, `.github/workflows/deploy-api.yml`):** builds and deploys `services/api/` to Cloud Run when API or relevant catalog paths change.
+- **Security checks:** `Secret Scan` (`.github/workflows/secret-scan.yml`) and CodeQL run on pushes and pull requests.
 
-After the production build succeeds, commit the authored sources and build configuration, merge into `main`, and push to the connected Git repository. Confirm the Netlify deployment succeeds before treating the live site as updated. Generated `dist/` stays untracked.
-
-Netlify references: [dependencies](https://docs.netlify.com/build/configure-builds/manage-dependencies/), [continuous deployment](https://docs.netlify.com/build/configure-builds/overview/).
+After deployment finishes, confirm production freshness at https://ride.v79tx.com/build-info.json (`git_sha`, `route_count`, `place_count`, `post_count`, and dataset timestamps). Generated `dist/` stays untracked.
 
 ## Google Analytics 4
 
-The existing adapter supports GA4; analytics is disabled by default.
+Analytics is disabled by default and gated behind visitor consent.
 
 1. Create a GA4 property and a Web data stream for the production site. Copy the `G-...` measurement ID from Admin → Data streams → your Web stream ([Google instructions](https://support.google.com/analytics/answer/12270356?hl=en)).
-2. Set the analytics section of `config/site.json`:
+2. Configure `analytics` in `config/site.json`:
 
 ```json
 "analytics": {
@@ -116,42 +123,18 @@ The existing adapter supports GA4; analytics is disabled by default.
 ```
 
 3. Keep `production_url` and `analytics.production_host` aligned if using a custom domain. Build and deploy in production mode.
-4. On the production host, select Allow in Privacy & Analytics, interact with the catalog, and check events in GA4 Realtime. Decline must prevent event collection. Local and development preview builds do not collect analytics.
+4. On the production host, select Allow in Privacy & Analytics, interact with the catalog, and check events in GA4 Realtime. Decline must prevent event collection. Local and development builds do not collect analytics.
 
-The adapter sends sanitized catalog interaction events (including route opens, filters, navigation clicks and GPX downloads). Automatic page views are disabled. Do not add a second Google tag through Netlify or HTML, which could bypass the app’s consent gating. The configured measurement ID is `G-MGL3FX7522`; collection still requires a production deployment and visitor consent.
+The adapter sends sanitized interaction events (route opens, filters, navigation clicks, and GPX downloads) with automatic page views disabled. Do not inject a second Google tag through hosting config or HTML, which could bypass consent gating.
 
 ## Catalog
 
-Distances below come from the current authored route records; the live app remains the place to inspect route details.
+The full catalog is generated directly from `content/` on every build so this README does not drift out of date. Browse all current rides, stops, and live counts on:
 
-| Route | Category | Miles |
-|---|---|---:|
-| Austin to Llano - Hill Country Blast | Twisties & Canyons | 179.7 |
-| Balcones Escarpment Twisties | Twisties & Canyons | 29.1 |
-| Bertram, RM 1174 & RM 963 Loop | Plains & Ranchlands | 54.7 |
-| Blanco River Valley & FM 165 Loop | Lakes & Rivers | 70.6 |
-| Briggs, Oakalla & RM 963 Loop | Plains & Ranchlands | 23.1 |
-| Devil's Backbone Scenic Ridge | Twisties & Canyons | 34.3 |
-| Fitzhugh & Hamilton Pool Craft Beverage Run | German Towns & Culture | 15.9 |
-| German Heritage Trail | German Towns & Culture | 61.2 |
-| Guadalupe River Road & Hunt Sweep | Lakes & Rivers | 54.6 |
-| Highland Lakes Circuit | Lakes & Rivers | 43.2 |
-| Kingsland & Lake LBJ Loop | Lakes & Rivers | 47.5 |
-| Lake Victor & Burnet Backcountry Sweep | Plains & Ranchlands | 25.0 |
-| Leander to Luckenbach Loop | German Towns & Culture | 219.5 |
-| Lime Creek Road & Lake Travis Loop | Twisties & Canyons | 26.7 |
-| Llano River & Castell Run | Lakes & Rivers | 43.2 |
-| Lost Pines & Bastrop State Park Loop | Plains & Ranchlands | 27.8 |
-| Mason Mountain Ridge Run | Plains & Ranchlands | 57.3 |
-| North Gabriel River Sweep | Plains & Ranchlands | 22.1 |
-| Oakalla & Berry Creek Valley Run | Plains & Ranchlands | 35.5 |
-| Pedernales Wine Country Sweep | German Towns & Culture | 77.7 |
-| Round Top & Fayetteville Country Lane | Plains & Ranchlands | 28.3 |
-| Saturday Dawn Lake Granger Loop | Lakes & Rivers | 105.3 |
-| Saturday Dawn Lake Travis Loop | Lakes & Rivers | 99.0 |
-| Sisterdale, Kendalia & Luckenbach Run | German Towns & Culture | 54.0 |
-| The Three Twisted Sisters Circuit | Twisties & Canyons | 174.0 |
-| Willow City Loop & Enchanted Rock Run | Twisties & Canyons | 35.7 |
+- [All rides](https://ride.v79tx.com/routes/)
+- [All stops](https://ride.v79tx.com/places/)
+- [Interactive map](https://ride.v79tx.com/map/)
+- [Build metadata (`build-info.json`)](https://ride.v79tx.com/build-info.json)
 
 ## License
 
