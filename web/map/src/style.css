@@ -4872,10 +4872,12 @@ body:has(.app-layout) #startup-status { display: none; }
   background-color: var(--color-surface);
 }
 
-.maplibre-control-locate,
-.maplibre-layers-toggle {
-  width: 34px;
-  height: 34px;
+.maplibregl-ctrl-group button.maplibre-control-locate,
+.maplibregl-ctrl-group button.maplibre-layers-toggle {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4884,6 +4886,14 @@ body:has(.app-layout) #startup-status { display: none; }
   border: none;
   cursor: pointer;
   padding: 0;
+}
+
+.maplibregl-ctrl-top-right .maplibre-layers-ctrl {
+  margin-top: 18px;
+}
+
+.maplibregl-ctrl-top-right .maplibregl-ctrl-attrib {
+  min-height: 22px;
 }
 
 .maplibre-control-locate:hover,
@@ -4898,7 +4908,7 @@ body:has(.app-layout) #startup-status { display: none; }
 .maplibre-layers-panel {
   position: absolute;
   top: 0;
-  right: 42px;
+  right: 52px;
   min-width: 190px;
   padding: 10px 12px;
   background: var(--color-surface);

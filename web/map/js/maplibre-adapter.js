@@ -18,15 +18,6 @@
   }
   loadMapLibre().catch(function () {});
 
-  // Ensure startup preconnect to ArcGIS tile server
-  if (typeof document !== 'undefined' && document.head) {
-    const connection = document.createElement('link');
-    connection.rel = 'preconnect';
-    connection.href = 'https://server.arcgisonline.com';
-    connection.crossOrigin = 'anonymous';
-    document.head.appendChild(connection);
-  }
-
   const DEFAULT_OVERVIEW_BOUNDS = [
     [-100.2055, 29.6695],
     [-96.5996, 30.9865]
@@ -261,17 +252,24 @@
       });
   }
 
+  const DEFAULT_BASEMAP = 'Streets';
   const BASEMAPS = [
-    {
-      id: 'Topographic',
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
-      attribution: 'Esri, USGS | &copy; OpenStreetMap contributors',
-      maxzoom: 19
-    },
     {
       id: 'Streets',
       tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
       attribution: 'Esri | &copy; OpenStreetMap contributors',
+      maxzoom: 19
+    },
+    {
+      id: 'OpenStreetMap',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxzoom: 19
+    },
+    {
+      id: 'Topographic',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
+      attribution: 'Esri, USGS | &copy; OpenStreetMap contributors',
       maxzoom: 19
     },
     {
@@ -285,12 +283,6 @@
       tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
       attribution: 'Esri, Maxar, Earthstar Geographics',
       maxzoom: 18
-    },
-    {
-      id: 'OpenStreetMap',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxzoom: 19
     }
   ];
 
@@ -310,7 +302,7 @@
         type: 'raster',
         source: 'bm-' + bm.id,
         layout: {
-          visibility: bm.id === 'Topographic' ? 'visible' : 'none'
+          visibility: bm.id === DEFAULT_BASEMAP ? 'visible' : 'none'
         }
       });
     });
@@ -329,12 +321,16 @@
       throw new Error('Map container element not found: ' + containerOrId);
     }
     config = config || {};
+    const isHeroMap = Boolean(
+      container.id === 'hero-map-root' ||
+      (container.closest && container.closest('#hero-map-root, .hero-map-root'))
+    );
 
     let destroyed = false;
     let map = null;
     let mapReady = false;
     let initializing = false;
-    let activeBasemap = 'Topographic';
+    let activeBasemap = DEFAULT_BASEMAP;
     let hillCountryVisible = false;
     let radarVisible = false;
     let radarTileUrl = null;
@@ -342,6 +338,7 @@
 
     // State caches (so calls before map load or before module ready never get lost)
     const overviewMap = new Map(); // kStr -> { key, feature, color }
+    let overviewSyncScheduled = false;
     let placesList = [];
     let selectionState = null; // { key, feature }
     let userLocationState = null; // { lat, lon, accuracy }
@@ -1059,6 +1056,9 @@
         if (entry.marker) entry.marker.remove();
       });
       conditionEntries = [];
+      if (map && mapReady && map.getSource('conditions-icons-src')) {
+        map.getSource('conditions-icons-src').setData(emptyFC());
+      }
     }
 
     function syncConditionsToMap(forceResync) {
@@ -1095,6 +1095,7 @@
         return;
       }
       const filtered = [];
+      const iconFeatures = [];
       conditionsFeatures.forEach(function (feature) {
         if (!feature || !feature.geometry) return;
         try {
@@ -1126,7 +1127,13 @@
           }
           let marker = null;
           let el = null;
-          if (mid && window.maplibregl) {
+          if (mid && isHeroMap) {
+            iconFeatures.push({
+              type: 'Feature',
+              geometry: { type: 'Point', coordinates: mid },
+              properties: { _condIdx: entryIdx }
+            });
+          } else if (mid && window.maplibregl) {
             const kindLabel = alert.seal ? 'Chip seal' : (CONDITION_NAMES[alert.type] || 'Road alert');
             el = document.createElement('button');
             el.type = 'button';
@@ -1163,6 +1170,12 @@
         } catch (_e) { /* skip malformed feature */ }
       });
       bandSrc.setData({ type: 'FeatureCollection', features: filtered });
+      if (isHeroMap && map.getSource('conditions-icons-src')) {
+        map.getSource('conditions-icons-src').setData({
+          type: 'FeatureCollection',
+          features: iconFeatures
+        });
+      }
       if (pendingFocusCondition && shouldRender) {
         const match = findConditionEntry(
           pendingFocusCondition.lat,
@@ -1428,6 +1441,15 @@
           }
         }, CONDITIONS_CACHE_TTL_MS);
       }
+    }
+
+    function scheduleOverviewSync() {
+      if (overviewSyncScheduled) return;
+      overviewSyncScheduled = true;
+      queueMicrotask(function () {
+        overviewSyncScheduled = false;
+        syncOverviewToMap();
+      });
     }
 
     function syncOverviewToMap() {
@@ -2336,6 +2358,15 @@
           radChk.checked = radarVisible;
           radChk.addEventListener('change', function () {
             radarVisible = radChk.checked;
+            if (radarVisible) {
+              if (!radarTileUrl) refreshRadarFrame();
+              if (!radarTimer) {
+                radarTimer = setInterval(refreshRadarFrame, 10 * 60 * 1000);
+              }
+            } else if (radarTimer) {
+              clearInterval(radarTimer);
+              radarTimer = null;
+            }
             syncRadarToMap();
           });
           const radSpan = document.createElement('span');
@@ -2569,6 +2600,56 @@
           },
           layout: { 'line-cap': 'round' }
         });
+        if (isHeroMap) {
+          if (!map.hasImage('condition-warn-icon')) {
+            const c = document.createElement('canvas');
+            c.width = 40;
+            c.height = 40;
+            const ctx = c.getContext('2d');
+            if (ctx) {
+              ctx.beginPath();
+              ctx.moveTo(20, 4);
+              ctx.lineTo(37, 35);
+              ctx.lineTo(3, 35);
+              ctx.closePath();
+              ctx.fillStyle = '#f39c12';
+              ctx.fill();
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = '#78350f';
+              ctx.stroke();
+              ctx.fillStyle = '#1a1a1a';
+              ctx.font = '900 20px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('!', 20, 25);
+              map.addImage('condition-warn-icon', ctx.getImageData(0, 0, 40, 40), { pixelRatio: 2 });
+            }
+          }
+          map.addSource('conditions-icons-src', { type: 'geojson', data: emptyFC() });
+          map.addLayer({
+            id: 'conditions-icons',
+            type: 'symbol',
+            source: 'conditions-icons-src',
+            layout: {
+              'icon-image': 'condition-warn-icon',
+              'icon-allow-overlap': false,
+              'icon-padding': 6
+            }
+          });
+          map.on('click', 'conditions-icons', function (e) {
+            if (!e.features || !e.features.length) return;
+            const idx = e.features[0].properties && Number(e.features[0].properties._condIdx);
+            const entry = Number.isFinite(idx) ? conditionEntries[idx] : null;
+            if (!entry) return;
+            if (activeConditionEntry === entry && activeConditionPopup && activeConditionPopup.isOpen()) {
+              closeConditionPopup();
+            } else {
+              openConditionPopup(entry);
+            }
+          });
+          map.on('mouseenter', 'conditions-icons', function () { map.getCanvas().style.cursor = 'pointer'; });
+          map.on('mouseleave', 'conditions-icons', function () { map.getCanvas().style.cursor = ''; });
+        }
 
         // Overview Routes
         map.addSource('overview-src', { type: 'geojson', data: emptyFC() });
@@ -3102,9 +3183,6 @@
       } else {
         queueMicrotask(function () { publishBounds(true); });
       }
-
-      refreshRadarFrame();
-      radarTimer = setInterval(refreshRadarFrame, 10 * 60 * 1000);
     }
 
     const adapter = {
@@ -3116,14 +3194,14 @@
         const kStr = keyToString(key);
         const color = (feature.properties && feature.properties.color) ? feature.properties.color : '#2563eb';
         overviewMap.set(kStr, { key: key, feature: feature, color: color });
-        syncOverviewToMap();
+        scheduleOverviewSync();
       },
 
       removeOverview: function (key) {
         if (destroyed || !key) return;
         const kStr = keyToString(key);
         if (overviewMap.delete(kStr)) {
-          syncOverviewToMap();
+          scheduleOverviewSync();
         }
       },
 

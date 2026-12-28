@@ -164,7 +164,7 @@ fn draw_warning_triangle(image: &mut RgbImage, cx: f64, cy: f64, size: f64, fill
 
 /// Bump this constant whenever rendered preview layout, fonts, or styling changes
 /// so `.cache/social-renders/` invalidates stale images automatically.
-pub const RENDERER_VERSION: u32 = 3;
+pub const RENDERER_VERSION: u32 = 4;
 
 const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
 const JPEG_MAGIC: &[u8] = b"\xFF\xD8";
@@ -710,7 +710,7 @@ fn save_preview_variants(
         image::imageops::resize(map_image, 1200, 630, image::imageops::FilterType::Lanczos3);
     let jpg_bytes = encode_jpeg(&full_map, 82)?;
     let card = image::imageops::resize(map_image, 640, 336, image::imageops::FilterType::Lanczos3);
-    let card_bytes = encode_jpeg(&card, 82)?;
+    let card_bytes = encode_jpeg(&card, 68)?;
     Ok((jpg_bytes, card_bytes))
 }
 

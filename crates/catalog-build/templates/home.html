@@ -144,8 +144,8 @@
                         </div>
                     </a>
                     <div class="route-card-actions">
-                        <a href="{{ route.map_url }}" class="btn btn-text">Open on map</a>
-                        <a href="{{ route.gpx_url }}" download class="btn btn-text">Download GPX</a>
+                        <a href="{{ route.map_url }}" class="btn btn-text" aria-label="Open {{ route.title }} on map">Open on map</a>
+                        <a href="{{ route.gpx_url }}" download class="btn btn-text" aria-label="Download GPX for {{ route.title }}">Download GPX</a>
                     </div>
                 </article>
                 {% endfor %}

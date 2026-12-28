@@ -616,6 +616,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         }
     }
 
+    let mut overview_route_features: Vec<serde_json::Value> = Vec::new();
     for obj in &catalog.objects {
         match &obj.payload {
             CatalogPayload::Route {
@@ -664,6 +665,14 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     staging_root.join(format!("data/overview/routes/{}.geojson", obj.key.id)),
                     serde_json::to_string(&overview_feat)?,
                 )?;
+                let mut bundled_feat = overview_feat;
+                if let Some(props) = bundled_feat
+                    .get_mut("properties")
+                    .and_then(|p| p.as_object_mut())
+                {
+                    props.insert("id".to_string(), json!(obj.key.id));
+                }
+                overview_route_features.push(bundled_feat);
 
                 // Downloads: GPX 1.1 and standalone GeoJSON
                 let gpx_content = crate::downloads::generate_gpx(&obj.title, coords);
@@ -1005,6 +1014,16 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
             }
         }
     }
+
+    // Write bundled overview routes GeoJSON so initial map load uses 1 request instead of N
+    let overview_collection = json!({
+        "type": "FeatureCollection",
+        "features": overview_route_features
+    });
+    fs::write(
+        staging_root.join("data/overview/routes.geojson"),
+        serde_json::to_string(&overview_collection)?,
+    )?;
 
     // 7. Generate static CSS, Home page (/), Blog (/blog/, /blog/{id}/, /blog/feed.xml, /data/posts-index.json), About (/about/), and Privacy (/privacy/)
     fs::create_dir_all(staging_root.join("static"))?;
@@ -1540,6 +1559,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     }
 
     // 10b. Render Home page (/) with the live shared hero map & data-driven landing sections
+    let home_head_assets = make_stylesheets_non_blocking(&map_head_assets);
     let home_html = crate::pages::render_home_page_full(
         production_url,
         &catalog.objects,
@@ -1550,7 +1570,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         &overview_image_url,
         home_og_image_url,
         manual_conditions.advisories.len(),
-        &map_head_assets,
+        &home_head_assets,
         &config_json,
         &widgets_script_url,
         default_author,
@@ -1573,6 +1593,28 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     staging.commit()?;
 
     Ok(())
+}
+
+fn make_stylesheets_non_blocking(head_assets: &str) -> String {
+    let mut out = Vec::new();
+    for line in head_assets.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("<link ")
+            && trimmed.contains("rel=\"stylesheet\"")
+            && trimmed.contains("href=\"/app/")
+            && !trimmed.contains("onload=")
+            && let Some(end_idx) = trimmed.rfind('>')
+        {
+            let inner = trimmed[..end_idx].trim_end_matches('/').trim_end();
+            out.push(format!(
+                "{inner} media=\"print\" onload=\"this.media='all'\">"
+            ));
+            out.push(format!("<noscript>{trimmed}</noscript>"));
+            continue;
+        }
+        out.push(line.to_string());
+    }
+    out.join("\n")
 }
 
 fn extract_head_assets(html: &str) -> Result<String> {

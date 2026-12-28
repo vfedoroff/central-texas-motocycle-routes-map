@@ -15,16 +15,7 @@ test.describe('region loading', () => {
     });
     await page.goto('/map/');
     await expect(page.locator('#map-canvas')).toBeVisible();
-    const bounds = await page.evaluate(() => {
-      const b = (document.getElementById('map-canvas') as any)._rideAtlasAdapter.map.getBounds();
-      return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
-    });
-    const catalog = JSON.parse(readFileSync('dist/catalog-index.json', 'utf8'));
-    const expected = catalog.objects.filter((o: any) => o.key.kind === 'route' && o.overview_url &&
-      o.bounds[0] <= bounds[2] && o.bounds[2] >= bounds[0] &&
-      o.bounds[1] <= bounds[3] && o.bounds[3] >= bounds[1]).map((o: any) => o.overview_url).sort();
-    expect(expected.length).toBeGreaterThan(0);
-    await expect.poll(() => Array.from(requested).sort()).toEqual(expected);
+    await expect.poll(() => Array.from(requested).sort()).toEqual(['/data/overview/routes.geojson']);
     await expect(page.locator('.btn-search-area:visible')).toHaveCount(0);
   });
 
@@ -158,17 +149,14 @@ test.describe('region loading', () => {
     await expect(page.getByText('Showing 200 roads; zoom in for more')).not.toBeVisible();
   });
 
-  test('current map geometry loads after four stale requests release their slots', async ({ page, isMobile }) => {
+  test('current map geometry loads after bundled overview request finishes', async ({ page, isMobile }) => {
     const releases: Array<() => void> = [];
-    let intercepted = 0;
     await page.route('**/data/overview/**', async route => {
-      if (++intercepted <= 4) {
-        await new Promise<void>(resolve => releases.push(resolve));
-      }
+      await new Promise<void>(resolve => releases.push(resolve));
       await route.continue();
     });
     await page.goto('/map/');
-    await expect.poll(() => releases.length).toBe(4);
+    await expect.poll(() => releases.length).toBe(1);
     const panel = getPanel(page, isMobile);
     await panel.locator('.input-search').fill('austin llano');
     await expect(panel.locator('.result-item')).toHaveCount(1);

@@ -12,7 +12,8 @@
   --warn-bg: #fffbeb;
   --warn-border: #fde68a;
   --warn-text: #92400e;
-  --warn-badge: #d97706;
+  --warn-badge: #92400e;
+  --warn-badge-text: #ffffff;
   --story-bg: #eef2ff;
   --story-text: #3730a3;
   --draft-bg: #fef2f2;
@@ -39,6 +40,7 @@
     --warn-border: #92400e;
     --warn-text: #fde68a;
     --warn-badge: #f59e0b;
+    --warn-badge-text: #0f172a;
     --story-bg: rgba(79, 70, 229, 0.22);
     --story-text: #c7d2fe;
     --draft-bg: rgba(153, 27, 27, 0.25);
@@ -263,7 +265,7 @@ a {
 
 .badge-announcement {
   background-color: var(--warn-badge);
-  color: #ffffff;
+  color: var(--warn-badge-text);
 }
 
 .badge-story {
@@ -2010,7 +2012,7 @@ a {
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #f59e0b;
+  background: #92400e;
   color: #ffffff;
 }
 

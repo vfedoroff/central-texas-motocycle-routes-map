@@ -146,6 +146,7 @@ export function App({ mode = 'full' }: AppProps) {
     stateRef.current = initial;
   }
   const loaderRef = useRef(new LoaderState());
+  const overviewBundleStatusRef = useRef<'idle' | 'loading' | 'done'>('idle');
   const mapRef = useRef<JsMapAdapter | null>(null);
   const detailReqIdRef = useRef(0);
   const lastSelectedKeyRef = useRef<ObjectKey | null>(null);
@@ -686,12 +687,20 @@ export function App({ mode = 'full' }: AppProps) {
     Promise.all(
       routes.map(async (r) => {
         try {
-          const res = await fetch(r.overview_url!);
-          if (!res.ok) return null;
-          const feat = (await res.json()) as {
-            properties?: Record<string, unknown>;
-            geometry?: { type?: string; coordinates?: [number, number][] };
-          };
+          let feat = loaderRef.current.cache.get(`route:${r.key.id}`) as
+            | {
+                properties?: Record<string, unknown>;
+                geometry?: { type?: string; coordinates?: [number, number][] };
+              }
+            | undefined;
+          if (!feat) {
+            const res = await fetch(r.overview_url!);
+            if (!res.ok) return null;
+            feat = (await res.json()) as {
+              properties?: Record<string, unknown>;
+              geometry?: { type?: string; coordinates?: [number, number][] };
+            };
+          }
           const coords = feat.geometry?.coordinates;
           if (!Array.isArray(coords) || !routeNearPlaces(coords, placePoints)) return null;
           feat.properties = { ...(feat.properties ?? {}), color: r.color ?? '#2563eb' };
@@ -724,7 +733,7 @@ export function App({ mode = 'full' }: AppProps) {
   const pumpLoader = useCallback(() => {
     const map = mapRef.current;
     const loader = loaderRef.current;
-    if (!map) return;
+    if (!map || overviewBundleStatusRef.current === 'loading') return;
     let next = loader.nextRequest();
     while (next) {
       const req = next;
@@ -757,6 +766,45 @@ export function App({ mode = 'full' }: AppProps) {
       setRoadsLimitExceeded(false);
       return;
     }
+    if (overviewBundleStatusRef.current === 'idle') {
+      overviewBundleStatusRef.current = 'loading';
+      fetch('/data/overview/routes.geojson')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((fc: { features?: Array<{ properties?: { id?: string } }> } | null) => {
+          const loader = loaderRef.current;
+          if (fc && Array.isArray(fc.features)) {
+            for (const feat of fc.features) {
+              const id = feat?.properties?.id;
+              if (id && !loader.cache.contains(`route:${id}`)) {
+                loader.cache.insert(`route:${id}`, feat);
+              }
+            }
+          }
+          const activeMap = mapRef.current;
+          const remaining = [];
+          for (const cand of loader.pendingQueue) {
+            const keyId = objectKeyStr(cand.key);
+            const cached = loader.cache.get(keyId);
+            if (cached !== undefined) {
+              if (activeMap && loader.targetKeys.has(keyId) && !loader.attachedLayers.has(keyId)) {
+                loader.attachedLayers.add(keyId);
+                activeMap.setOverview(cand.key, cached);
+              }
+            } else {
+              remaining.push(cand);
+            }
+          }
+          loader.pendingQueue = remaining;
+          overviewBundleStatusRef.current = 'done';
+          pumpLoader();
+          bump();
+        })
+        .catch(() => {
+          overviewBundleStatusRef.current = 'done';
+          pumpLoader();
+          bump();
+        });
+    }
     const matching = filterSummariesForOverview(index, st.filter, st.viewportBounds);
     const candidates = matching.map((s) => ({
       key: s.key,
@@ -778,7 +826,7 @@ export function App({ mode = 'full' }: AppProps) {
     }
     for (const [k, feat] of toAdd) map.setOverview(k, feat);
     pumpLoader();
-  }, [index, st, pumpLoader]);
+  }, [index, st, pumpLoader, bump]);
 
   useEffect(() => {
     syncOverviewTargets();

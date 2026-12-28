@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, transformWithEsbuild, type Plugin } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');
@@ -20,20 +20,35 @@ function copyDir(src: string, dst: string): void {
   }
 }
 
+function stripSourceMappingUrl(filePath: string): void {
+  if (!fs.existsSync(filePath)) return;
+  const content = fs.readFileSync(filePath, 'utf8');
+  const stripped = content.replace(/\n?\/\/# sourceMappingURL=[^\r\n]+\s*$/, '\n');
+  if (stripped !== content) {
+    fs.writeFileSync(filePath, stripped);
+  }
+}
+
 function copyAdaptersPlugin(): Plugin {
   return {
     name: 'ride-atlas-copy-adapters',
-    writeBundle() {
+    async writeBundle() {
       copyDir(path.join(__dirname, 'vendor/maplibre'), path.join(outDir, 'maplibre'));
+      stripSourceMappingUrl(path.join(outDir, 'maplibre/maplibre-gl.mjs'));
+      stripSourceMappingUrl(path.join(outDir, 'maplibre/maplibre-gl-worker.mjs'));
       for (const file of [
         'maplibre-adapter.js',
         'analytics-adapter.js',
         'pwa-adapter.js',
       ]) {
-        fs.copyFileSync(
-          path.join(__dirname, 'js', file),
-          path.join(outDir, file),
-        );
+        const srcPath = path.join(__dirname, 'js', file);
+        const raw = fs.readFileSync(srcPath, 'utf8');
+        const result = await transformWithEsbuild(raw, file, {
+          loader: 'js',
+          minify: true,
+          target: 'es2020',
+        });
+        fs.writeFileSync(path.join(outDir, file), result.code);
       }
       // Remove maplibre-gl.css duplicate if Vite already bundled it via import.
       const dupCss = path.join(outDir, 'maplibre/maplibre-gl.css');
