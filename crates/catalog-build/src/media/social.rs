@@ -12,7 +12,8 @@ use image::{Rgb, RgbImage};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::path::Path;
-use std::{fs, time::Duration};
+use std::sync::OnceLock;
+use std::{fs, thread, time::Duration};
 
 pub const DEFAULT_ALERTS_VIEWPORT_POINTS: &[[f64; 2]] = &[[-100.1, 29.4], [-97.5, 31.1]];
 
@@ -1004,19 +1005,75 @@ fn validate_background_sized(
     Ok(image)
 }
 
+fn map_http_agent() -> &'static ureq::Agent {
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT.get_or_init(|| {
+        ureq::Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(60)))
+            .build()
+            .into()
+    })
+}
+
+fn is_retryable_ureq_error(err: &ureq::Error) -> bool {
+    match err {
+        ureq::Error::StatusCode(code) => *code == 429 || (500..=599).contains(code),
+        ureq::Error::Timeout(_)
+        | ureq::Error::Io(_)
+        | ureq::Error::ConnectionFailed
+        | ureq::Error::HostNotFound => true,
+        _ => false,
+    }
+}
+
+fn retry_transient<T, E>(
+    max_attempts: usize,
+    base_delay: Duration,
+    mut op: impl FnMut() -> std::result::Result<T, E>,
+    is_retryable: impl Fn(&E) -> bool,
+    mut on_retry: impl FnMut(usize, &E, Duration),
+) -> std::result::Result<T, E> {
+    let mut attempt = 1usize;
+    loop {
+        match op() {
+            Ok(value) => return Ok(value),
+            Err(err) if attempt < max_attempts && is_retryable(&err) => {
+                let delay = base_delay * (1_u32 << (attempt - 1));
+                on_retry(attempt, &err, delay);
+                if !delay.is_zero() {
+                    thread::sleep(delay);
+                }
+                attempt += 1;
+            }
+            Err(err) => return Err(err),
+        }
+    }
+}
+
 fn fetch_map_asset(url: &str) -> Result<Vec<u8>> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(60)))
-        .build()
-        .into();
-    Ok(agent
-        .get(url)
-        .header("User-Agent", "RideAtlas/1.0 (static route previews)")
-        .call()?
-        .body_mut()
-        .with_config()
-        .limit(16 * 1024 * 1024)
-        .read_to_vec()?)
+    let agent = map_http_agent();
+    retry_transient(
+        5,
+        Duration::from_secs(1),
+        || {
+            agent
+                .get(url)
+                .header("User-Agent", "RideAtlas/1.0 (static route previews)")
+                .call()?
+                .body_mut()
+                .with_config()
+                .limit(16 * 1024 * 1024)
+                .read_to_vec()
+        },
+        is_retryable_ureq_error,
+        |attempt, err, delay| {
+            eprintln!(
+                "Transient USGS fetch error (attempt {attempt}/5): {err}; retrying in {}s",
+                delay.as_secs()
+            );
+        },
+    )
+    .map_err(Into::into)
 }
 
 fn load_background(viewport: &MapViewport, dir: &Path) -> Result<(RgbImage, MapViewport)> {
@@ -1274,5 +1331,61 @@ mod tests {
         assert_eq!(renders, 1);
         assert!(has_valid_magic(&entry.join("full.png"), PNG_MAGIC));
         Ok(())
+    }
+
+    #[test]
+    fn retry_transient_succeeds_after_transient_failures() {
+        let mut attempts = 0usize;
+        let mut retries = Vec::new();
+        let result = retry_transient(
+            5,
+            Duration::ZERO,
+            || {
+                attempts += 1;
+                if attempts < 3 {
+                    Err(ureq::Error::StatusCode(502))
+                } else {
+                    Ok(b"ok".to_vec())
+                }
+            },
+            is_retryable_ureq_error,
+            |attempt, _, _| retries.push(attempt),
+        );
+        assert_eq!(result.unwrap(), b"ok");
+        assert_eq!(attempts, 3);
+        assert_eq!(retries, vec![1, 2]);
+    }
+
+    #[test]
+    fn retry_transient_stops_immediately_on_non_retryable_error() {
+        let mut attempts = 0usize;
+        let result: std::result::Result<(), ureq::Error> = retry_transient(
+            5,
+            Duration::ZERO,
+            || {
+                attempts += 1;
+                Err(ureq::Error::StatusCode(404))
+            },
+            is_retryable_ureq_error,
+            |_, _, _| panic!("404 must not be retried"),
+        );
+        assert!(result.is_err());
+        assert_eq!(attempts, 1);
+    }
+
+    #[test]
+    fn is_retryable_ureq_error_matches_transient_statuses() {
+        for code in [429, 500, 502, 503, 504] {
+            assert!(
+                is_retryable_ureq_error(&ureq::Error::StatusCode(code)),
+                "expected {code} to be retryable"
+            );
+        }
+        for code in [400, 403, 404] {
+            assert!(
+                !is_retryable_ureq_error(&ureq::Error::StatusCode(code)),
+                "expected {code} not to be retryable"
+            );
+        }
     }
 }
