@@ -457,7 +457,9 @@ test('clicking alert pins, dashed alert lines, keyboard activation, and panning 
     await consentDecline.click();
   }
 
-  await page.locator('.map-layer-bar .layer-pill', { hasText: 'Road alerts' }).click();
+  await page.locator('.btn-map-layers').click();
+  await page.locator('#map-layers-popover label', { hasText: 'Road Alerts' }).locator('input').click();
+  await page.locator('.btn-map-layers').click();
   if (isMobile) {
     await page.locator('.btn-toggle-view').click();
     await page.waitForTimeout(450);
@@ -861,7 +863,7 @@ test('links alerts and routes bidirectionally across Alerts tab, popup, route de
   await expect(condPanel.locator('.condition-card')).toContainText('RM 336');
 
   const routeChip = condPanel.locator('.condition-card .condition-route-chip', {
-    hasText: 'The Three Twisted Sisters Circuit',
+    hasText: 'The Three Twisted Sisters',
   });
   await expect(routeChip).toBeVisible();
 
@@ -870,12 +872,12 @@ test('links alerts and routes bidirectionally across Alerts tab, popup, route de
   await page.waitForTimeout(450);
 
   const popupRouteBtn = page.locator('.maplibregl-popup .condition-popup-route-btn', {
-    hasText: 'The Three Twisted Sisters Circuit',
+    hasText: 'The Three Twisted Sisters',
   });
   await expect(popupRouteBtn).toBeVisible();
   await popupRouteBtn.click();
 
-  await expect(panel.locator('.detail-title')).toContainText('The Three Twisted Sisters Circuit');
+  await expect(panel.locator('.detail-title')).toContainText('The Three Twisted Sisters');
   await expect(panel.locator('.detail-conditions-box')).toContainText('RM 336');
   await expect(page.locator('.condition-warn-icon').first()).toBeVisible();
 

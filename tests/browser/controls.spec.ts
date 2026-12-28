@@ -186,9 +186,9 @@ test.describe('catalog controls', () => {
     await expect(toggleBtn).toContainText('Show map');
     await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
 
-    // Privacy button inside top overflow menu opens modal and has focusable close
-    await page.locator('.btn-map-overflow').click();
-    const privacyBtn = page.locator('.btn-mobile-privacy');
+    // Direct Privacy & Analytics button in mobile panel footer opens modal
+    const privacyBtn = page.locator('.mobile-panel-footer .btn-mobile-privacy');
+    await privacyBtn.scrollIntoViewIfNeeded();
     await expect(privacyBtn).toBeVisible();
     await privacyBtn.click();
     const modal = page.locator('.privacy-dialog');
@@ -308,12 +308,10 @@ test.describe('catalog controls', () => {
       expect(toggleBox.width).toBeGreaterThanOrEqual(44);
     }
 
-    const overflowBtn = page.locator('.btn-map-overflow');
-    await expect(overflowBtn).toBeVisible();
-    await overflowBtn.click();
-    const privacyBtn = page.locator('.btn-mobile-privacy');
+    const privacyBtn = page.locator('.mobile-panel-footer .btn-mobile-privacy');
+    await privacyBtn.scrollIntoViewIfNeeded();
     await expect(privacyBtn).toBeVisible();
-    await overflowBtn.click();
+    await expect(page.locator('.mobile-panel-footer a', { hasText: 'Report bug' })).toBeVisible();
 
     // Verify results count and first card remain visible without scrolling
     const countHeader = page.locator('.bottom-panel .results-count');
@@ -538,14 +536,10 @@ test.describe('catalog controls', () => {
     }
 
     const privacyOpener = isMobile
-      ? page.locator('.btn-map-overflow')
-      : page.locator('.btn-privacy-settings');
-    if (isMobile) {
-      await privacyOpener.click();
-      await page.locator('.btn-mobile-privacy').click();
-    } else {
-      await privacyOpener.click();
-    }
+      ? page.locator('.mobile-panel-footer .btn-mobile-privacy')
+      : page.locator('.sidebar-footer .btn-privacy-settings');
+    await privacyOpener.scrollIntoViewIfNeeded();
+    await privacyOpener.click();
 
     const dialog = page.locator('.privacy-dialog');
     await expect(dialog).toBeVisible();
@@ -689,8 +683,8 @@ test.describe('catalog controls', () => {
 
     expect(newFirstDistVal).toBeGreaterThan(firstDistVal);
 
-    // Verify route card has route-type badge (Loop or Corridor)
-    const routeTypeBadge = panel.locator('.results-list .badge-route-type').first();
+    // Verify route card shows its category badge
+    const routeTypeBadge = panel.locator('.results-list .badge-category').first();
     await expect(routeTypeBadge).toBeVisible();
 
     // Switch to Places tab: distance options are hidden in sort select

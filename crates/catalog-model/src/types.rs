@@ -714,6 +714,8 @@ pub struct CatalogSummary {
     pub route_type: Option<RouteType>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub start_label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub start_town: Option<String>,
     pub page_url: String,
     pub detail_url: String,
     #[serde(skip_serializing_if = "Option::is_none", default)]

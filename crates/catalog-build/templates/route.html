@@ -75,14 +75,22 @@
       <p class="summary">{{ detail.summary }}</p>
 
       <div class="detail-actions">
-        <a class="btn-primary cta-open-map" href="/map/?kind=route&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
+        <a class="btn btn-primary cta-open-map" href="/map/?kind=route&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
+        {% if let Some(first_nav) = detail.navigation_links.first() %}
+          {% match first_nav.mode %}
+            {% when NavigationMode::Start %}
+              <a class="btn btn-secondary btn-google-maps" href="{{ first_nav.url }}" target="_blank" rel="noopener">Directions to start</a>
+            {% else %}
+              <a class="btn btn-secondary btn-google-maps" href="{{ first_nav.url }}" target="_blank" rel="noopener">Google Maps directions</a>
+          {% endmatch %}
+        {% endif %}
         {% if let Some(gpx) = &detail.gpx_url %}
-          <a class="btn-secondary btn-download-gpx" href="{{ gpx }}" download>Download GPX</a>
+          <a class="btn btn-secondary btn-download-gpx" href="{{ gpx }}" download>Download GPX</a>
         {% endif %}
         <button
           type="button"
           id="btn-share-route"
-          class="btn-secondary btn-share-route"
+          class="btn btn-secondary btn-share-route"
           title="Share or copy route link"
           data-share-title="{{ detail.title }}"
           data-share-path="/routes/{{ detail.key.id }}/"
@@ -98,6 +106,7 @@
       <a href="/map/?kind=route&amp;id={{ detail.key.id }}" aria-label="Open {{ title }} on interactive map" rel="nofollow">
         <img class="route-preview" src="{{ preview_image_url }}" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{ title }} route on a geographic map, with its starting point marked">
       </a>
+      <p class="map-credit-note"><a href="/sources/#usgs">Map: USGS</a></p>
 
       <div class="detail-meta meta">
         {% if let Some(dist) = detail.distance_mi %}
@@ -197,7 +206,7 @@
               </svg>
               <div class="route-elevation-axis">
                 <span>0 mi</span>
-                <span>{{ elev.min_ft }} &ndash; {{ elev.max_ft }} ft &middot; {{ elev.source }}</span>
+                <span>{{ elev.min_ft }} &ndash; {{ elev.max_ft }} ft &middot; <a href="/sources/#usgs">USGS</a></span>
                 <span>{{ chart.end_mi_label }}</span>
               </div>
             </div>
@@ -209,16 +218,9 @@
         <section class="route-profile-card route-safety-card" aria-label="Fuel and road safety">
           <div class="route-profile-header">
             <h2>Fuel &amp; Road Safety</h2>
-            {% if fuel.max_gap_mi >= 90.0 %}
-              <span class="curviness-pill is-technical">Max fuel gap: {{ fuel.max_gap_mi }} mi</span>
-            {% else if fuel.max_gap_mi >= 60.0 %}
-              <span class="curviness-pill is-twisty">Max fuel gap: {{ fuel.max_gap_mi }} mi</span>
-            {% else %}
-              <span class="curviness-pill is-cruising">Max fuel gap: {{ fuel.max_gap_mi }} mi</span>
-            {% endif %}
           </div>
           <dl class="route-profile-stats">
-            <div class="route-profile-stat">
+            <div class="route-profile-stat{% if fuel.max_gap_mi >= 90.0 %} is-danger{% else if fuel.max_gap_mi >= 60.0 %} is-warn{% endif %}">
               <dt>Longest no-fuel stretch</dt>
               <dd>{{ fuel.max_gap_mi }} mi</dd>
             </div>
@@ -277,14 +279,14 @@
                   </li>
                 {% endfor %}
               </ul>
-              <p class="route-safety-note">Source: {{ fuel.source }} &middot; updated {{ fuel.updated_on }}. Always verify rural station hours before riding.</p>
+              <p class="route-safety-note">Fuel stops: <a href="/sources/#osm">OpenStreetMap</a> &middot; updated {{ fuel.updated_on }}. Verify rural station hours before riding.</p>
             </details>
           {% endif %}
 
           {% if let Some(surf) = &detail.surface %}
             {% if !surf.unpaved_segments.is_empty() %}
               <div class="route-safety-sub">
-                <strong>Unpaved / gravel sections:</strong>
+                <strong>Unpaved / gravel sections (<a href="/sources/#osm">OpenStreetMap</a>):</strong>
                 <ul>
                   {% for seg in &surf.unpaved_segments %}
                     <li>mi {{ seg.start_mi }}&ndash;{{ seg.end_mi }} ({{ seg.length_mi }} mi){% if let Some(rn) = &seg.road_name %} &middot; {{ rn }}{% endif %} ({{ seg.surface }})</li>
@@ -297,9 +299,9 @@
           {% if let Some(water) = &detail.water_crossings %}
             {% if water.count > 0 %}
               <p class="route-safety-note">
-                <strong>Low-water crossings ({{ water.count }}):</strong>
+                <strong>Low-water crossings ({{ water.count }}, <a href="/sources/#osm">OpenStreetMap</a>):</strong>
                 {% for c in &water.crossings %}{% if !loop.first %}, {% endif %}mi {{ c.mile }}{% endfor %}.
-                Use caution and check <a href="/alerts/">Road Alerts</a> after heavy rain.
+                Check <a href="/alerts/">Road Alerts</a> after heavy rain.
               </p>
             {% endif %}
           {% endif %}
@@ -307,9 +309,8 @@
           {% if let Some(cov) = &detail.coverage %}
             {% if cov.no_service_mi >= 0.5 || cov.weak_signal_mi >= 1.0 %}
               <p class="route-safety-note">
-                <strong>Cell coverage (<a href="{{ cov.source_url }}" target="_blank" rel="noopener noreferrer">FCC BDC &nearr;</a>):</strong>
+                <strong>Cell coverage (<a href="/sources/#fcc">FCC BDC</a>):</strong>
                 {% if cov.no_service_mi >= 0.5 %}{{ cov.no_service_mi }} mi without 4G/5G (longest dead zone {{ cov.longest_dead_zone_mi }} mi){% if cov.weak_signal_mi >= 1.0 %}, plus {{ cov.weak_signal_mi }} mi weak/single-carrier{% endif %}.{% else %}{{ cov.weak_signal_mi }} mi outdoor-only or single-carrier signal.{% endif %}
-                See <a href="/sources/">Data Sources</a>.
               </p>
             {% endif %}
           {% endif %}
@@ -318,23 +319,26 @@
 
       {% if !detail.navigation_links.is_empty() %}
         <div class="nav-links">
-          <strong>Navigation:</strong>
-          {% for link in &detail.navigation_links %}
-            {% match link.mode %}
+          {% if let Some(first_nav) = detail.navigation_links.first() %}
+            {% match first_nav.mode %}
               {% when NavigationMode::Start %}
-                <div class="nav-start-block">
-                  <a href="{{ link.url }}" target="_blank" rel="noopener">Directions to start</a>
+                <p class="nav-start-explainer">
                   {% if let Some(start) = &detail.start_label %}
-                    <span class="nav-start-place">Starts at: {{ start }}</span>
-                  {% else %}
-                    <span class="nav-start-note">Opens directions to the route's starting coordinate.</span>
+                    <span class="nav-start-place">Starts at: {{ start }}.</span>
                   {% endif %}
-                  <p class="nav-start-explainer">This gets you to the start; it does not follow the full ride.</p>
-                </div>
+                  This gets you to the start; it does not follow the full ride.
+                </p>
               {% else %}
-                <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>
             {% endmatch %}
-          {% endfor %}
+          {% endif %}
+          {% if detail.navigation_links.len() > 1 %}
+            <strong>More stages:</strong>
+            {% for link in &detail.navigation_links %}
+              {% if !loop.first %}
+                <a class="btn btn-secondary" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>
+              {% endif %}
+            {% endfor %}
+          {% endif %}
           <p class="nav-route-note">Google Maps calculates the route, so it may differ from the ride shown here.</p>
         </div>
       {% endif %}
@@ -343,10 +347,10 @@
         <summary class="export-route-summary">Export route</summary>
         <div class="download-links">
           {% if let Some(gpx) = &detail.gpx_url %}
-            <a href="{{ gpx }}" download>Download GPX</a>
+            <a class="btn btn-secondary" href="{{ gpx }}" download>Download GPX</a>
           {% endif %}
           {% if let Some(geom) = &detail.geometry_url %}
-            <a href="{{ geom }}" download>Download GeoJSON</a>
+            <a class="btn btn-secondary" href="{{ geom }}" download>Download GeoJSON</a>
           {% endif %}
         </div>
       </details>
@@ -355,7 +359,9 @@
     {% if let Some(note) = &detail.author_note %}
       <section class="detail-section ride-notes">
         <h2>Ride notes</h2>
-        <p><strong>Visit status:</strong> {{ note.visit_status }}</p>
+        {% if note.visit_status == VisitStatus::Visited %}
+          <p><strong>Visit status:</strong> visited</p>
+        {% endif %}
         {% if let Some(rec) = &note.recommendation %}
           <p><strong>Recommendation:</strong> {{ rec }}</p>
         {% endif %}
@@ -385,12 +391,10 @@
     {% if !detail.nearby_places.is_empty() %}
       <section class="detail-section nearby-places">
         <h2>Near this route</h2>
-        <p><em>Proximity only: destinations near this corridor</em></p>
+        <p class="detail-muted">Destinations near this route, not authored stops.</p>
         <ul>
           {% for near in &detail.nearby_places %}
-            <li>
-              <a href="{{ near.page_url }}">{{ near.title }}</a> (proximity)
-            </li>
+            <li><a href="{{ near.page_url }}">{{ near.title }}</a></li>
           {% endfor %}
         </ul>
       </section>
@@ -434,7 +438,7 @@
               <span class="related-route-stripe" style="background-color: {{ r.color }};"></span>
               <div>
                 <div class="related-route-title">{{ r.title }}</div>
-                <div class="related-route-meta">{{ r.distance_label }} · {{ r.route_type_label }} · {{ r.category }}</div>
+                <div class="related-route-meta">{{ r.distance_label }} &middot; {{ r.route_type_label }} &middot; {{ r.category }}</div>
               </div>
             </a>
           {% endfor %}
@@ -457,6 +461,7 @@
         <a href="/about/">About</a>
         <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
+        <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
         <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>
     </div>

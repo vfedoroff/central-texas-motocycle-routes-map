@@ -154,10 +154,16 @@ test.describe('catalog analytics', () => {
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
-    // Banner should be visible
+    // Banner should be visible and NOT overlap the map canvas
     const banner = page.locator('.consent-banner');
     await expect(banner).toBeVisible();
     await expect(banner).toContainText('Ride Atlas uses optional analytics');
+    const bannerBox = await banner.boundingBox();
+    const mapBox = await page.locator('#map-canvas').boundingBox();
+    expect(bannerBox && mapBox).toBeTruthy();
+    if (bannerBox && mapBox) {
+      expect(bannerBox.y).toBeGreaterThanOrEqual(mapBox.y + mapBox.height - 1);
+    }
 
     // Click Decline
     const declineBtn = page.locator('.consent-btn-decline');
@@ -201,8 +207,9 @@ test.describe('catalog analytics', () => {
 
     // Open Privacy Settings dialog
     if (isMobile) {
-      await page.locator('.btn-map-overflow').click();
-      await page.locator('.btn-mobile-privacy').click();
+      const mobilePrivacy = page.locator('.mobile-panel-footer .btn-mobile-privacy');
+      await mobilePrivacy.scrollIntoViewIfNeeded();
+      await mobilePrivacy.click();
     } else {
       await page.locator('.sidebar-footer .btn-privacy-settings').click();
     }

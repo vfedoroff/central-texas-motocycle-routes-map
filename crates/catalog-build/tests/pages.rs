@@ -264,10 +264,10 @@ fn test_route_with_optional_content_and_places() {
     assert!(html.contains("Historic Gas Station"));
     assert!(html.contains("Great retro diner attached"));
 
-    // Nearby places labeled as proximity
+    // Nearby places without repeated "(proximity)" suffix per item
     assert!(html.contains("<h2>Near this route</h2>"));
     assert!(html.contains("Craft Bakery"));
-    assert!(html.contains("(proximity)"));
+    assert!(!html.contains("(proximity)"));
 
     // Sources and related
     assert!(html.contains("Texas Highways"));
@@ -646,6 +646,10 @@ fn test_seo_metadata_favicons_and_cross_links() {
         category: "Twisties & Canyons".into(),
         category_slug: "twisties-canyons".into(),
         via: "RM 335".into(),
+        via_short: "RM 335".into(),
+        start_town: "Leakey".into(),
+        start_town_slug: "leakey".into(),
+        duration_bucket: "half-day".into(),
         color: "#1d4ed8".into(),
         distance_label: "28.0 mi".into(),
         route_type_label: "Corridor".into(),
@@ -982,8 +986,9 @@ fn test_home_page_route_cards_link_to_static_routes() {
     }];
 
     let html = render_home_page("https://rideatlas.org", &objects, &[], &[]).expect("home page");
-    assert!(html.contains("href=\"/routes/sample-loop/\""));
-    assert!(!html.contains("href=\"/map/?kind=route&id=sample-loop\""));
+    assert!(!html.contains("Featured Starter Rides"));
+    assert!(html.contains("Browse all routes"));
+    assert!(html.contains("/social/overview.jpg"));
     assert!(html.contains("href=\"/routes/\""));
     assert!(html.contains("href=\"/places/\""));
     assert!(html.contains("href=\"/alerts/\""));
@@ -1145,5 +1150,6 @@ fn test_nearby_places_for_place_and_render_context() {
     assert!(html.contains("href=\"/places/close/\""));
     assert!(html.contains("href=\"/places/mid/\""));
     assert!(html.contains("href=\"/map/?kind=place&amp;id=origin\" rel=\"nofollow\""));
+    assert!(html.contains("id=\"btn-share-place\""));
     assert!(html.contains("href=\"/sources/\""));
 }

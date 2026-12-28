@@ -6,9 +6,10 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
 
     await expect(page).toHaveTitle(/Ride Atlas/);
     await expect(page.locator('h1')).toContainText('Curated Paved Motorcycle Routes in Central Texas');
-    await expect(page.locator('#pillars-heading')).toContainText('What You Can Do on Ride Atlas');
-    await expect(page.locator('#featured-heading')).toContainText('Featured Starter Rides');
-    await expect(page.locator('.route-card')).toHaveCount(4);
+    await expect(page.locator('#pillars-heading')).toHaveCount(0);
+    await expect(page.locator('#featured-heading')).toHaveCount(0);
+    await expect(page.locator('.hero-preview-img')).toBeVisible();
+    await expect(page.locator('.hero-actions a[href="/routes/"]')).toContainText('Browse all routes');
 
     // Top bar links present
     await expect(page.locator('.site-header a[href="/routes/"]').first()).toBeVisible();
@@ -18,21 +19,21 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
     await expect(page.locator('.site-header a[href="/blog/"]').first()).toBeVisible();
     await expect(page.locator('.site-header a[href="/about/"]').first()).toBeVisible();
 
-    // Footer links present
+    // Footer links present (including Report bug and Data Sources)
     await expect(page.locator('.site-footer a[href="/routes/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/places/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/alerts/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/map/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/blog/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/about/"]')).toBeVisible();
+    await expect(page.locator('.site-footer a[href="/sources/"]')).toBeVisible();
+    await expect(page.locator('.site-footer a', { hasText: 'Report bug' })).toBeVisible();
 
-    // Featured route cards link to static /routes/<slug>/ pages
-    const routeCards = page.locator('.route-card');
-    const cardCount = await routeCards.count();
-    for (let i = 0; i < cardCount; i++) {
-      await expect(routeCards.nth(i)).toHaveAttribute('href', /^\/routes\/[^/]+\/$/);
-    }
-
+    // Hero secondary CTA opens /routes/ and links into static route detail pages
+    await page.locator('.hero-actions a[href="/routes/"]').click();
+    await expect(page).toHaveURL(/\/routes\/$/);
+    const routeCards = page.locator('#routes-grid .route-card');
+    await expect(routeCards.first()).toHaveAttribute('href', /^\/routes\/[^/]+\/$/);
     await routeCards.first().click();
     await expect(page).toHaveURL(/\/routes\/[^/]+\/$/);
     await expect(page.getByRole('link', { name: 'Download GPX' }).first()).toBeVisible();
@@ -60,18 +61,31 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
     expect(await visibleRoutes.count()).toBeGreaterThan(0);
     expect(await visibleRoutes.count()).toBeLessThan(expectedRoutes);
 
-    // Search combines with category reset
+    // Search combines with category reset and duration / starting town filters
     await routeFilterTabs.first().click();
     await page.locator('#routes-search').fill('Twisted Sisters');
     await expect(page.locator('#routes-visible-count')).toContainText(`Showing 1 of ${expectedRoutes}`);
+    await page.locator('#routes-search').fill('');
+    await page.locator('.filter-tab[data-duration="full-day"]').click();
+    await expect(page).toHaveURL(/duration=full-day/);
+    await page.locator('.filter-tab[data-duration="all"]').click();
+    await expect(page.locator('#routes-start-town')).toBeVisible();
 
+    // Static paginated Places directory (24 per page, own URLs, cross-page filter & search)
     const placesResp = await page.goto('/places/');
     expect(placesResp?.status()).toBe(200);
     await expect(page.locator('h1')).toContainText('Central Texas Stops & Places');
-    const allPlaceCards = page.locator('#places-grid .place-card');
-    await expect(allPlaceCards).toHaveCount(expectedPlaces);
-    await expect(allPlaceCards.first().locator('.place-card-title a')).toHaveAttribute('href', /^\/places\/[^/]+\/$/);
+    const page1Cards = page.locator('#places-grid .place-card');
+    await expect(page1Cards).toHaveCount(24);
+    await expect(page1Cards.first()).toHaveAttribute('href', /^\/places\/[^/]+\/$/);
+    await expect(page.locator('#places-pagination a[href="/places/page/2/"]').first()).toBeVisible();
 
+    await page.locator('#places-pagination a[href="/places/page/2/"]').first().click();
+    await expect(page).toHaveURL(/\/places\/page\/2\/$/);
+    await expect(page.locator('#places-grid .place-card')).toHaveCount(24);
+
+    // Filter across ALL places from page 2
+    await page.goto('/places/');
     const placeFilterTabs = page.locator('.filter-tab[data-filter]');
     const firstNonAllPlaceFilter = placeFilterTabs.nth(1);
     const placeFilterSlug = await firstNonAllPlaceFilter.getAttribute('data-filter');
@@ -79,12 +93,13 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
     await expect(page).toHaveURL(new RegExp(`/places/\\?category=${placeFilterSlug}`));
     const visiblePlaces = page.locator(`#places-grid .place-card[data-category="${placeFilterSlug}"]`);
     expect(await visiblePlaces.count()).toBeGreaterThan(0);
-    expect(await visiblePlaces.count()).toBeLessThan(expectedPlaces);
+    expect(await visiblePlaces.count()).toBeLessThanOrEqual(24);
 
-    // Search filters places
+    // Search filters across all places (including items beyond page 1)
     await placeFilterTabs.first().click();
-    await page.locator('#places-search').fill('Bankersmith');
+    await page.locator('#places-search').fill('Wedding Oak');
     await expect(page.locator('#places-visible-count')).toContainText(new RegExp(`Showing [1-9]\\d* of ${expectedPlaces}`));
+    await expect(page.locator('#places-grid .place-card').first()).toContainText('Wedding Oak');
 
     // Cross-links on route and place pages
     await page.goto('/routes/the-three-twisted-sisters-circuit/');
@@ -107,6 +122,7 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
   test('blog archive, post detail, RSS feed, posts JSON, and about page load cleanly', async ({ page, request }) => {
     await page.goto('/blog/');
     await expect(page.locator('h1')).toContainText('Ride Log');
+    await expect(page.locator('.breadcrumb')).toContainText('Blog');
     await expect(page.locator('.post-card').first()).toBeVisible();
 
     // Filter tabs work
@@ -136,5 +152,6 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
     // About page
     await page.goto('/about/');
     await expect(page.locator('h1')).toContainText('About Ride Atlas');
+    await expect(page.locator('.breadcrumb')).toContainText('About');
   });
 });

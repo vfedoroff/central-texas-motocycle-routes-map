@@ -485,6 +485,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     let branding = site_config.branding();
     let social_dir = staging_root.join("social/routes");
     fs::create_dir_all(&social_dir)?;
+    let map_cache_dir = canonical_root.join(".cache/social-maps");
     let mut route_previews: std::collections::BTreeMap<String, crate::social::RenderedPreview> =
         std::collections::BTreeMap::new();
     for obj in &catalog.objects {
@@ -499,7 +500,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 &obj.title,
                 *distance_mi,
                 &social_dir.join(format!("{}.png", obj.key.id)),
-                &canonical_root.join(".cache/social-maps"),
+                &map_cache_dir,
             )
             .with_context(|| {
                 format!(
@@ -508,6 +509,108 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 )
             })?;
             route_previews.insert(obj.key.id.clone(), rendered);
+        }
+    }
+
+    // Generate Central Texas route overview map for Home hero and OG card
+    let overview_route_slices: Vec<(&[[f64; 2]], &str)> = catalog
+        .objects
+        .iter()
+        .filter_map(|obj| match &obj.payload {
+            CatalogPayload::Route { color, .. } => {
+                let coords = obj.geometry.as_deref().unwrap_or(&[]);
+                (!coords.is_empty()).then_some((coords, color.as_str()))
+            }
+            _ => None,
+        })
+        .collect();
+    let social_root_for_overview = staging_root.join("social");
+    fs::create_dir_all(&social_root_for_overview)?;
+    let overview_preview = crate::social::render_overview_image(
+        &overview_route_slices,
+        &social_root_for_overview.join("overview.png"),
+        &map_cache_dir,
+    )
+    .context("Failed to generate overview map preview for home page")?;
+
+    // Generate static map previews & OG cards for all places with bounded concurrency
+    let place_social_dir = staging_root.join("social/places");
+    fs::create_dir_all(&place_social_dir)?;
+    let place_jobs: Vec<(String, [f64; 2], String, String, String)> = catalog
+        .objects
+        .iter()
+        .filter_map(|obj| match &obj.payload {
+            CatalogPayload::Place {
+                place_category,
+                coordinates,
+                address,
+                ..
+            } => {
+                let cat_label = match place_category {
+                    catalog_model::PlaceCategory::Viewpoint => "Viewpoint",
+                    catalog_model::PlaceCategory::Food => "Food",
+                    catalog_model::PlaceCategory::Landmark => "Landmark",
+                    catalog_model::PlaceCategory::Stop => "Stop",
+                    catalog_model::PlaceCategory::Nature => "Nature",
+                    catalog_model::PlaceCategory::History => "History",
+                    catalog_model::PlaceCategory::Film => "Film",
+                    catalog_model::PlaceCategory::Other => "Other",
+                }
+                .to_string();
+                let town = address.as_deref().map(str::trim).unwrap_or("").to_string();
+                Some((
+                    obj.key.id.clone(),
+                    *coordinates,
+                    obj.title.clone(),
+                    cat_label,
+                    town,
+                ))
+            }
+            _ => None,
+        })
+        .collect();
+    let mut place_previews: std::collections::BTreeMap<String, crate::social::RenderedPreview> =
+        std::collections::BTreeMap::new();
+    let worker_count = 6usize.min(place_jobs.len().max(1));
+    let chunk_size = place_jobs.len().div_ceil(worker_count).max(1);
+    let results: Vec<Result<Vec<(String, crate::social::RenderedPreview)>>> =
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = place_jobs
+                .chunks(chunk_size)
+                .map(|chunk| {
+                    let dir = &place_social_dir;
+                    let cache = &map_cache_dir;
+                    scope.spawn(move || {
+                        let mut out = Vec::with_capacity(chunk.len());
+                        for (id, coord, title, cat_label, town) in chunk {
+                            let rendered = crate::social::render_place_image(
+                                *coord,
+                                title,
+                                cat_label,
+                                town,
+                                &dir.join(format!("{id}.png")),
+                                cache,
+                            )
+                            .with_context(|| {
+                                format!("Failed to generate geographic preview for place {id}")
+                            })?;
+                            out.push((id.clone(), rendered));
+                        }
+                        Ok(out)
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| {
+                    h.join()
+                        .unwrap_or_else(|_| Err(anyhow::anyhow!("place preview worker panicked")))
+                })
+                .collect()
+        });
+    for res in results {
+        for (id, preview) in res? {
+            place_previews.insert(id, preview);
         }
     }
 
@@ -824,12 +927,28 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     80_467.2,
                     4,
                 );
-                let page_html = crate::pages::render_place_page_with_context(
+                let place_preview_url = place_previews
+                    .get(&obj.key.id)
+                    .map(|p| format!("/social/places/{}", p.jpg_filename));
+                let place_social_url = detail
+                    .photos
+                    .first()
+                    .and_then(|ph| ph.variants.last())
+                    .map(|v| format!("{production_url}{}", v.url))
+                    .or_else(|| {
+                        place_previews
+                            .contains_key(&obj.key.id)
+                            .then(|| format!("{production_url}/social/places/{}.png", obj.key.id))
+                    });
+                let page_html = crate::pages::render_place_page_with_media(
                     &detail,
                     production_url,
                     build_config.environment == "development",
                     nearby_routes,
                     nearby_places,
+                    place_preview_url,
+                    place_social_url,
+                    &branding,
                 )?;
                 fs::write(page_dir.join("index.html"), page_html)?;
             }
@@ -853,12 +972,14 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     let not_found_html = crate::pages::render_not_found_page_with_branding(&branding)?;
     fs::write(staging_root.join("404.html"), not_found_html)?;
 
-    let home_html = crate::pages::render_home_page_with_branding(
+    let overview_image_url = format!("/social/{}", overview_preview.jpg_filename);
+    let home_og_image_url = Some(format!("{production_url}/social/overview.png"));
+    let home_html = crate::pages::render_home_page_with_overview(
         production_url,
         &catalog.objects,
-        &site_config.featured_routes,
         &visible_posts,
-        &route_previews,
+        &overview_image_url,
+        home_og_image_url,
         &branding,
     )?;
     fs::write(staging_root.join("index.html"), home_html)?;
@@ -875,8 +996,30 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
 
     let places_dir = staging_root.join("places");
     fs::create_dir_all(&places_dir)?;
-    let places_index_html = crate::pages::render_places_index(production_url, &catalog.objects)?;
-    fs::write(places_dir.join("index.html"), places_index_html)?;
+    let place_thumbs: std::collections::BTreeMap<String, String> = place_previews
+        .iter()
+        .map(|(id, p)| {
+            (
+                id.clone(),
+                format!("/social/places/{}", p.card_jpg_filename),
+            )
+        })
+        .collect();
+    let places_pages = crate::pages::render_places_index_pages(
+        production_url,
+        &catalog.objects,
+        &place_thumbs,
+        &branding,
+    )?;
+    for (page_num, html) in places_pages {
+        if page_num == 1 {
+            fs::write(places_dir.join("index.html"), html)?;
+        } else {
+            let pg_dir = places_dir.join(format!("page/{page_num}"));
+            fs::create_dir_all(&pg_dir)?;
+            fs::write(pg_dir.join("index.html"), html)?;
+        }
+    }
 
     let blog_dir = staging_root.join("blog");
     fs::create_dir_all(&blog_dir)?;

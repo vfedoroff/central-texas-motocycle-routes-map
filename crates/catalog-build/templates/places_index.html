@@ -2,10 +2,16 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>{{ branding.site_title }} — {{ branding.region_short }} Stops &amp; Places</title>
+    <title>{{ branding.site_title }} — {{ branding.region_short }} Stops &amp; Places{% if current_page > 1 %} (Page {{ current_page }}){% endif %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along {{ branding.region_description }} motorcycle routes.">
     <link rel="canonical" href="{{ canonical_url }}">
+    {% if let Some(prev) = &prev_url %}
+    <link rel="prev" href="{{ prev }}">
+    {% endif %}
+    {% if let Some(next) = &next_url %}
+    <link rel="next" href="{{ next }}">
+    {% endif %}
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Ride Atlas">
     <meta property="og:title" content="{{ branding.region_short }} Stops &amp; Places — {{ branding.site_title }}">
@@ -52,14 +58,14 @@
                     <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Stops &amp; Places</h1>
                     <p class="hero-lead" style="margin-bottom: 0;">{{ place_count }} overlooks, diners, historic landmarks, and riding stops across {{ branding.region_description }}.</p>
                 </div>
-                <a href="/map/" class="btn-primary">Open on interactive map</a>
+                <a href="/map/" class="btn btn-primary">Open on interactive map</a>
             </div>
 
             <div class="blog-filter-bar">
                 <div class="directory-search-row">
-                    <label for="places-search" class="sr-only">Filter places by name, town, or address</label>
-                    <input id="places-search" type="search" class="directory-search-input" placeholder="Search places by name, town, or address..." autocomplete="off">
-                    <span id="places-visible-count" class="directory-count" aria-live="polite">Showing {{ place_count }} of {{ place_count }}</span>
+                    <label for="places-search" class="sr-only">Filter places by name, category, or town</label>
+                    <input id="places-search" type="search" class="directory-search-input" placeholder="Search all {{ place_count }} places by name or town..." autocomplete="off">
+                    <span id="places-visible-count" class="directory-count" aria-live="polite">Page {{ current_page }} of {{ total_pages }} &middot; {{ place_count }} places</span>
                 </div>
                 {% if !categories.is_empty() %}
                 <div class="filter-tabs" role="group" aria-label="Filter places by category">
@@ -78,23 +84,42 @@
             {% else %}
             <div class="places-grid" id="places-grid">
                 {% for place in &places %}
-                <article class="place-card" data-category="{{ place.category_slug }}" data-search="{{ place.title }} {{ place.category_label }} {{ place.summary }}{% if let Some(addr) = &place.address %} {{ addr }}{% endif %}">
-                    <span class="place-card-category">{{ place.category_label }}</span>
-                    <h2 class="place-card-title"><a href="{{ place.page_url }}">{{ place.title }}</a></h2>
-                    <p class="place-card-summary">{{ place.summary }}</p>
-                    {% if let Some(addr) = &place.address %}
-                    <p class="place-card-address">{{ addr }}</p>
-                    {% endif %}
-                    <div class="place-card-footer">
-                        <a href="{{ place.page_url }}" class="section-link">View place &rarr;</a>
-                        <a href="{{ place.map_url }}" class="place-map-link" rel="nofollow">Map</a>
+                <a href="{{ place.page_url }}" class="place-card" data-category="{{ place.category_slug }}">
+                    {% if let Some(thumb) = &place.thumb_url %}
+                    <div class="place-card-media">
+                        <img src="{{ thumb }}" alt="{{ place.title }} map preview" class="place-card-img" loading="lazy" decoding="async" width="640" height="336">
                     </div>
-                </article>
+                    {% endif %}
+                    <div class="place-card-body">
+                        <span class="place-card-category">{{ place.category_label }}</span>
+                        <h2 class="place-card-title">{{ place.title }}</h2>
+                        {% if let Some(town) = &place.town %}
+                        <p class="place-card-town">{{ town }}</p>
+                        {% endif %}
+                    </div>
+                </a>
                 {% endfor %}
             </div>
             <div class="empty-state" id="places-filter-empty" style="display: none;">
                 <p>No places match your current filter.</p>
             </div>
+            {% if total_pages > 1 %}
+            <nav class="pagination-nav" id="places-pagination" aria-label="Places pagination">
+                {% if let Some(prev) = &prev_url %}
+                <a href="{{ prev }}" class="pagination-link" rel="prev">&larr; Previous</a>
+                {% else %}
+                <span class="pagination-link" aria-disabled="true">&larr; Previous</span>
+                {% endif %}
+                {% for pg in &page_links %}
+                <a href="{{ pg.url }}" class="pagination-link{% if pg.is_current %} is-active{% endif %}"{% if pg.is_current %} aria-current="page"{% endif %}>{{ pg.number }}</a>
+                {% endfor %}
+                {% if let Some(next) = &next_url %}
+                <a href="{{ next }}" class="pagination-link" rel="next">Next &rarr;</a>
+                {% else %}
+                <span class="pagination-link" aria-disabled="true">Next &rarr;</span>
+                {% endif %}
+            </nav>
+            {% endif %}
             {% endif %}
         </section>
     </main>
@@ -113,37 +138,117 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
     </footer>
 
+    <script id="places-directory-data" type="application/json">{{ directory_json|safe }}</script>
     <script>
       (function () {
+        var dataEl = document.getElementById('places-directory-data');
+        var grid = document.getElementById('places-grid');
+        var pagination = document.getElementById('places-pagination');
         var buttons = document.querySelectorAll('.filter-tab[data-filter]');
         var searchInput = document.getElementById('places-search');
         var countEl = document.getElementById('places-visible-count');
-        var cards = document.querySelectorAll('#places-grid .place-card[data-category]');
         var emptyEl = document.getElementById('places-filter-empty');
-        var total = cards.length;
-        var activeCategory = 'all';
+        if (!dataEl || !grid) return;
 
-        function applyFilters() {
+        var allPlaces = [];
+        try { allPlaces = JSON.parse(dataEl.textContent || '[]'); } catch (e) { return; }
+
+        var PAGE_SIZE = {{ page_size }};
+        var initialGridHtml = grid.innerHTML;
+        var initialPaginationHtml = pagination ? pagination.innerHTML : '';
+        var initialCountText = countEl ? countEl.textContent : '';
+        var activeCategory = 'all';
+        var filteredPage = 1;
+
+        function esc(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function renderCard(p) {
+          var media = p.thumb_url
+            ? '<div class="place-card-media"><img src="' + esc(p.thumb_url) + '" alt="' + esc(p.title) + ' map preview" class="place-card-img" loading="lazy" decoding="async" width="640" height="336"></div>'
+            : '';
+          var town = p.town ? '<p class="place-card-town">' + esc(p.town) + '</p>' : '';
+          return '<a href="' + esc(p.page_url) + '" class="place-card" data-category="' + esc(p.category_slug) + '">' +
+            media +
+            '<div class="place-card-body">' +
+            '<span class="place-card-category">' + esc(p.category_label) + '</span>' +
+            '<h2 class="place-card-title">' + esc(p.title) + '</h2>' +
+            town +
+            '</div></a>';
+        }
+
+        function renderFiltered(page) {
           var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-          var visible = 0;
-          cards.forEach(function (card) {
-            var catOk = activeCategory === 'all' || card.getAttribute('data-category') === activeCategory;
-            var haystack = (card.getAttribute('data-search') || '').toLowerCase();
-            var queryOk = !query || haystack.indexOf(query) !== -1;
-            var show = catOk && queryOk;
-            card.style.display = show ? '' : 'none';
-            if (show) visible++;
-          });
-          if (countEl) {
-            countEl.textContent = 'Showing ' + visible + ' of ' + total;
+          if (activeCategory === 'all' && !query) {
+            grid.innerHTML = initialGridHtml;
+            grid.style.display = '';
+            if (emptyEl) emptyEl.style.display = 'none';
+            if (pagination) {
+              pagination.innerHTML = initialPaginationHtml;
+              pagination.style.display = '';
+            }
+            if (countEl) countEl.textContent = initialCountText;
+            return;
           }
-          if (emptyEl) {
-            emptyEl.style.display = visible === 0 && total > 0 ? '' : 'none';
+
+          var matches = allPlaces.filter(function (p) {
+            var catOk = activeCategory === 'all' || p.category_slug === activeCategory;
+            var qOk = !query || (p.search_text || '').indexOf(query) !== -1;
+            return catOk && qOk;
+          });
+
+          var totalPages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+          filteredPage = Math.min(Math.max(1, page || 1), totalPages);
+          var start = (filteredPage - 1) * PAGE_SIZE;
+          var slice = matches.slice(start, start + PAGE_SIZE);
+
+          if (matches.length === 0) {
+            grid.innerHTML = '';
+            grid.style.display = 'none';
+            if (emptyEl) emptyEl.style.display = '';
+            if (pagination) pagination.style.display = 'none';
+          } else {
+            grid.innerHTML = slice.map(renderCard).join('');
+            grid.style.display = '';
+            if (emptyEl) emptyEl.style.display = 'none';
+            if (pagination) {
+              if (totalPages <= 1) {
+                pagination.style.display = 'none';
+              } else {
+                var navHtml = '';
+                navHtml += filteredPage > 1
+                  ? '<button type="button" class="pagination-link" data-page="' + (filteredPage - 1) + '">&larr; Previous</button>'
+                  : '<span class="pagination-link" aria-disabled="true">&larr; Previous</span>';
+                for (var i = 1; i <= totalPages; i++) {
+                  navHtml += '<button type="button" class="pagination-link' + (i === filteredPage ? ' is-active' : '') + '"' + (i === filteredPage ? ' aria-current="page"' : '') + ' data-page="' + i + '">' + i + '</button>';
+                }
+                navHtml += filteredPage < totalPages
+                  ? '<button type="button" class="pagination-link" data-page="' + (filteredPage + 1) + '">Next &rarr;</button>'
+                  : '<span class="pagination-link" aria-disabled="true">Next &rarr;</span>';
+                pagination.innerHTML = navHtml;
+                pagination.style.display = '';
+                pagination.querySelectorAll('button[data-page]').forEach(function (b) {
+                  b.addEventListener('click', function () {
+                    renderFiltered(parseInt(b.getAttribute('data-page'), 10));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  });
+                });
+              }
+            }
+          }
+          if (countEl) {
+            countEl.textContent = 'Showing ' + matches.length + ' of ' + allPlaces.length;
           }
         }
 
@@ -161,29 +266,33 @@
             });
           }
           activeCategory = category;
-          applyFilters();
+          renderFiltered(1);
         }
 
         buttons.forEach(function (btn) {
           btn.addEventListener('click', function () {
             var category = btn.getAttribute('data-filter');
             setCategory(category);
-            var url = category === 'all' ? '/places/' : '/places/?category=' + encodeURIComponent(category);
             if (window.history && window.history.replaceState) {
-              window.history.replaceState(null, '', url);
+              var p = new URLSearchParams();
+              if (category !== 'all') p.set('category', category);
+              if (searchInput && searchInput.value.trim()) p.set('q', searchInput.value.trim());
+              var qs = p.toString();
+              window.history.replaceState(null, '', qs ? '/places/?' + qs : '{{ canonical_path }}');
             }
           });
         });
 
         if (searchInput) {
-          searchInput.addEventListener('input', applyFilters);
+          searchInput.addEventListener('input', function () { renderFiltered(1); });
         }
 
         var params = new URLSearchParams(window.location.search);
-        var initial = params.get('category');
-        if (initial) {
-          setCategory(initial);
-        }
+        var initialQ = params.get('q');
+        var initialCat = params.get('category');
+        if (initialQ && searchInput) searchInput.value = initialQ;
+        if (initialCat) setCategory(initialCat);
+        else if (initialQ) renderFiltered(1);
       })();
     </script>
 </body>

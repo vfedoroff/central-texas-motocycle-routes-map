@@ -77,8 +77,8 @@ test('catalog exposes the project GitHub link', async ({ page, isMobile }) => {
   await page.goto('/map/');
   let link;
   if (isMobile) {
-    await page.locator('.btn-map-overflow').click();
-    link = page.locator('.map-overflow-menu').getByRole('menuitem', { name: /GitHub/ });
+    link = page.locator('.mobile-panel-footer').getByRole('link', { name: /GitHub/ });
+    await link.scrollIntoViewIfNeeded();
   } else {
     link = page.locator('.sidebar').getByRole('link', { name: 'GitHub', exact: true });
   }

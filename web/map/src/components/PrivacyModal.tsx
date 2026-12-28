@@ -8,6 +8,44 @@ interface PrivacyModalProps {
   onSetConsent: (status: ConsentStatus) => void;
 }
 
+export function ConsentBanner({
+  consent,
+  onSetConsent,
+}: {
+  consent: ConsentStatus;
+  onSetConsent: (status: ConsentStatus) => void;
+}) {
+  if (consent !== 'unset') return null;
+  return (
+    <div class="consent-banner" role="region" aria-label="Privacy and Analytics Consent">
+      <div class="consent-banner-content">
+        <p class="consent-text">
+          Ride Atlas uses optional analytics (no personal data or location).{' '}
+          <a href="/privacy/" class="consent-privacy-link" target="_blank" rel="noopener">
+            Privacy Policy
+          </a>
+        </p>
+        <div class="consent-actions">
+          <button
+            type="button"
+            class="consent-btn consent-btn-allow"
+            onClick={() => onSetConsent('allowed')}
+          >
+            Allow
+          </button>
+          <button
+            type="button"
+            class="consent-btn consent-btn-decline"
+            onClick={() => onSetConsent('declined')}
+          >
+            Decline
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PrivacyModal({ open, consent, onClose, onSetConsent }: PrivacyModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -54,6 +92,8 @@ export function PrivacyModal({ open, consent, onClose, onSetConsent }: PrivacyMo
     };
   }, [open]);
 
+  if (!open) return null;
+
   const statusLabel =
     consent === 'allowed'
       ? 'Analytics Allowed'
@@ -62,95 +102,61 @@ export function PrivacyModal({ open, consent, onClose, onSetConsent }: PrivacyMo
         : 'Not configured (unset)';
 
   return (
-    <>
-      {open && (
-        <div class="privacy-dialog-backdrop" onClick={onClose}>
-          <div
-            ref={dialogRef}
-            class="privacy-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Privacy Settings"
-            onClick={(ev) => ev.stopPropagation()}
+    <div class="privacy-dialog-backdrop" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        class="privacy-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Privacy Settings"
+        onClick={(ev) => ev.stopPropagation()}
+      >
+        <header class="privacy-dialog-header">
+          <h3>Privacy &amp; Analytics Settings</h3>
+          <button
+            ref={closeRef}
+            type="button"
+            class="btn-close-privacy"
+            aria-label="Close"
+            onClick={onClose}
           >
-            <header class="privacy-dialog-header">
-              <h3>Privacy &amp; Analytics Settings</h3>
-              <button
-                ref={closeRef}
-                type="button"
-                class="btn-close-privacy"
-                aria-label="Close"
-                onClick={onClose}
-              >
-                ✕
-              </button>
-            </header>
-            <div class="privacy-dialog-body">
-              <p>
-                Ride Atlas respects your privacy. Analytics is strictly opt-in and measures
-                high-level catalog usage (route views and filters) only. No personal identities,
-                search queries, or GPS locations are ever tracked.
-              </p>
-              <div class="privacy-status-section">
-                <strong>Current preference: </strong>
-                <span class="privacy-status-value">{statusLabel}</span>
-              </div>
-              <div class="privacy-toggle-actions">
-                <button
-                  type="button"
-                  class="btn-toggle-consent-allow"
-                  onClick={() => onSetConsent('allowed')}
-                >
-                  Allow Analytics
-                </button>
-                <button
-                  type="button"
-                  class="btn-toggle-consent-decline"
-                  onClick={() => onSetConsent('declined')}
-                >
-                  Decline Analytics
-                </button>
-              </div>
-              <p class="privacy-notice-declined">Declining stops further events from being tracked.</p>
-              <div class="privacy-link-container">
-                <a href="/privacy/" class="privacy-policy-link" target="_blank" rel="noopener">
-                  Read full Privacy Policy →
-                </a>
-              </div>
-            </div>
+            ✕
+          </button>
+        </header>
+        <div class="privacy-dialog-body">
+          <p>
+            Ride Atlas respects your privacy. Analytics is strictly opt-in and measures
+            high-level catalog usage (route views and filters) only. No personal identities,
+            search queries, or GPS locations are ever tracked.
+          </p>
+          <div class="privacy-status-section">
+            <strong>Current preference: </strong>
+            <span class="privacy-status-value">{statusLabel}</span>
+          </div>
+          <div class="privacy-toggle-actions">
+            <button
+              type="button"
+              class="btn-toggle-consent-allow"
+              onClick={() => onSetConsent('allowed')}
+            >
+              Allow Analytics
+            </button>
+            <button
+              type="button"
+              class="btn-toggle-consent-decline"
+              onClick={() => onSetConsent('declined')}
+            >
+              Decline Analytics
+            </button>
+          </div>
+          <p class="privacy-notice-declined">Declining stops further events from being tracked.</p>
+          <div class="privacy-link-container">
+            <a href="/privacy/" class="privacy-policy-link" target="_blank" rel="noopener">
+              Read full Privacy Policy →
+            </a>
           </div>
         </div>
-      )}
-
-      {consent === 'unset' && (
-        <div class="consent-banner" role="region" aria-label="Privacy and Analytics Consent">
-          <div class="consent-banner-content">
-            <p class="consent-text">
-              Ride Atlas uses optional analytics to improve route recommendations. No personal data,
-              search queries, or live locations are tracked.{' '}
-              <a href="/privacy/" class="consent-privacy-link" target="_blank" rel="noopener">
-                Privacy Policy
-              </a>
-            </p>
-            <div class="consent-actions">
-              <button
-                type="button"
-                class="consent-btn consent-btn-allow"
-                onClick={() => onSetConsent('allowed')}
-              >
-                Allow
-              </button>
-              <button
-                type="button"
-                class="consent-btn consent-btn-decline"
-                onClick={() => onSetConsent('declined')}
-              >
-                Decline
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+      </div>
+    </div>
   );
 }

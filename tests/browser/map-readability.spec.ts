@@ -62,21 +62,24 @@ test('slow tiles show loading feedback', async ({ page }) => {
 test('Hill Country boundary layer renders and toggles on and off', async ({ page }) => {
   await page.goto('/map/');
   await expect(page.locator('#map-canvas')).toHaveClass(/maplibregl-map/);
-  const toggleBtn = page.locator('.map-layer-bar .layer-pill', { hasText: 'Hill Country' });
-  await expect(toggleBtn).toBeVisible();
-  await expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+  const layersBtn = page.locator('.btn-map-layers');
+  await expect(layersBtn).toBeVisible();
+  await layersBtn.click();
+  const checkbox = page.locator('#map-layers-popover label', { hasText: 'Hill Country' }).locator('input');
+  await expect(checkbox).toBeVisible();
+  await expect(checkbox).not.toBeChecked();
   await expect.poll(() => page.evaluate(() => {
     const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
     return adapter.map?.getLayer('hill-country-line') ? adapter.map.getLayoutProperty('hill-country-line', 'visibility') : null;
   })).toBe('none');
-  await toggleBtn.click();
-  await expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
+  await checkbox.click();
+  await expect(checkbox).toBeChecked();
   await expect.poll(() => page.evaluate(() => {
     const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
     return adapter.map.getLayoutProperty('hill-country-line', 'visibility');
   })).toBe('visible');
-  await toggleBtn.click();
-  await expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+  await checkbox.click();
+  await expect(checkbox).not.toBeChecked();
   await expect.poll(() => page.evaluate(() => {
     const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
     return adapter.map.getLayoutProperty('hill-country-line', 'visibility');

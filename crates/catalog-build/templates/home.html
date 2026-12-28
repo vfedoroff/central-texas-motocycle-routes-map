@@ -16,7 +16,7 @@
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="{{ branding.region_description }} motorcycle route preview on {{ branding.site_title }}">
+    <meta property="og:image:alt" content="Overview map of {{ branding.region_description }} motorcycle routes on {{ branding.site_title }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ img }}">
     {% else %}
@@ -62,10 +62,10 @@
             <div class="pinned-notice-body">
                 <span class="badge badge-announcement">Announcement</span>
                 {% if notice.draft %}<span class="badge badge-draft">Draft</span>{% endif %}
-                <span><strong>{{ notice.title }}</strong> — {{ notice.summary }}</span>
+                <span class="pinned-notice-text"><strong>{{ notice.title }}</strong> &mdash; {{ notice.summary }}</span>
                 <a href="{{ notice.url }}" class="pinned-notice-link">Read update &rarr;</a>
+                <button type="button" id="btn-dismiss-notice" class="pinned-notice-dismiss" aria-label="Dismiss announcement">Dismiss</button>
             </div>
-            <button type="button" id="btn-dismiss-notice" class="pinned-notice-dismiss" aria-label="Dismiss announcement">Dismiss</button>
         </div>
     </div>
     {% endif %}
@@ -75,100 +75,26 @@
             <div>
                 <span class="hero-eyebrow">{{ branding.region_description }}</span>
                 <h1 id="hero-heading" class="hero-title">Curated Paved Motorcycle Routes in {{ branding.region_short }}</h1>
-                <p class="hero-lead">{{ route_count }} vetted routes &amp; corridors, {{ place_count }} scenic stops, free GPX &amp; GeoJSON downloads, Google Maps directions, and live TxDOT road alerts.</p>
+                <p class="hero-lead">{{ route_count }} vetted routes, {{ place_count }} stops, GPX downloads, Google Maps directions, and road alerts.</p>
                 <div class="hero-actions">
-                    <a href="/map/" class="btn-primary">Explore Interactive Map &rarr;</a>
-                    <a href="/blog/" class="btn-secondary">Read Ride Blog</a>
-                </div>
-                <div class="quick-jumps">
-                    <span class="quick-jumps-label">Jump to:</span>
-                    <a href="/routes/" class="jump-chip">All {{ route_count }} Routes</a>
-                    <a href="/places/" class="jump-chip">{{ place_count }} Stops &amp; Places</a>
-                    <a href="/alerts/" class="jump-chip">Road Alerts</a>
-                    <a href="/blog/?type=announcement" class="jump-chip" rel="nofollow">Announcements</a>
-                    <a href="/about/" class="jump-chip">How It Works</a>
+                    <a href="/map/" class="btn btn-primary">Explore Interactive Map &rarr;</a>
+                    <a href="/routes/" class="btn btn-secondary">Browse all routes</a>
                 </div>
             </div>
-            <div class="hero-preview" aria-hidden="true">
-                <div class="hero-preview-header">
-                    <span>Interactive Route Atlas</span>
-                    <span>{{ route_count }} routes · {{ place_count }} places</span>
-                </div>
-                <svg viewBox="0 0 320 180">
-                    <path d="M 35 120 Q 95 60 170 90 T 285 65" fill="none" stroke="#e74c3c" stroke-width="3.5" stroke-linecap="round" />
-                    <path d="M 60 40 C 110 30, 130 120, 195 140" fill="none" stroke="#2980b9" stroke-width="3" stroke-linecap="round" />
-                    <path d="M 140 145 C 185 110, 235 130, 270 115" fill="none" stroke="#27ae60" stroke-width="3" stroke-linecap="round" />
-                    <path d="M 110 75 C 125 50, 165 55, 155 95 C 145 120, 100 105, 110 75 Z" fill="none" stroke="#6453B8" stroke-width="3" />
-                    <circle cx="132" cy="74" r="5" fill="#e74c3c" />
-                    <text x="16" y="164" fill="currentColor" font-size="12" opacity="0.7">Austin · Hill Country · Llano · Bandera</text>
-                </svg>
-            </div>
-        </section>
-
-        <section aria-labelledby="pillars-heading">
-            <div class="section-head">
-                <h2 id="pillars-heading" class="section-title">What You Can Do on Ride Atlas</h2>
-            </div>
-            <div class="pillars-grid">
-                <article class="pillar-card">
-                    <div>
-                        <span class="pillar-kicker">Interactive Map (/map/)</span>
-                        <h3 class="pillar-title">1. Plan &amp; Navigate Routes</h3>
-                        <p class="pillar-desc">Filter {{ route_count }} paved loops and corridors, view {{ place_count }} stops, check live TxDOT alerts, open Google Maps, or download GPX.</p>
-                    </div>
-                    <a href="/map/" class="pillar-cta">Open Interactive Map &rarr;</a>
-                </article>
-                <article class="pillar-card">
-                    <div>
-                        <span class="pillar-kicker">Announcements (/blog/)</span>
-                        <h3 class="pillar-title">2. Announcements &amp; Updates</h3>
-                        <p class="pillar-desc">Read project updates, new route additions, and curated notices highlighted for {{ branding.region_short }} riders.</p>
-                    </div>
-                    <a href="/blog/?type=announcement" class="pillar-cta" rel="nofollow">View Announcements &rarr;</a>
-                </article>
-                <article class="pillar-card">
-                    <div>
-                        <span class="pillar-kicker">Stories (/blog/)</span>
-                        <h3 class="pillar-title">3. Ride Stories &amp; Guides</h3>
-                        <p class="pillar-desc">Read ride notes, trip reports, and road write-ups—each linked directly to the routes on the map.</p>
-                    </div>
-                    <a href="/blog/?type=story" class="pillar-cta" rel="nofollow">Read Ride Stories &rarr;</a>
-                </article>
-            </div>
-        </section>
-
-        {% if !featured_routes.is_empty() %}
-        <section aria-labelledby="featured-heading">
-            <div class="section-head">
-                <h2 id="featured-heading" class="section-title">Featured Starter Rides</h2>
-                <a href="/routes/" class="section-link">Browse all {{ route_count }} routes &rarr;</a>
-            </div>
-            <div class="featured-grid">
-                {% for route in &featured_routes %}
-                <a href="{{ route.page_url }}" class="route-card">
-                    <div class="route-card-media">
-                        <img src="{{ route.card_image_url }}" srcset="{{ route.card_image_url }} 640w, {{ route.jpg_image_url }} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" alt="{{ route.title }} route map preview" class="route-card-img" loading="lazy" decoding="async" width="640" height="336">
-                        <span class="route-card-badge">
-                            <span class="route-color-dot" style="background-color: {{ route.color }};"></span>
-                            {{ route.distance_label }} · {{ route.route_type_label }}
-                        </span>
-                    </div>
-                    <div class="route-card-body">
-                        <div class="route-card-meta">
-                            <span>{{ route.category }}</span>
-                        </div>
-                        <h3 class="route-card-title">{{ route.title }}</h3>
-                        <p class="route-card-summary">{{ route.summary }}</p>
-                    </div>
+            <div class="hero-preview">
+                <a href="/map/" class="hero-preview-link" aria-label="Open interactive map of {{ route_count }} routes">
+                    <img src="{{ overview_image_url }}" alt="Overview map of curated {{ branding.region_short }} motorcycle routes" class="hero-preview-img" width="1200" height="630" fetchpriority="high" decoding="async">
                 </a>
-                {% endfor %}
+                <div class="hero-preview-caption">
+                    <span>{{ route_count }} routes &middot; {{ place_count }} places</span>
+                    <a href="/sources/#usgs">Map: USGS</a>
+                </div>
             </div>
         </section>
-        {% endif %}
 
         <section aria-labelledby="latest-posts-heading">
             <div class="section-head">
-                <h2 id="latest-posts-heading" class="section-title">Latest Announcements &amp; Stories</h2>
+                <h2 id="latest-posts-heading" class="section-title">{{ recent_posts_heading }}</h2>
                 <a href="/blog/" class="section-link">All posts &amp; RSS &rarr;</a>
             </div>
             {% if recent_posts.is_empty() %}
@@ -212,6 +138,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>

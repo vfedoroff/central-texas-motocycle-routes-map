@@ -112,32 +112,47 @@ fn valid_town(town: &Town) -> bool {
         && town.coordinates[1].abs() <= 85.0
 }
 
-pub(crate) fn draw_towns(
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_towns_in_panel(
     image: &mut RgbImage,
     font: &fontdue::Font,
     viewport: &MapViewport,
     coords: &[[f64; 2]],
     dir: &Path,
+    y_offset: f64,
+    panel_height: f64,
     fetch: impl FnMut(&str) -> Result<Vec<u8>>,
 ) -> Result<()> {
     let towns =
         load_towns(viewport, dir, fetch).context("USGS geographic town labels unavailable")?;
-    let route: Vec<_> = coords.iter().copied().map(|p| viewport.pixel(p)).collect();
+    let route: Vec<_> = coords
+        .iter()
+        .copied()
+        .map(|p| viewport.pixel_in(p, 2400.0, panel_height))
+        .collect();
     let mut candidates: Vec<_> = towns
         .iter()
         .map(|town| {
-            let pixel = viewport.pixel(town.coordinates);
-            let distance = route
-                .windows(2)
-                .map(|s| segment_distance(pixel, s[0], s[1]))
-                .fold(f64::INFINITY, f64::min);
+            let pixel = viewport.pixel_in(town.coordinates, 2400.0, panel_height);
+            let distance = if route.len() >= 2 {
+                route
+                    .windows(2)
+                    .map(|s| segment_distance(pixel, s[0], s[1]))
+                    .fold(f64::INFINITY, f64::min)
+            } else if let Some(first) = route.first() {
+                (pixel[0] - first[0]).hypot(pixel[1] - first[1])
+            } else {
+                f64::INFINITY
+            };
             (town, pixel, distance)
         })
         .collect();
     candidates.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.name.cmp(&b.0.name)));
+    let max_y = (panel_height - 40.0).max(40.0);
+    let max_dist = if route.len() >= 2 { 240.0 } else { 900.0 };
     let mut occupied: Vec<[f64; 4]> = Vec::new();
     for (town, [x, y], distance) in candidates {
-        if distance > 240.0 || !(30.0..2370.0).contains(&x) || !(30.0..810.0).contains(&y) {
+        if distance > max_dist || !(30.0..2370.0).contains(&x) || !(30.0..max_y).contains(&y) {
             continue;
         }
         let width: f64 = town
@@ -146,7 +161,7 @@ pub(crate) fn draw_towns(
             .map(|c| f64::from(font.metrics(c, 30.0).advance_width))
             .sum();
         let left = (x + 18.0).min(2370.0 - width);
-        let baseline = y + 340.0 - 18.0;
+        let baseline = y + y_offset - 18.0;
         let rect = [
             left - 8.0,
             baseline - 38.0,
@@ -162,15 +177,15 @@ pub(crate) fn draw_towns(
         // Halo and a small geographic point keep labels readable above terrain and route strokes.
         stroke(
             image,
-            [x, y + 340.0],
-            [x, y + 340.0],
+            [x, y + y_offset],
+            [x, y + y_offset],
             5.0,
             Rgb([255, 255, 255]),
         );
         stroke(
             image,
-            [x, y + 340.0],
-            [x, y + 340.0],
+            [x, y + y_offset],
+            [x, y + y_offset],
             2.5,
             Rgb([60, 66, 65]),
         );

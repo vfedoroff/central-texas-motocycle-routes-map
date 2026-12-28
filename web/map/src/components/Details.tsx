@@ -6,6 +6,7 @@ import {
   displayDatesSuffix,
   displaySourceLabel,
   displaySourceUrl,
+  isCuratedAlert,
   matchingAlertsForRoute,
 } from '../conditions';
 import { placeGoogleMapsUrl } from '../search';
@@ -655,7 +656,11 @@ export function Details(props: DetailsProps) {
           {matchingAlerts.length > 0 && (
             <div class="detail-conditions-box" role="region" aria-label="Conditions along route">
               <div class="detail-conditions-header">
-                <strong>⚠ {matchingAlerts.length} road condition(s) near this route</strong>
+                <strong>
+                  ⚠ {matchingAlerts.length}{' '}
+                  {matchingAlerts.length === 1 ? 'road condition' : 'road conditions'} near this
+                  route
+                </strong>
               </div>
               <ul class="detail-conditions-list">
                 {matchingAlerts.map((a) => {
@@ -670,6 +675,15 @@ export function Details(props: DetailsProps) {
                     <li key={fid} class="detail-condition-item">
                       <span class={badge.cls}>{badge.label}</span>
                       <span class="detail-condition-road">{a.road}</span>
+                      <span
+                        class={
+                          isCuratedAlert(a)
+                            ? 'source-type-badge is-curated'
+                            : 'source-type-badge is-live'
+                        }
+                      >
+                        {isCuratedAlert(a) ? 'Curated local' : 'Live TxDOT'}
+                      </span>
                       {limits && <span class="detail-condition-limits"> ({limits})</span>}
                       {a.desc && <span class="detail-condition-desc"> — {a.desc}</span>}
                       {a.detour && <span class="detail-condition-detour"> · Detour in place</span>}
@@ -854,25 +868,31 @@ export function Details(props: DetailsProps) {
           {detail.author_note && (
             <section class="detail-notes">
               <h3 class="section-title">Ride notes</h3>
-              <div class="note-meta">
-                <p>
-                  <strong>Visit status: </strong>
-                  {capitalizeFirst(detail.author_note.visit_status)}
-                </p>
-                {detail.author_note.recommendation && (
-                  <p>
-                    <strong>Recommendation: </strong>
-                    {capitalizeFirst(detail.author_note.recommendation)}
-                  </p>
-                )}
-                {detail.author_note.visited_on && (
-                  <p>
-                    <strong>Visited on: </strong>
-                    {detail.author_note.visited_on}
-                  </p>
-                )}
-              </div>
-              <p class="author-note-text">{detail.author_note.text}</p>
+              {(detail.author_note.visit_status === 'visited' ||
+                detail.author_note.recommendation ||
+                detail.author_note.visited_on) && (
+                <div class="note-meta">
+                  {detail.author_note.visit_status === 'visited' && (
+                    <p>
+                      <strong>Visit status: </strong>
+                      Visited
+                    </p>
+                  )}
+                  {detail.author_note.recommendation && (
+                    <p>
+                      <strong>Recommendation: </strong>
+                      {capitalizeFirst(detail.author_note.recommendation)}
+                    </p>
+                  )}
+                  {detail.author_note.visited_on && (
+                    <p>
+                      <strong>Visited on: </strong>
+                      {detail.author_note.visited_on}
+                    </p>
+                  )}
+                </div>
+              )}
+              <p class="author-note-text">{detail.author_note.text.replace(/\*\*/g, '')}</p>
             </section>
           )}
 

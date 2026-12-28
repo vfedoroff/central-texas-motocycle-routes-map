@@ -2,8 +2,8 @@
   "schema_version": 1,
   "id": "shaffer-bend-recreation-area-lcra",
   "title": "Shaffer Bend Recreation Area (LCRA)",
-  "summary": "What you see: Hill Country and upper Lake Travis from the park's high entrance, then shoreline below.",
-  "body_markdown": "Shaffer Bend starts high: the entrance sits on the highest ground in this 508-acre LCRA park, with sweeping views over the Hill Country and the north shore of upper Lake Travis before the park road descends to a sandy shoreline. You get two stops in one — the big overlook-style panorama at the top and pocket beaches at the bottom. About ten miles of trails, including the Lake View Trail, work the ridges between the two. It is reached by CR 343A off RR 1431, a ride that is half the fun.\n\nNearest town: Marble Falls.",
+  "summary": "Hill Country and upper Lake Travis from the park's high entrance, then shoreline below.",
+  "body_markdown": "Shaffer Bend starts high: the entrance sits on the highest ground in this 508-acre LCRA park, with sweeping views over the Hill Country and the north shore of upper Lake Travis before the park road descends to a sandy shoreline. You get two stops in one — the big overlook-style panorama at the top and pocket beaches at the bottom. About ten miles of trails, including the Lake View Trail, work the ridges between the two. It is reached by CR 343A off RR 1431, a ride that is half the fun.\n\nPractical notes: $5 day use — bring cash; park road descends steeply from the entrance viewpoint to the shore.",
   "tags": [
     "viewpoint",
     "marble-falls"
@@ -18,11 +18,7 @@
   "photos": [],
   "related": [],
   "updated_on": "2026-11-27",
-  "author_note": {
-    "visit_status": "planned",
-    "text": "What you see: Hill Country and upper Lake Travis from the park's high entrance, then shoreline below Practical notes: $5 day use — bring cash; park road descends steeply from the entrance viewpoint to the shore",
-    "updated_on": "2026-11-27"
-  },
+  "author_note": null,
   "place_category": "viewpoint",
   "coordinates": [
     -98.1741,

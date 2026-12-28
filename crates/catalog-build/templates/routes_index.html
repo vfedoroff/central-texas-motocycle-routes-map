@@ -62,7 +62,7 @@
                     <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Motorcycle Routes</h1>
                     <p class="hero-lead" style="margin-bottom: 0;">{{ route_count }} curated paved loops and scenic corridors across the Hill Country, each with ride notes, maps, and GPX downloads.</p>
                 </div>
-                <a href="/map/" class="btn-primary">Open on interactive map</a>
+                <a href="/map/" class="btn btn-primary">Open on interactive map</a>
             </div>
 
             <div class="blog-filter-bar">
@@ -70,6 +70,24 @@
                     <label for="routes-search" class="sr-only">Filter routes by name, road, or category</label>
                     <input id="routes-search" type="search" class="directory-search-input" placeholder="Search routes by name or road (e.g. RM 337, Willow City)..." autocomplete="off">
                     <span id="routes-visible-count" class="directory-count" aria-live="polite">Showing {{ route_count }} of {{ route_count }}</span>
+                </div>
+                <div class="directory-filter-controls">
+                    <div class="filter-tabs" role="group" aria-label="Filter routes by ride length">
+                        <button type="button" class="filter-tab is-active" data-duration="all">All lengths</button>
+                        <button type="button" class="filter-tab" data-duration="half-day">Half-day (&lt; 100 mi)</button>
+                        <button type="button" class="filter-tab" data-duration="full-day">Full-day (100+ mi)</button>
+                    </div>
+                    {% if !start_towns.is_empty() %}
+                    <div>
+                        <label for="routes-start-town" class="sr-only">Filter routes by starting town</label>
+                        <select id="routes-start-town" class="directory-select">
+                            <option value="all">All starting towns</option>
+                            {% for town in &start_towns %}
+                            <option value="{{ town.slug }}">{{ town.label }} ({{ town.count }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
                 </div>
                 {% if !categories.is_empty() %}
                 <div class="filter-tabs" role="group" aria-label="Filter routes by category">
@@ -88,12 +106,12 @@
             {% else %}
             <div class="featured-grid routes-directory-grid" id="routes-grid">
                 {% for route in &routes %}
-                <a href="{{ route.page_url }}" class="route-card" data-category="{{ route.category_slug }}" data-search="{{ route.title }} {{ route.via }} {{ route.category }} {{ route.summary }}">
+                <a href="{{ route.page_url }}" class="route-card" data-category="{{ route.category_slug }}" data-duration="{{ route.duration_bucket }}" data-start="{{ route.start_town_slug }}" data-search="{{ route.title }} {{ route.via }} {{ route.start_town }} {{ route.category }} {{ route.summary }}">
                     <div class="route-card-media">
-                        <img src="{{ route.card_image_url }}" srcset="{{ route.card_image_url }} 640w, {{ route.jpg_image_url }} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" alt="{{ route.title }} route map preview" class="route-card-img"{% if route.lazy_image %} loading="lazy"{% endif %}{% if route.eager_high_priority %} fetchpriority="high"{% endif %} decoding="async" width="640" height="336">
+                        <img src="{{ route.card_image_url }}" srcset="{{ route.card_image_url }} 640w, {{ route.jpg_image_url }} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 1199px) 50vw, 33vw" alt="{{ route.title }} route map preview" class="route-card-img"{% if route.lazy_image %} loading="lazy"{% endif %}{% if route.eager_high_priority %} fetchpriority="high"{% endif %} decoding="async" width="640" height="336">
                         <span class="route-card-badge">
                             <span class="route-color-dot" style="background-color: {{ route.color }};"></span>
-                            {{ route.distance_label }} · {{ route.route_type_label }}
+                            {{ route.distance_label }} &middot; {{ route.route_type_label }}
                         </span>
                     </div>
                     <div class="route-card-body">
@@ -112,8 +130,8 @@
                         </div>
                         <h2 class="route-card-title">{{ route.title }}</h2>
                         <p class="route-card-summary">{{ route.summary }}</p>
-                        {% if !route.via.is_empty() %}
-                        <p class="route-card-via">Via {{ route.via }}</p>
+                        {% if !route.via_short.is_empty() %}
+                        <p class="route-card-via">Via {{ route.via_short }}</p>
                         {% endif %}
                     </div>
                 </a>
@@ -140,6 +158,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
@@ -147,22 +166,38 @@
 
     <script>
       (function () {
-        var buttons = document.querySelectorAll('.filter-tab[data-filter]');
+        var catButtons = document.querySelectorAll('.filter-tab[data-filter]');
+        var durButtons = document.querySelectorAll('.filter-tab[data-duration]');
+        var startSelect = document.getElementById('routes-start-town');
         var searchInput = document.getElementById('routes-search');
         var countEl = document.getElementById('routes-visible-count');
         var cards = document.querySelectorAll('#routes-grid .route-card[data-category]');
         var emptyEl = document.getElementById('routes-filter-empty');
         var total = cards.length;
         var activeCategory = 'all';
+        var activeDuration = 'all';
+        var activeStart = 'all';
+
+        function syncUrl() {
+          if (!window.history || !window.history.replaceState) return;
+          var p = new URLSearchParams();
+          if (activeCategory !== 'all') p.set('category', activeCategory);
+          if (activeDuration !== 'all') p.set('duration', activeDuration);
+          if (activeStart !== 'all') p.set('start', activeStart);
+          var qs = p.toString();
+          window.history.replaceState(null, '', qs ? '/routes/?' + qs : '/routes/');
+        }
 
         function applyFilters() {
           var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
           var visible = 0;
           cards.forEach(function (card) {
             var catOk = activeCategory === 'all' || card.getAttribute('data-category') === activeCategory;
+            var durOk = activeDuration === 'all' || card.getAttribute('data-duration') === activeDuration;
+            var startOk = activeStart === 'all' || card.getAttribute('data-start') === activeStart;
             var haystack = (card.getAttribute('data-search') || '').toLowerCase();
             var queryOk = !query || haystack.indexOf(query) !== -1;
-            var show = catOk && queryOk;
+            var show = catOk && durOk && startOk && queryOk;
             card.style.display = show ? '' : 'none';
             if (show) visible++;
           });
@@ -176,14 +211,14 @@
 
         function setCategory(category) {
           var matched = false;
-          buttons.forEach(function (btn) {
+          catButtons.forEach(function (btn) {
             var active = btn.getAttribute('data-filter') === category;
             btn.classList.toggle('is-active', active);
             if (active) matched = true;
           });
           if (!matched) {
             category = 'all';
-            buttons.forEach(function (btn) {
+            catButtons.forEach(function (btn) {
               btn.classList.toggle('is-active', btn.getAttribute('data-filter') === 'all');
             });
           }
@@ -191,25 +226,60 @@
           applyFilters();
         }
 
-        buttons.forEach(function (btn) {
+        function setDuration(duration) {
+          var matched = false;
+          durButtons.forEach(function (btn) {
+            var active = btn.getAttribute('data-duration') === duration;
+            btn.classList.toggle('is-active', active);
+            if (active) matched = true;
+          });
+          if (!matched) {
+            duration = 'all';
+            durButtons.forEach(function (btn) {
+              btn.classList.toggle('is-active', btn.getAttribute('data-duration') === 'all');
+            });
+          }
+          activeDuration = duration;
+          applyFilters();
+        }
+
+        catButtons.forEach(function (btn) {
           btn.addEventListener('click', function () {
-            var category = btn.getAttribute('data-filter');
-            setCategory(category);
-            var url = category === 'all' ? '/routes/' : '/routes/?category=' + encodeURIComponent(category);
-            if (window.history && window.history.replaceState) {
-              window.history.replaceState(null, '', url);
-            }
+            setCategory(btn.getAttribute('data-filter'));
+            syncUrl();
           });
         });
+
+        durButtons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setDuration(btn.getAttribute('data-duration'));
+            syncUrl();
+          });
+        });
+
+        if (startSelect) {
+          startSelect.addEventListener('change', function () {
+            activeStart = startSelect.value || 'all';
+            applyFilters();
+            syncUrl();
+          });
+        }
 
         if (searchInput) {
           searchInput.addEventListener('input', applyFilters);
         }
 
         var params = new URLSearchParams(window.location.search);
-        var initial = params.get('category');
-        if (initial) {
-          setCategory(initial);
+        if (params.get('category')) setCategory(params.get('category'));
+        if (params.get('duration')) setDuration(params.get('duration'));
+        if (params.get('start') && startSelect) {
+          var initialStart = params.get('start');
+          var hasOpt = Array.prototype.some.call(startSelect.options, function (o) { return o.value === initialStart; });
+          if (hasOpt) {
+            startSelect.value = initialStart;
+            activeStart = initialStart;
+            applyFilters();
+          }
         }
       })();
     </script>

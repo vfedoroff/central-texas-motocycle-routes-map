@@ -130,7 +130,7 @@ fn draw_warning_triangle(image: &mut RgbImage, cx: f64, cy: f64, size: f64, fill
 
 /// Bump this constant whenever rendered preview layout, fonts, or styling changes
 /// so `.cache/social-renders/` invalidates stale images automatically.
-pub const RENDERER_VERSION: u32 = 1;
+pub const RENDERER_VERSION: u32 = 2;
 
 const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
 const JPEG_MAGIC: &[u8] = b"\xFF\xD8";
@@ -207,6 +207,39 @@ pub struct RenderedPreview {
     pub card_jpg_filename: String,
 }
 
+pub fn render_cache_key_overview(routes: &[(&[[f64; 2]], &str)]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(RENDERER_VERSION.to_le_bytes());
+    hasher.update(b"\0overview\0");
+    hasher.update((routes.len() as u64).to_le_bytes());
+    for &(coords, color) in routes {
+        hash_str(&mut hasher, color.strip_prefix('#').unwrap_or(color));
+        hasher.update((coords.len() as u64).to_le_bytes());
+        for &[lon, lat] in coords {
+            hasher.update(lon.to_bits().to_le_bytes());
+            hasher.update(lat.to_bits().to_le_bytes());
+        }
+    }
+    hex_encode(&hasher.finalize())
+}
+
+pub fn render_cache_key_place(
+    coord: [f64; 2],
+    title: &str,
+    category_label: &str,
+    town: &str,
+) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(RENDERER_VERSION.to_le_bytes());
+    hasher.update(b"\0place\0");
+    hasher.update(coord[0].to_bits().to_le_bytes());
+    hasher.update(coord[1].to_bits().to_le_bytes());
+    hash_str(&mut hasher, title);
+    hash_str(&mut hasher, category_label);
+    hash_str(&mut hasher, town);
+    hex_encode(&hasher.finalize())
+}
+
 /// Compute a 12-character lowercase hex SHA-256 fingerprint for asset cache busting.
 pub fn fingerprint_bytes(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
@@ -236,7 +269,7 @@ fn render_or_reuse_cached<F>(
     render_fn: F,
 ) -> Result<RenderedPreview>
 where
-    F: FnOnce() -> Result<RgbImage>,
+    F: FnOnce() -> Result<(RgbImage, RgbImage)>,
 {
     let stem = preview_stem(png_path)?;
     let entry_dir = render_cache_dir.join(cache_key);
@@ -261,8 +294,8 @@ where
         });
     }
 
-    let image = render_fn()?;
-    let (jpg_bytes, card_bytes) = save_preview_variants(&image, png_path)?;
+    let (og_image, map_image) = render_fn()?;
+    let (jpg_bytes, card_bytes) = save_preview_variants(&og_image, &map_image, png_path)?;
     let jpg_filename = format!("{stem}.{}.jpg", fingerprint_bytes(&jpg_bytes));
     let card_jpg_filename = format!("{stem}-card.{}.jpg", fingerprint_bytes(&card_bytes));
     fs::write(png_path.with_file_name(&jpg_filename), &jpg_bytes)?;
@@ -281,6 +314,172 @@ where
     Ok(RenderedPreview {
         jpg_filename,
         card_jpg_filename,
+    })
+}
+
+fn fill_rect(image: &mut RgbImage, x0: u32, y0: u32, x1: u32, y1: u32, color: Rgb<u8>) {
+    let x1 = x1.min(image.width());
+    let y1 = y1.min(image.height());
+    for y in y0..y1 {
+        for x in x0..x1 {
+            image.put_pixel(x, y, color);
+        }
+    }
+}
+
+fn blend_rect(
+    image: &mut RgbImage,
+    x0: u32,
+    y0: u32,
+    x1: u32,
+    y1: u32,
+    color: Rgb<u8>,
+    alpha: f32,
+) {
+    let x1 = x1.min(image.width());
+    let y1 = y1.min(image.height());
+    for y in y0..y1 {
+        for x in x0..x1 {
+            let px = image.get_pixel_mut(x, y);
+            for ch in 0..3 {
+                px[ch] = (f32::from(px[ch]) * (1.0 - alpha) + f32::from(color[ch]) * alpha) as u8;
+            }
+        }
+    }
+}
+
+fn draw_place_pin(image: &mut RgbImage, cx: f64, cy: f64, fill: Rgb<u8>) {
+    stroke(image, [cx, cy], [cx, cy], 32.0, Rgb([255, 255, 255]));
+    stroke(image, [cx, cy], [cx, cy], 22.0, fill);
+    stroke(image, [cx, cy], [cx, cy], 8.0, Rgb([255, 255, 255]));
+}
+
+fn fit_font_size(font: &fontdue::Font, text: &str, max_size: f32, max_width: f32) -> f32 {
+    let unit_width = text
+        .chars()
+        .map(|c| font.metrics(c, 1.0).advance_width)
+        .sum::<f32>()
+        .max(1.0);
+    max_size.min(max_width / unit_width)
+}
+
+fn draw_og_overlay(base: &RgbImage, font: &fontdue::Font, title: &str, subtitle: &str) -> RgbImage {
+    let mut og = base.clone();
+    fill_rect(&mut og, 0, 0, 2400, 250, Rgb([248, 250, 252]));
+    fill_rect(&mut og, 0, 248, 2400, 252, Rgb([226, 232, 240]));
+    let title_size = fit_font_size(font, title, 92.0, 2120.0);
+    draw_text(&mut og, font, title, 120, 145, title_size);
+    draw_text_color(&mut og, font, subtitle, 120, 215, 42.0, Rgb([71, 85, 105]));
+    blend_rect(&mut og, 0, 1185, 2400, 1260, Rgb([248, 250, 252]), 0.88);
+    draw_text(&mut og, font, "RIDE ATLAS", 60, 1235, 30.0);
+    draw_text(
+        &mut og,
+        font,
+        "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
+        750,
+        1235,
+        26.0,
+    );
+    og
+}
+
+/// Render the 1200x630 Central Texas route overview map for the Home hero and OG card.
+pub fn render_overview_image(
+    routes: &[(&[[f64; 2]], &str)],
+    path: &Path,
+    cache_dir: &Path,
+) -> Result<RenderedPreview> {
+    let key = render_cache_key_overview(routes);
+    let render_cache_dir = render_cache_dir_for(cache_dir);
+    render_or_reuse_cached(&render_cache_dir, &key, path, || {
+        let central_pts: Vec<[f64; 2]> = routes
+            .iter()
+            .flat_map(|(coords, _)| coords.iter().copied())
+            .filter(|&[lon, lat]| (-100.5..=-96.5).contains(&lon) && (29.0..=31.8).contains(&lat))
+            .collect();
+        let requested = if central_pts.len() >= 2 {
+            MapViewport::for_full_route(&central_pts)?
+        } else {
+            let all_pts: Vec<[f64; 2]> = routes
+                .iter()
+                .flat_map(|(coords, _)| coords.iter().copied())
+                .collect();
+            if all_pts.len() >= 2 {
+                MapViewport::for_full_route(&all_pts)?
+            } else {
+                MapViewport::for_full_route(DEFAULT_ALERTS_VIEWPORT_POINTS)?
+            }
+        };
+        let (background, viewport) =
+            load_background_sized(&requested, cache_dir, FULL_EXPORT_WIDTH, FULL_EXPORT_HEIGHT)?;
+        let mut map = image::imageops::resize(
+            &background,
+            MAP_WIDTH,
+            FULL_MAP_HEIGHT,
+            image::imageops::FilterType::Lanczos3,
+        );
+        for (coords, color) in routes {
+            let route_color = parse_hex_color(color, Rgb([60, 80, 100]));
+            let projected: Vec<_> = coords
+                .iter()
+                .map(|&p| viewport.pixel_in(p, f64::from(MAP_WIDTH), f64::from(FULL_MAP_HEIGHT)))
+                .collect();
+            for segment in projected.windows(2) {
+                stroke(&mut map, segment[0], segment[1], 7.0, Rgb([255, 255, 255]));
+            }
+            for segment in projected.windows(2) {
+                stroke(&mut map, segment[0], segment[1], 4.5, route_color);
+            }
+        }
+        let font = fontdue::Font::from_bytes(
+            include_bytes!("../../assets/fonts/Roboto.ttf") as &[u8],
+            fontdue::FontSettings::default(),
+        )
+        .map_err(|e| anyhow::anyhow!(e))?;
+        let subtitle = format!(
+            "{} curated paved motorcycle routes · Central Texas",
+            routes.len()
+        );
+        let og = draw_og_overlay(&map, &font, "Ride Atlas", &subtitle);
+        Ok((og, map))
+    })
+}
+
+/// Render a 1200x630 static map preview and branded OG card for an individual place.
+pub fn render_place_image(
+    coord: [f64; 2],
+    title: &str,
+    category_label: &str,
+    town: &str,
+    path: &Path,
+    cache_dir: &Path,
+) -> Result<RenderedPreview> {
+    let key = render_cache_key_place(coord, title, category_label, town);
+    let render_cache_dir = render_cache_dir_for(cache_dir);
+    render_or_reuse_cached(&render_cache_dir, &key, path, || {
+        let requested = MapViewport::for_place(coord)?;
+        let (background, viewport) =
+            load_background_sized(&requested, cache_dir, FULL_EXPORT_WIDTH, FULL_EXPORT_HEIGHT)?;
+        let mut map = image::imageops::resize(
+            &background,
+            MAP_WIDTH,
+            FULL_MAP_HEIGHT,
+            image::imageops::FilterType::Lanczos3,
+        );
+        let [px, py] = viewport.pixel_in(coord, f64::from(MAP_WIDTH), f64::from(FULL_MAP_HEIGHT));
+        draw_place_pin(&mut map, px, py, Rgb([220, 38, 38]));
+        let font = fontdue::Font::from_bytes(
+            include_bytes!("../../assets/fonts/Roboto.ttf") as &[u8],
+            fontdue::FontSettings::default(),
+        )
+        .map_err(|e| anyhow::anyhow!(e))?;
+        let subtitle = if town.is_empty() {
+            format!("{category_label} · Texas")
+        } else {
+            format!("{category_label} · {town}")
+        };
+        let og = draw_og_overlay(&map, &font, title, &subtitle);
+        Ok((og, map))
     })
 }
 
@@ -375,11 +574,12 @@ pub fn render_alerts_image(
             1235,
             26.0,
         );
-        Ok(image)
+        let map_only = image.clone();
+        Ok((image, map_only))
     })
 }
 
-/// Render a route over a cached USGS National Map export.
+/// Render a route: branded 1200x630 PNG for OG/social cards and clean map-only JPEGs for page/cards.
 pub fn render_route_image(
     coords: &[[f64; 2]],
     color: &str,
@@ -391,110 +591,87 @@ pub fn render_route_image(
     let key = render_cache_key_route(coords, color, title, distance);
     let render_cache_dir = render_cache_dir_for(cache_dir);
     render_or_reuse_cached(&render_cache_dir, &key, path, || {
-        let mut image = RgbImage::from_pixel(2400, 1260, Rgb([246, 248, 245]));
         let color = color.strip_prefix('#').unwrap_or(color);
         let route_color = parse_hex_color(color, Rgb([60, 80, 100]));
-        let requested = MapViewport::for_route(coords)?;
-        let (background, viewport) = load_background(&requested, cache_dir)?;
-        let background = image::imageops::resize(
+        let requested = MapViewport::for_full_route(coords)?;
+        let (background, viewport) =
+            load_background_sized(&requested, cache_dir, FULL_EXPORT_WIDTH, FULL_EXPORT_HEIGHT)?;
+        let mut map = image::imageops::resize(
             &background,
             MAP_WIDTH,
-            MAP_HEIGHT,
+            FULL_MAP_HEIGHT,
             image::imageops::FilterType::Lanczos3,
         );
-        image::imageops::replace(&mut image, &background, 0, 340);
         let projected: Vec<_> = coords
             .iter()
-            .map(|&p| {
-                let [x, y] = viewport.pixel(p);
-                [x, y + 340.0]
-            })
+            .map(|&p| viewport.pixel_in(p, f64::from(MAP_WIDTH), f64::from(FULL_MAP_HEIGHT)))
             .collect();
-        {
-            for segment in projected.windows(2) {
-                stroke(
-                    &mut image,
-                    segment[0],
-                    segment[1],
-                    13.0,
-                    Rgb([255, 255, 255]),
-                );
-            }
-            for segment in projected.windows(2) {
-                stroke(&mut image, segment[0], segment[1], 7.0, route_color);
-            }
-            stroke(
-                &mut image,
-                projected[0],
-                projected[0],
-                27.0,
-                Rgb([255, 255, 255]),
-            );
-            stroke(
-                &mut image,
-                projected[0],
-                projected[0],
-                18.0,
-                Rgb([32, 46, 40]),
-            );
-            stroke(
-                &mut image,
-                projected[0],
-                projected[0],
-                7.0,
-                Rgb([255, 255, 255]),
-            );
+        for segment in projected.windows(2) {
+            stroke(&mut map, segment[0], segment[1], 13.0, Rgb([255, 255, 255]));
         }
+        for segment in projected.windows(2) {
+            stroke(&mut map, segment[0], segment[1], 7.0, route_color);
+        }
+        stroke(
+            &mut map,
+            projected[0],
+            projected[0],
+            27.0,
+            Rgb([255, 255, 255]),
+        );
+        stroke(
+            &mut map,
+            projected[0],
+            projected[0],
+            18.0,
+            Rgb([32, 46, 40]),
+        );
+        stroke(
+            &mut map,
+            projected[0],
+            projected[0],
+            7.0,
+            Rgb([255, 255, 255]),
+        );
         let font = fontdue::Font::from_bytes(
             include_bytes!("../../assets/fonts/Roboto.ttf") as &[u8],
             fontdue::FontSettings::default(),
         )
         .map_err(|e| anyhow::anyhow!(e))?;
-        crate::social_places::draw_towns(
-            &mut image,
+        crate::social_places::draw_towns_in_panel(
+            &mut map,
             &font,
             &viewport,
             coords,
             cache_dir,
+            0.0,
+            f64::from(FULL_MAP_HEIGHT),
             fetch_map_asset,
         )?;
-        let title_size = (105.0_f32).min(
-            2100.0
-                / title
-                    .chars()
-                    .map(|c| font.metrics(c, 1.0).advance_width)
-                    .sum::<f32>()
-                    .max(1.0),
-        );
-        draw_text(&mut image, &font, title, 150, 210, title_size);
-        draw_text(
-            &mut image,
+        let og = draw_og_overlay(
+            &map,
             &font,
+            title,
             &format!("{distance:.1} miles · Central Texas"),
-            150,
-            310,
-            48.0,
         );
-        draw_text(&mut image, &font, "RIDE ATLAS", 60, 1235, 30.0);
-        draw_text(
-            &mut image,
-            &font,
-            "Map services and data available from U.S. Geological Survey, National Geospatial Program.",
-            750,
-            1235,
-            26.0,
-        );
-        Ok(image)
+        Ok((og, map))
     })
 }
 
-/// Save 1200x630 PNG (for Open Graph) and return encoded 1200x630 and 640x336 JPEG bytes.
-fn save_preview_variants(image: &RgbImage, png_path: &Path) -> Result<(Vec<u8>, Vec<u8>)> {
-    let full = image::imageops::resize(image, 1200, 630, image::imageops::FilterType::Lanczos3);
-    full.save(png_path)?;
+/// Save branded 1200x630 PNG (for Open Graph) and clean map-only 1200x630 and 640x336 JPEG bytes.
+fn save_preview_variants(
+    og_image: &RgbImage,
+    map_image: &RgbImage,
+    png_path: &Path,
+) -> Result<(Vec<u8>, Vec<u8>)> {
+    let full_og =
+        image::imageops::resize(og_image, 1200, 630, image::imageops::FilterType::Lanczos3);
+    full_og.save(png_path)?;
 
-    let jpg_bytes = encode_jpeg(&full, 82)?;
-    let card = image::imageops::resize(image, 640, 336, image::imageops::FilterType::Lanczos3);
+    let full_map =
+        image::imageops::resize(map_image, 1200, 630, image::imageops::FilterType::Lanczos3);
+    let jpg_bytes = encode_jpeg(&full_map, 82)?;
+    let card = image::imageops::resize(map_image, 640, 336, image::imageops::FilterType::Lanczos3);
     let card_bytes = encode_jpeg(&card, 82)?;
     Ok((jpg_bytes, card_bytes))
 }
@@ -582,10 +759,13 @@ pub(crate) fn draw_text_color(
 
 const MAP_WIDTH: u32 = 2400;
 const MAP_HEIGHT: u32 = 840;
+const FULL_MAP_HEIGHT: u32 = 1260;
 // Request at final display resolution: cached USGS cartography ignores DPI scaling,
 // so a double-sized export would shrink its labels when the preview is downsampled.
 const EXPORT_WIDTH: u32 = 1200;
 const EXPORT_HEIGHT: u32 = 420;
+const FULL_EXPORT_WIDTH: u32 = 1200;
+const FULL_EXPORT_HEIGHT: u32 = 630;
 const MAP_SERVICE: &str =
     "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export";
 
@@ -643,15 +823,69 @@ impl MapViewport {
         })
     }
 
+    pub fn for_full_route(coords: &[[f64; 2]]) -> Result<Self> {
+        if coords.is_empty()
+            || coords.iter().any(|p| {
+                !p[0].is_finite() || !p[1].is_finite() || p[0].abs() > 180.0 || p[1].abs() > 85.0
+            })
+        {
+            bail!("Cannot generate a geographic preview: empty or invalid route coordinates");
+        }
+        let points: Vec<_> = coords.iter().copied().map(Self::project).collect();
+        let min_x = points.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min);
+        let max_x = points
+            .iter()
+            .map(|p| p[0])
+            .fold(f64::NEG_INFINITY, f64::max);
+        let min_y = points.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min);
+        let max_y = points
+            .iter()
+            .map(|p| p[1])
+            .fold(f64::NEG_INFINITY, f64::max);
+        // Reserve generous margins (especially top for OG overlay crop safety) at 1200x630 aspect.
+        let meters_per_pixel = ((max_x - min_x) / 2000.0)
+            .max((max_y - min_y) / 760.0)
+            .max(2.0);
+        let cx = (min_x + max_x) / 2.0;
+        let cy = (min_y + max_y) / 2.0;
+        Ok(Self {
+            xmin: cx - 1200.0 * meters_per_pixel,
+            xmax: cx + 1200.0 * meters_per_pixel,
+            ymin: cy - 630.0 * meters_per_pixel,
+            ymax: cy + 630.0 * meters_per_pixel,
+        })
+    }
+
+    pub fn for_place(coord: [f64; 2]) -> Result<Self> {
+        let [lon, lat] = coord;
+        if !lon.is_finite() || !lat.is_finite() || lon.abs() > 180.0 || lat.abs() > 85.0 {
+            bail!("Cannot generate a geographic preview: invalid place coordinates");
+        }
+        let [cx, cy] = Self::project(coord);
+        // ~10 km half-width, ~5.25 km half-height so nearby roads and towns give clear context.
+        let half_w = 10_000.0;
+        let half_h = half_w * (630.0 / 1200.0);
+        Ok(Self {
+            xmin: cx - half_w,
+            xmax: cx + half_w,
+            ymin: cy - half_h,
+            ymax: cy + half_h,
+        })
+    }
+
     pub fn pixel(&self, coord: [f64; 2]) -> [f64; 2] {
+        self.pixel_in(coord, f64::from(MAP_WIDTH), f64::from(MAP_HEIGHT))
+    }
+
+    pub fn pixel_in(&self, coord: [f64; 2], width: f64, height: f64) -> [f64; 2] {
         let [x, y] = Self::project(coord);
         [
-            (x - self.xmin) / (self.xmax - self.xmin) * f64::from(MAP_WIDTH),
-            (self.ymax - y) / (self.ymax - self.ymin) * f64::from(MAP_HEIGHT),
+            (x - self.xmin) / (self.xmax - self.xmin) * width,
+            (self.ymax - y) / (self.ymax - self.ymin) * height,
         ]
     }
 
-    fn request_url(&self) -> Result<url::Url> {
+    fn request_url_sized(&self, width: u32, height: u32) -> Result<url::Url> {
         let mut url = url::Url::parse(MAP_SERVICE)?;
         url.query_pairs_mut().extend_pairs([
             (
@@ -660,7 +894,7 @@ impl MapViewport {
             ),
             ("bboxSR", "3857".into()),
             ("imageSR", "3857".into()),
-            ("size", format!("{EXPORT_WIDTH},{EXPORT_HEIGHT}")),
+            ("size", format!("{width},{height}")),
             ("dpi", "96".into()),
             ("format", "png24".into()),
             ("transparent", "false".into()),
@@ -671,10 +905,20 @@ impl MapViewport {
 
     /// Cache identity includes the source, projection, extent, dimensions and label density.
     pub fn cache_paths(&self, dir: &Path) -> Result<(std::path::PathBuf, std::path::PathBuf)> {
-        let key: String = Sha256::digest(self.request_url()?.as_str().as_bytes())
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect();
+        self.cache_paths_sized(dir, EXPORT_WIDTH, EXPORT_HEIGHT)
+    }
+
+    pub fn cache_paths_sized(
+        &self,
+        dir: &Path,
+        width: u32,
+        height: u32,
+    ) -> Result<(std::path::PathBuf, std::path::PathBuf)> {
+        let key: String =
+            Sha256::digest(self.request_url_sized(width, height)?.as_str().as_bytes())
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
         Ok((
             dir.join(format!("{key}.png")),
             dir.join(format!("{key}.json")),
@@ -690,7 +934,17 @@ struct MapExport {
     extent: MapViewport,
 }
 
+#[cfg(test)]
 fn validate_background(bytes: &[u8], viewport: &MapViewport) -> Result<RgbImage> {
+    validate_background_sized(bytes, viewport, EXPORT_WIDTH, EXPORT_HEIGHT)
+}
+
+fn validate_background_sized(
+    bytes: &[u8],
+    viewport: &MapViewport,
+    expected_w: u32,
+    expected_h: u32,
+) -> Result<RgbImage> {
     if ![viewport.xmin, viewport.xmax, viewport.ymin, viewport.ymax]
         .iter()
         .all(|v| v.is_finite())
@@ -700,7 +954,7 @@ fn validate_background(bytes: &[u8], viewport: &MapViewport) -> Result<RgbImage>
         bail!("USGS map has an invalid extent");
     }
     let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)?.into_rgb8();
-    if image.dimensions() != (EXPORT_WIDTH, EXPORT_HEIGHT) {
+    if image.dimensions() != (expected_w, expected_h) {
         bail!(
             "USGS map has unexpected dimensions {:?}",
             image.dimensions()
@@ -729,20 +983,40 @@ fn fetch_map_asset(url: &str) -> Result<Vec<u8>> {
 }
 
 fn load_background(viewport: &MapViewport, dir: &Path) -> Result<(RgbImage, MapViewport)> {
-    load_background_with(viewport, dir, fetch_map_asset).with_context(|| format!(
+    load_background_sized(viewport, dir, EXPORT_WIDTH, EXPORT_HEIGHT)
+}
+
+fn load_background_sized(
+    viewport: &MapViewport,
+    dir: &Path,
+    width: u32,
+    height: u32,
+) -> Result<(RgbImage, MapViewport)> {
+    load_background_with_sized(viewport, dir, width, height, fetch_map_asset).with_context(|| format!(
         "USGS geographic preview unavailable (cache: {}). Check network access or restore the map cache; no outline fallback was generated", dir.display()))
 }
 
+#[cfg(test)]
 fn load_background_with(
     viewport: &MapViewport,
     dir: &Path,
+    fetch: impl FnMut(&str) -> Result<Vec<u8>>,
+) -> Result<(RgbImage, MapViewport)> {
+    load_background_with_sized(viewport, dir, EXPORT_WIDTH, EXPORT_HEIGHT, fetch)
+}
+
+fn load_background_with_sized(
+    viewport: &MapViewport,
+    dir: &Path,
+    width: u32,
+    height: u32,
     mut fetch: impl FnMut(&str) -> Result<Vec<u8>>,
 ) -> Result<(RgbImage, MapViewport)> {
-    let (image_path, extent_path) = viewport.cache_paths(dir)?;
+    let (image_path, extent_path) = viewport.cache_paths_sized(dir, width, height)?;
     if image_path.exists() && extent_path.exists() {
         let cached = (|| -> Result<_> {
             let extent: MapViewport = serde_json::from_slice(&fs::read(&extent_path)?)?;
-            let image = validate_background(&fs::read(&image_path)?, &extent)?;
+            let image = validate_background_sized(&fs::read(&image_path)?, &extent, width, height)?;
             Ok((image, extent))
         })();
         if let Ok(background) = cached {
@@ -754,14 +1028,14 @@ fn load_background_with(
         );
     }
     eprintln!("Fetching USGS preview map for {}", image_path.display());
-    let response = fetch(viewport.request_url()?.as_str())?;
+    let response = fetch(viewport.request_url_sized(width, height)?.as_str())?;
     let export: MapExport = serde_json::from_slice(&response).with_context(|| {
         format!(
             "Invalid USGS export response: {}",
             String::from_utf8_lossy(&response[..response.len().min(500)])
         )
     })?;
-    if (export.width, export.height) != (EXPORT_WIDTH, EXPORT_HEIGHT) {
+    if (export.width, export.height) != (width, height) {
         bail!("USGS export dimensions do not match the request");
     }
     let href = url::Url::parse(&export.href)?;
@@ -769,7 +1043,7 @@ fn load_background_with(
         bail!("USGS export returned an unexpected image host");
     }
     let bytes = fetch(href.as_str())?;
-    let image = validate_background(&bytes, &export.extent)?;
+    let image = validate_background_sized(&bytes, &export.extent, width, height)?;
     fs::create_dir_all(dir)?;
     // Publish the manifest last so interrupted downloads are never valid cache entries.
     let temp_image = image_path.with_extension("png.tmp");
@@ -910,7 +1184,8 @@ mod tests {
         let mut renders = 0;
         let first = render_or_reuse_cached(cache.path(), &key, &png_path, || {
             renders += 1;
-            Ok(RgbImage::from_pixel(120, 63, Rgb([100, 120, 140])))
+            let img = RgbImage::from_pixel(120, 63, Rgb([100, 120, 140]));
+            Ok((img.clone(), img))
         })?;
         assert_eq!(renders, 1);
 
@@ -956,7 +1231,8 @@ mod tests {
         let mut renders = 0;
         render_or_reuse_cached(cache.path(), &key, &png_path, || {
             renders += 1;
-            Ok(RgbImage::from_pixel(120, 63, Rgb([200, 180, 160])))
+            let img = RgbImage::from_pixel(120, 63, Rgb([200, 180, 160]));
+            Ok((img.clone(), img))
         })?;
         assert_eq!(renders, 1);
         assert!(has_valid_magic(&entry.join("full.png"), PNG_MAGIC));

@@ -14,7 +14,7 @@ import { ConditionsPanel, type ConditionsStatusState } from './components/Condit
 import { Controls } from './components/Controls';
 import { Details } from './components/Details';
 import { type FuelDirectoryItem, FuelPanel, parseFuelGeoJson } from './components/FuelPanel';
-import { PrivacyModal } from './components/PrivacyModal';
+import { ConsentBanner, PrivacyModal } from './components/PrivacyModal';
 import { type RepairDirectoryItem, RepairPanel, parseRepairGeoJson } from './components/RepairPanel';
 import { Results } from './components/Results';
 import { routeAlertSummaryMap } from './conditions';
@@ -98,7 +98,7 @@ export function App() {
   const [mobileSnap, setMobileSnap] = useState<'collapsed' | 'half' | 'expanded'>('half');
   const [consent, setConsent] = useState<ConsentStatus>('unset');
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [overflowOpen, setOverflowOpen] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
   const [alertCount, setAlertCount] = useState(0);
   const [conditionsAlerts, setConditionsAlerts] = useState<RoadCondition[]>([]);
   const [conditionsStatus, setConditionsStatus] = useState<ConditionsStatusState>({ kind: 'idle' });
@@ -153,6 +153,22 @@ export function App() {
         if (reqId !== detailReqIdRef.current) return;
         setDetail(data);
         setDetailLoading(false);
+        if (!data.geometry_url && mapRef.current && data.coordinates && data.coordinates.length >= 2) {
+          const [lon, lat] = data.coordinates;
+          mapRef.current.setSelection(key, {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [lon, lat] },
+            properties: {
+              title: data.title,
+              place_category: data.place_category ?? '',
+              summary: data.summary ?? '',
+            },
+          });
+          mapRef.current.fitBounds([
+            [lon - 0.02, lat - 0.02],
+            [lon + 0.02, lat + 0.02],
+          ]);
+        }
         if (data.geometry_url && mapRef.current) {
           fetch(data.geometry_url)
             .then((r) => (r.ok ? r.json() : null))
@@ -160,7 +176,8 @@ export function App() {
               if (reqId !== detailReqIdRef.current) return;
               if (feat && mapRef.current) {
                 mapRef.current.setSelection(key, feat);
-                mapRef.current.reframeSelection();
+                if (data.bounds) mapRef.current.fitBounds(flatToNestedBounds(data.bounds));
+                else mapRef.current.reframeSelection();
               }
             })
             .catch(() => {});
@@ -460,6 +477,7 @@ export function App() {
         lat: o.point![1],
         lon: o.point![0],
         point: o.point,
+        coordinates: o.point,
         category: o.place_category ?? o.category ?? 'other',
         place_category: o.place_category,
       }));
@@ -706,6 +724,17 @@ export function App() {
     setConsent(next);
   };
 
+  const startTownOptions = useMemo(() => {
+    if (!index) return [];
+    const towns = new Set<string>();
+    for (const o of index.objects) {
+      if (o.key.kind === 'route' && o.start_town?.trim()) {
+        towns.add(o.start_town.trim());
+      }
+    }
+    return Array.from(towns).sort((a, b) => a.localeCompare(b));
+  }, [index]);
+
   const sharedControlsProps = {
     panel: st.panel,
     kind: st.filter.kind,
@@ -713,6 +742,8 @@ export function App() {
     categories: st.filter.categories,
     minDistance: st.filter.minDistanceMi,
     maxDistance: st.filter.maxDistanceMi,
+    startTown: st.filter.startTown,
+    startTownOptions,
     savedOnly: st.filter.savedOnly,
     nearbyRoutes: st.nearbyRoutesVisible,
     hasPendingBounds: st.pendingBounds !== null,
@@ -740,6 +771,10 @@ export function App() {
     },
     onMileageChange: (min: number | null, max: number | null) => {
       st.setMileage(min, max);
+      bump();
+    },
+    onStartTownChange: (town: string | null) => {
+      st.setStartTown(town);
       bump();
     },
     onSavedToggle: (savedOnly: boolean) => {
@@ -913,82 +948,49 @@ export function App() {
         ? `${resultKeys.length} places`
         : `${resultKeys.length} routes`;
 
+  const activeLayerCount = [
+    st.routesOverlayVisible,
+    st.placesOverlayVisible,
+    st.conditionsOverlayVisible,
+    st.hillCountryVisible,
+    st.fuelLayerVisible,
+    st.deadZonesLayerVisible,
+    st.repairLayerVisible,
+  ].filter(Boolean).length;
+
   return (
     <div class="app-layout" id="app">
-      <header class="map-top-bar">
-        <a href="/" class="map-brand-link">
-          <span class="map-brand-mark" aria-hidden="true">
-            RA
-          </span>
-          <span class="map-brand-name">Ride Atlas</span>
-        </a>
-        <nav class="map-top-nav" aria-label="Site navigation">
-          <a href="/" class="map-nav-link">
-            Home
+      <header class="site-header map-site-header">
+        <div class="site-header-inner map-site-header-inner">
+          <a href="/" class="brand-link">
+            <span class="brand-mark" aria-hidden="true">
+              RA
+            </span>
+            <span>Ride Atlas</span>
           </a>
-          <a href="/map/" class="map-nav-link is-active" aria-current="page">
-            Map
-          </a>
-          <a href="/routes/" class="map-nav-link">
-            Routes
-          </a>
-          <a href="/places/" class="map-nav-link map-nav-secondary">
-            Places
-          </a>
-          <a href="/alerts/" class="map-nav-link">
-            Alerts
-          </a>
-          <a href="/blog/" class="map-nav-link map-nav-secondary">
-            Blog
-          </a>
-          <a href="/about/" class="map-nav-link map-nav-about">
-            About
-          </a>
-        </nav>
-        <div class="map-top-actions">
-          <button
-            type="button"
-            class="btn-map-overflow"
-            aria-label="More options"
-            aria-expanded={overflowOpen ? 'true' : 'false'}
-            onClick={() => setOverflowOpen((v) => !v)}
-          >
-            ⋯
-          </button>
-          {overflowOpen && (
-            <div class="map-overflow-menu" role="menu">
-              <a href="/places/" class="overflow-menu-item overflow-only-mobile" role="menuitem">
-                Places
-              </a>
-              <a href="/blog/" class="overflow-menu-item overflow-only-mobile" role="menuitem">
-                Blog
-              </a>
-              <a href="/about/" class="overflow-menu-item overflow-only-mobile" role="menuitem">
-                About Ride Atlas
-              </a>
-              <button
-                type="button"
-                class="overflow-menu-item btn-mobile-privacy"
-                role="menuitem"
-                onClick={() => {
-                  (document.querySelector('.btn-map-overflow') as HTMLElement | null)?.focus();
-                  setOverflowOpen(false);
-                  setPrivacyOpen(true);
-                }}
-              >
-                Privacy &amp; Analytics
-              </button>
-              <a
-                class="overflow-menu-item"
-                role="menuitem"
-                href="https://github.com/vfedoroff/central-texas-motocycle-routes-map"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                GitHub ↗
-              </a>
-            </div>
-          )}
+          <nav class="site-nav map-site-nav" aria-label="Main navigation">
+            <a href="/" class="nav-link">
+              Home
+            </a>
+            <a href="/routes/" class="nav-link">
+              Routes
+            </a>
+            <a href="/places/" class="nav-link">
+              Places
+            </a>
+            <a href="/alerts/" class="nav-link">
+              Alerts
+            </a>
+            <a href="/blog/" class="nav-link">
+              Blog
+            </a>
+            <a href="/about/" class="nav-link">
+              About
+            </a>
+            <a href="/map/" class="nav-cta is-active" aria-current="page">
+              Explore Map
+            </a>
+          </nav>
         </div>
       </header>
       <div class="app-body">
@@ -997,6 +999,14 @@ export function App() {
           {renderPanelContent('desktop')}
           <footer class="sidebar-footer">
             <div class="sidebar-footer-links">
+              <a
+                class="project-report-bug-link"
+                href="https://github.com/vfedoroff/central-texas-motocycle-routes-map/issues/new"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Report bug <span aria-hidden="true">↗</span>
+              </a>
               <a
                 class="project-github-link"
                 href="https://github.com/vfedoroff/central-texas-motocycle-routes-map"
@@ -1019,103 +1029,124 @@ export function App() {
 
         <main class="map-container" id="map-root">
           <div id="map-canvas" class="map-canvas" />
-          <div class="map-layer-bar" role="group" aria-label="Map layers">
-            <button
-              type="button"
-              class={st.routesOverlayVisible ? 'layer-pill is-active' : 'layer-pill'}
-              aria-pressed={st.routesOverlayVisible ? 'true' : 'false'}
-              onClick={() => {
-                st.routesOverlayVisible = !st.routesOverlayVisible;
-                mapRef.current?.setRoutesVisible(st.routesOverlayVisible);
-                bump();
-              }}
-            >
-              Routes
-            </button>
-            <button
-              type="button"
-              class={st.placesOverlayVisible ? 'layer-pill is-active' : 'layer-pill'}
-              aria-pressed={st.placesOverlayVisible ? 'true' : 'false'}
-              onClick={() => {
-                st.placesOverlayVisible = !st.placesOverlayVisible;
-                bump();
-              }}
-            >
-              Stops &amp; Places
-            </button>
-            <button
-              type="button"
-              class={st.conditionsOverlayVisible ? 'layer-pill is-active' : 'layer-pill'}
-              aria-pressed={st.conditionsOverlayVisible ? 'true' : 'false'}
-              onClick={() => {
-                st.conditionsOverlayVisible = !st.conditionsOverlayVisible;
-                mapRef.current?.setConditions(
-                  st.conditionsOverlayVisible,
-                  st.conditionsFilter,
-                  false,
-                  st.conditionsOverlayVisible,
-                );
-                bump();
-              }}
-            >
-              {alertCount > 0 ? `Road Alerts (${alertCount})` : 'Road Alerts'}
-            </button>
-            <button
-              type="button"
-              class={st.hillCountryVisible ? 'layer-pill is-active' : 'layer-pill'}
-              aria-pressed={st.hillCountryVisible ? 'true' : 'false'}
-              onClick={() => {
-                st.hillCountryVisible = !st.hillCountryVisible;
-                mapRef.current?.setHillCountry(st.hillCountryVisible);
-                bump();
-              }}
-            >
-              Hill Country
-            </button>
-            <button
-              type="button"
-              class={st.fuelLayerVisible ? 'layer-pill is-active' : 'layer-pill'}
-              aria-pressed={st.fuelLayerVisible ? 'true' : 'false'}
-              onClick={() => {
-                st.fuelLayerVisible = !st.fuelLayerVisible;
-                mapRef.current?.setFuelLayer(st.fuelLayerVisible);
-                bump();
-              }}
-            >
-              ⛽ Fuel
-            </button>
-            <button
-              type="button"
-              class={st.deadZonesLayerVisible ? 'layer-pill is-active' : 'layer-pill'}
-              aria-pressed={st.deadZonesLayerVisible ? 'true' : 'false'}
-              onClick={() => {
-                st.deadZonesLayerVisible = !st.deadZonesLayerVisible;
-                mapRef.current?.setDeadZonesLayer(st.deadZonesLayerVisible);
-                bump();
-              }}
-            >
-              📵 No Cell (FCC)
-            </button>
-            <button
-              type="button"
-              class={st.repairLayerVisible ? 'layer-pill is-active' : 'layer-pill'}
-              aria-pressed={st.repairLayerVisible ? 'true' : 'false'}
-              onClick={() => {
-                st.repairLayerVisible = !st.repairLayerVisible;
-                mapRef.current?.setRepairLayer(st.repairLayerVisible);
-                bump();
-              }}
-            >
-              🔧 Repair
-            </button>
-            {st.viewportBounds && (
+          <div class="map-layers-control">
+            <div class="map-layers-trigger-row">
               <button
                 type="button"
-                class="layer-pill"
-                onClick={() => mapRef.current?.fitBounds(flatToNestedBounds(st.viewportBounds!))}
+                class={layersOpen ? 'btn-map-layers is-open' : 'btn-map-layers'}
+                aria-expanded={layersOpen ? 'true' : 'false'}
+                aria-controls="map-layers-popover"
+                onClick={() => setLayersOpen((v) => !v)}
               >
-                Reset view
+                Layers ({activeLayerCount})
               </button>
+              {st.viewportBounds && (
+                <button
+                  type="button"
+                  class="btn-map-reset"
+                  onClick={() => mapRef.current?.fitBounds(flatToNestedBounds(st.viewportBounds!))}
+                >
+                  Reset view
+                </button>
+              )}
+            </div>
+            {layersOpen && (
+              <div
+                id="map-layers-popover"
+                class="map-layers-popover"
+                role="group"
+                aria-label="Map layers"
+              >
+                <label class="layer-check-row">
+                  <input
+                    type="checkbox"
+                    checked={st.routesOverlayVisible}
+                    onChange={() => {
+                      st.routesOverlayVisible = !st.routesOverlayVisible;
+                      mapRef.current?.setRoutesVisible(st.routesOverlayVisible);
+                      bump();
+                    }}
+                  />
+                  <span>Routes</span>
+                </label>
+                <label class="layer-check-row">
+                  <input
+                    type="checkbox"
+                    checked={st.placesOverlayVisible || st.filter.kind === 'place'}
+                    disabled={st.filter.kind === 'place'}
+                    onChange={() => {
+                      st.placesOverlayVisible = !st.placesOverlayVisible;
+                      bump();
+                    }}
+                  />
+                  <span>Stops &amp; Places</span>
+                </label>
+                <label class="layer-check-row">
+                  <input
+                    type="checkbox"
+                    checked={st.conditionsOverlayVisible}
+                    onChange={() => {
+                      st.conditionsOverlayVisible = !st.conditionsOverlayVisible;
+                      mapRef.current?.setConditions(
+                        st.conditionsOverlayVisible,
+                        st.conditionsFilter,
+                        false,
+                        st.conditionsOverlayVisible,
+                      );
+                      bump();
+                    }}
+                  />
+                  <span>{alertCount > 0 ? `Road Alerts (${alertCount})` : 'Road Alerts'}</span>
+                </label>
+                <label class="layer-check-row">
+                  <input
+                    type="checkbox"
+                    checked={st.hillCountryVisible}
+                    onChange={() => {
+                      st.hillCountryVisible = !st.hillCountryVisible;
+                      mapRef.current?.setHillCountry(st.hillCountryVisible);
+                      bump();
+                    }}
+                  />
+                  <span>Hill Country</span>
+                </label>
+                <label class="layer-check-row">
+                  <input
+                    type="checkbox"
+                    checked={st.fuelLayerVisible}
+                    onChange={() => {
+                      st.fuelLayerVisible = !st.fuelLayerVisible;
+                      mapRef.current?.setFuelLayer(st.fuelLayerVisible);
+                      bump();
+                    }}
+                  />
+                  <span>Fuel</span>
+                </label>
+                <label class="layer-check-row">
+                  <input
+                    type="checkbox"
+                    checked={st.deadZonesLayerVisible}
+                    onChange={() => {
+                      st.deadZonesLayerVisible = !st.deadZonesLayerVisible;
+                      mapRef.current?.setDeadZonesLayer(st.deadZonesLayerVisible);
+                      bump();
+                    }}
+                  />
+                  <span>No Cell (FCC)</span>
+                </label>
+                <label class="layer-check-row">
+                  <input
+                    type="checkbox"
+                    checked={st.repairLayerVisible}
+                    onChange={() => {
+                      st.repairLayerVisible = !st.repairLayerVisible;
+                      mapRef.current?.setRepairLayer(st.repairLayerVisible);
+                      bump();
+                    }}
+                  />
+                  <span>Repair</span>
+                </label>
+              </div>
             )}
           </div>
 
@@ -1167,9 +1198,36 @@ export function App() {
               {...sharedControlsProps}
             />
             {renderPanelContent('mobile')}
+            <footer class="mobile-panel-footer">
+              <a
+                class="project-report-bug-link"
+                href="https://github.com/vfedoroff/central-texas-motocycle-routes-map/issues/new"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Report bug <span aria-hidden="true">↗</span>
+              </a>
+              <button
+                type="button"
+                class="btn-privacy-settings btn-mobile-privacy"
+                onClick={() => setPrivacyOpen(true)}
+              >
+                Privacy &amp; Analytics
+              </button>
+              <a
+                class="project-github-link"
+                href="https://github.com/vfedoroff/central-texas-motocycle-routes-map"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub <span aria-hidden="true">↗</span>
+              </a>
+            </footer>
           </div>
         </section>
       </div>
+
+      <ConsentBanner consent={consent} onSetConsent={handleSetConsent} />
 
       <PrivacyModal
         open={privacyOpen}

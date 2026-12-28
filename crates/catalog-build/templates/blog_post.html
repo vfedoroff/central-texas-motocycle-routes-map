@@ -48,7 +48,9 @@
     </header>
 
     <main class="article-wrap">
-        <a href="/blog/" class="back-link">&larr; Back to Blog</a>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Ride Atlas</a> &rsaquo; <a href="/blog/">Blog</a> &rsaquo; <span aria-current="page">{{ title }}</span>
+        </nav>
 
         <article>
             <header class="article-header">
@@ -126,6 +128,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>

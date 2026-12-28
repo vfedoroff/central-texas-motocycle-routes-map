@@ -50,17 +50,11 @@
       <p class="summary">{{ detail.summary }}</p>
 
       <div class="detail-actions">
-        <a class="btn-primary cta-open-map" href="/map/?kind=road&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
+        <a class="btn btn-primary cta-open-map" href="/map/?kind=road&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
+        {% for link in &detail.navigation_links %}
+          <a class="btn btn-secondary" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>
+        {% endfor %}
       </div>
-
-      {% if !detail.navigation_links.is_empty() %}
-        <div class="nav-links">
-          <strong>Navigation:</strong>
-          {% for link in &detail.navigation_links %}
-            <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>
-          {% endfor %}
-        </div>
-      {% endif %}
     </header>
 
     {% if !detail.body_html.is_empty() %}
@@ -107,6 +101,7 @@
         <a href="/about/">About</a>
         <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
+        <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
         <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>
     </div>

@@ -1,7 +1,7 @@
 use askama::Template;
 use catalog_model::{
     BlogPost, CatalogObject, CatalogPayload, NavigationMode, ObjectDetail, ObjectKind, OutputPhoto,
-    PostKind, ResolvedRoadAdvisory, RouteType,
+    PostKind, ResolvedRoadAdvisory, RouteType, VisitStatus,
 };
 use pulldown_cmark::{Event, Parser, Tag, TagEnd, html};
 use serde_json::{Value, json};
@@ -107,6 +107,93 @@ fn slugify_category(label: &str) -> String {
         slug.pop();
     }
     slug
+}
+
+/// Normalize a route's starting town from its first waypoint / start label for grouping and filters.
+pub fn normalize_start_town(waypoints: &[String], start_label: Option<&str>, id: &str) -> String {
+    let raw = start_label
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| waypoints.first().map(|s| s.as_str()))
+        .unwrap_or("")
+        .trim();
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("liberty hill")
+        || lower.starts_with("183 / tx 29")
+        || lower.starts_with("tx 29 @ cr 200")
+        || lower == "us 183"
+    {
+        return "Liberty Hill".to_string();
+    }
+    if lower.contains("cr 218") || id.starts_with("briggs-") {
+        return "Briggs".to_string();
+    }
+    if lower.contains("cedar park") {
+        return "Cedar Park".to_string();
+    }
+    if lower.contains("austin") {
+        return "Austin".to_string();
+    }
+    if lower.contains("leander") {
+        return "Leander".to_string();
+    }
+    if lower.contains("santa elena") || id == "ross-maxwell-scenic-drive" {
+        return "Big Bend".to_string();
+    }
+    // Strip trailing parenthetical qualifiers like "Town (Gas Station)"
+    let base = raw.split('(').next().unwrap_or(raw).trim();
+    // If comma-separated like "Hero Way, Leander", prefer the last segment (the town)
+    let town = if let Some((_, tail)) = base.rsplit_once(',') {
+        tail.trim()
+    } else {
+        base
+    };
+    if town.is_empty() {
+        "Central Texas".to_string()
+    } else {
+        town.to_string()
+    }
+}
+
+/// Shorten a long `via` road list for compact route cards.
+pub fn shorten_via(via: &str) -> String {
+    let trimmed = via.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
+    let sep = if trimmed.contains("->") { "->" } else { "→" };
+    let parts: Vec<&str> = trimmed
+        .split(sep)
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let truncated_parts = parts.len() > 3;
+    let mut joined = if truncated_parts {
+        parts[..3].join(" → ")
+    } else {
+        parts.join(" → ")
+    };
+    if joined.chars().count() > 65 {
+        joined = joined.chars().take(62).collect::<String>();
+        if let Some(pos) = joined.rfind(' ')
+            && pos > 25
+        {
+            joined.truncate(pos);
+        }
+        format!("{joined}…")
+    } else if truncated_parts {
+        format!("{joined}…")
+    } else {
+        joined
+    }
+}
+
+pub const PLACES_PER_PAGE: usize = 24;
+
+#[derive(Clone, Debug)]
+pub struct PaginationLink {
+    pub number: usize,
+    pub url: String,
+    pub is_current: bool,
 }
 
 fn place_category_label(cat: catalog_model::PlaceCategory) -> &'static str {
@@ -325,6 +412,8 @@ pub struct PlacePageTemplate<'a> {
     pub title: &'a str,
     pub description: &'a str,
     pub canonical_url: &'a str,
+    pub social_image_url: Option<String>,
+    pub preview_image_url: Option<String>,
     pub json_ld: String,
     pub detail: &'a ObjectDetail,
     pub note_html: String,
@@ -510,6 +599,29 @@ pub fn render_place_page_with_context(
     nearby_routes: Vec<PlaceRouteLink>,
     nearby_places: Vec<NearbyPlaceLink>,
 ) -> Result<String, askama::Error> {
+    render_place_page_with_media(
+        detail,
+        base_url,
+        development_preview,
+        nearby_routes,
+        nearby_places,
+        None,
+        None,
+        &SiteBranding::default(),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn render_place_page_with_media(
+    detail: &ObjectDetail,
+    base_url: &str,
+    development_preview: bool,
+    nearby_routes: Vec<PlaceRouteLink>,
+    nearby_places: Vec<NearbyPlaceLink>,
+    preview_image_url: Option<String>,
+    social_image_url: Option<String>,
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
     let note_html = if let Some(note) = &detail.author_note {
         render_markdown(&note.text)
     } else {
@@ -524,6 +636,9 @@ pub fn render_place_page_with_context(
     place.insert("name".into(), json!(&detail.title));
     place.insert("description".into(), json!(&detail.summary));
     place.insert("url".into(), json!(&canonical_url));
+    if let Some(ref img) = social_image_url {
+        place.insert("image".into(), json!(img));
+    }
     if let Some([lon, lat]) = detail.coordinates {
         place.insert(
             "geo".into(),
@@ -555,10 +670,12 @@ pub fn render_place_page_with_context(
     }));
 
     let template = PlacePageTemplate {
-        branding: SiteBranding::default(),
+        branding: branding.clone(),
         title: &detail.title,
         description: &detail.summary,
         canonical_url: &canonical_url,
+        social_image_url,
+        preview_image_url,
         json_ld,
         detail,
         note_html,
@@ -708,6 +825,10 @@ pub struct FeaturedRouteCard {
     pub category: String,
     pub category_slug: String,
     pub via: String,
+    pub via_short: String,
+    pub start_town: String,
+    pub start_town_slug: String,
+    pub duration_bucket: String,
     pub color: String,
     pub distance_label: String,
     pub route_type_label: String,
@@ -805,12 +926,11 @@ pub struct CategoryFilterOption {
 pub struct PlaceDirectoryCard {
     pub id: String,
     pub title: String,
-    pub summary: String,
     pub category_slug: String,
     pub category_label: String,
-    pub address: Option<String>,
+    pub town: Option<String>,
+    pub thumb_url: Option<String>,
     pub page_url: String,
-    pub map_url: String,
 }
 
 #[derive(Clone, Debug)]
@@ -867,8 +987,10 @@ fn route_to_featured_card(
         category,
         color,
         distance_mi,
+        waypoints,
         via,
         route_type,
+        navigation_junctions,
         ..
     } = &obj.payload
     {
@@ -885,6 +1007,17 @@ fn route_to_featured_card(
         let turns_label = curviness
             .as_ref()
             .map(|c| format!("{} turns ({:.1}/mi)", c.total_turns, c.turns_per_mile));
+        let start_label = navigation_junctions
+            .first()
+            .filter(|j| j.coordinates.is_some() && !j.label.trim().is_empty())
+            .map(|j| j.label.as_str());
+        let start_town = normalize_start_town(waypoints, start_label, &obj.key.id);
+        let start_town_slug = slugify_category(&start_town);
+        let duration_bucket = if *distance_mi < 100.0 {
+            "half-day".to_string()
+        } else {
+            "full-day".to_string()
+        };
         Some(FeaturedRouteCard {
             id: obj.key.id.clone(),
             title: obj.title.clone(),
@@ -892,6 +1025,10 @@ fn route_to_featured_card(
             category: category.clone(),
             category_slug: slugify_category(category),
             via: via.clone(),
+            via_short: shorten_via(via),
+            start_town,
+            start_town_slug,
+            duration_bucket,
             color: color.clone(),
             distance_label: format!("{:.1} mi", distance_mi),
             route_type_label,
@@ -948,11 +1085,12 @@ pub struct HomePageTemplate {
     pub branding: SiteBranding,
     pub canonical_url: String,
     pub og_image_url: Option<String>,
+    pub overview_image_url: String,
     pub json_ld: String,
     pub route_count: usize,
     pub place_count: usize,
     pub pinned_notice: Option<PostCardView>,
-    pub featured_routes: Vec<FeaturedRouteCard>,
+    pub recent_posts_heading: String,
     pub recent_posts: Vec<PostCardView>,
 }
 
@@ -975,9 +1113,30 @@ pub fn render_home_page(
 pub fn render_home_page_with_branding(
     production_url: &str,
     objects: &[CatalogObject],
-    featured_ids: &[String],
+    _featured_ids: &[String],
     visible_posts: &[BlogPost],
-    previews: &std::collections::BTreeMap<String, crate::social::RenderedPreview>,
+    _previews: &std::collections::BTreeMap<String, crate::social::RenderedPreview>,
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
+    render_home_page_with_overview(
+        production_url,
+        objects,
+        visible_posts,
+        "/social/overview.jpg",
+        Some(format!(
+            "{}/social/overview.png",
+            production_url.trim_end_matches('/')
+        )),
+        branding,
+    )
+}
+
+pub fn render_home_page_with_overview(
+    production_url: &str,
+    objects: &[CatalogObject],
+    visible_posts: &[BlogPost],
+    overview_image_url: &str,
+    og_image_url: Option<String>,
     branding: &SiteBranding,
 ) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
@@ -992,44 +1151,20 @@ pub fn render_home_page_with_branding(
         .filter(|o| o.key.kind == ObjectKind::Place)
         .count();
 
-    let mut featured_routes = Vec::new();
-    for fid in featured_ids {
-        if let Some(obj) = objects
-            .iter()
-            .find(|o| o.key.kind == ObjectKind::Route && o.key.id == *fid)
-            && let Some(mut card) = route_to_featured_card(obj, true, false)
-        {
-            if let Some(preview) = previews.get(&card.id) {
-                card.apply_preview(preview);
-            }
-            featured_routes.push(card);
-        }
-    }
-    if featured_routes.is_empty() {
-        for obj in objects
-            .iter()
-            .filter(|o| o.key.kind == ObjectKind::Route)
-            .take(4)
-        {
-            if let Some(mut card) = route_to_featured_card(obj, true, false) {
-                if let Some(preview) = previews.get(&card.id) {
-                    card.apply_preview(preview);
-                }
-                featured_routes.push(card);
-            }
-        }
-    }
-
-    let og_image_url = featured_routes
-        .first()
-        .map(|r| format!("{trimmed_base}{}", r.image_url));
-
     let pinned_notice = visible_posts
         .iter()
         .find(|p| p.pinned && p.kind == PostKind::Announcement)
         .map(post_to_card);
 
     let recent_posts: Vec<PostCardView> = visible_posts.iter().take(3).map(post_to_card).collect();
+    let recent_posts_heading =
+        if !recent_posts.is_empty() && recent_posts.iter().all(|p| p.is_announcement) {
+            "Latest Announcements".to_string()
+        } else if !recent_posts.is_empty() && recent_posts.iter().all(|p| !p.is_announcement) {
+            "Latest Stories".to_string()
+        } else {
+            "Latest Announcements & Stories".to_string()
+        };
 
     let json_ld = serialize_json_ld(&json!({
         "@context": "https://schema.org",
@@ -1054,11 +1189,12 @@ pub fn render_home_page_with_branding(
         branding: branding.clone(),
         canonical_url,
         og_image_url,
+        overview_image_url: overview_image_url.to_string(),
         json_ld,
         route_count,
         place_count,
         pinned_notice,
-        featured_routes,
+        recent_posts_heading,
         recent_posts,
     };
     template.render()
@@ -1073,6 +1209,7 @@ pub struct RoutesIndexTemplate {
     pub json_ld: String,
     pub route_count: usize,
     pub categories: Vec<CategoryFilterOption>,
+    pub start_towns: Vec<CategoryFilterOption>,
     pub routes: Vec<FeaturedRouteCard>,
 }
 
@@ -1110,6 +1247,8 @@ pub fn render_routes_index_with_branding(
 
     let mut category_counts: std::collections::BTreeMap<String, (String, usize)> =
         std::collections::BTreeMap::new();
+    let mut town_counts: std::collections::BTreeMap<String, (String, usize)> =
+        std::collections::BTreeMap::new();
     let mut routes = Vec::with_capacity(route_objs.len());
     for (idx, obj) in route_objs.iter().enumerate() {
         if let Some(mut card) = route_to_featured_card(obj, idx >= 2, idx == 0) {
@@ -1120,6 +1259,10 @@ pub fn render_routes_index_with_branding(
                 .entry(card.category.clone())
                 .and_modify(|(_, count)| *count += 1)
                 .or_insert_with(|| (card.category_slug.clone(), 1));
+            town_counts
+                .entry(card.start_town.clone())
+                .and_modify(|(_, count)| *count += 1)
+                .or_insert_with(|| (card.start_town_slug.clone(), 1));
             routes.push(card);
         }
     }
@@ -1129,6 +1272,11 @@ pub fn render_routes_index_with_branding(
         .map(|r| format!("{trimmed_base}{}", r.image_url));
 
     let categories = category_counts
+        .into_iter()
+        .map(|(label, (slug, count))| CategoryFilterOption { slug, label, count })
+        .collect();
+
+    let start_towns = town_counts
         .into_iter()
         .map(|(label, (slug, count))| CategoryFilterOption { slug, label, count })
         .collect();
@@ -1171,6 +1319,7 @@ pub fn render_routes_index_with_branding(
         json_ld,
         route_count: routes.len(),
         categories,
+        start_towns,
         routes,
     };
     template.render()
@@ -1181,18 +1330,52 @@ pub fn render_routes_index_with_branding(
 pub struct PlacesIndexTemplate {
     pub branding: SiteBranding,
     pub canonical_url: String,
+    pub canonical_path: String,
+    pub prev_url: Option<String>,
+    pub next_url: Option<String>,
+    pub current_page: usize,
+    pub total_pages: usize,
+    pub page_size: usize,
+    pub page_links: Vec<PaginationLink>,
     pub json_ld: String,
     pub place_count: usize,
     pub categories: Vec<CategoryFilterOption>,
     pub places: Vec<PlaceDirectoryCard>,
+    pub directory_json: String,
+}
+
+fn places_page_path(page: usize) -> String {
+    if page <= 1 {
+        "/places/".to_string()
+    } else {
+        format!("/places/page/{page}/")
+    }
 }
 
 pub fn render_places_index(
     production_url: &str,
     objects: &[CatalogObject],
 ) -> Result<String, askama::Error> {
+    let pages = render_places_index_pages(
+        production_url,
+        objects,
+        &std::collections::BTreeMap::new(),
+        &SiteBranding::default(),
+    )?;
+    Ok(pages
+        .into_iter()
+        .next()
+        .map(|(_, html)| html)
+        .unwrap_or_default())
+}
+
+pub fn render_places_index_pages(
+    production_url: &str,
+    objects: &[CatalogObject],
+    place_thumbs: &std::collections::BTreeMap<String, String>,
+    branding: &SiteBranding,
+) -> Result<Vec<(usize, String)>, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
-    let canonical_url = format!("{trimmed_base}/places/");
 
     let mut place_objs: Vec<&CatalogObject> = objects
         .iter()
@@ -1207,7 +1390,9 @@ pub fn render_places_index(
 
     let mut category_counts: std::collections::BTreeMap<String, (String, usize)> =
         std::collections::BTreeMap::new();
-    let mut places = Vec::with_capacity(place_objs.len());
+    let mut all_cards = Vec::with_capacity(place_objs.len());
+    let mut search_entries = Vec::with_capacity(place_objs.len());
+
     for obj in place_objs {
         if let CatalogPayload::Place {
             place_category,
@@ -1221,64 +1406,130 @@ pub fn render_places_index(
                 .entry(category_label.clone())
                 .and_modify(|(_, count)| *count += 1)
                 .or_insert_with(|| (category_slug.clone(), 1));
-            places.push(PlaceDirectoryCard {
+            let thumb_url = place_thumbs.get(&obj.key.id).cloned();
+            let town = address
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(ToString::to_string);
+            let page_url = format!("/places/{}/", obj.key.id);
+            let search_text = format!(
+                "{} {} {}",
+                obj.title,
+                category_label,
+                town.as_deref().unwrap_or("")
+            )
+            .to_ascii_lowercase();
+            search_entries.push(json!({
+                "title": obj.title,
+                "category_slug": category_slug,
+                "category_label": category_label,
+                "town": town,
+                "thumb_url": thumb_url,
+                "page_url": page_url,
+                "search_text": search_text,
+            }));
+            all_cards.push(PlaceDirectoryCard {
                 id: obj.key.id.clone(),
                 title: obj.title.clone(),
-                summary: obj.summary.clone(),
                 category_slug,
                 category_label,
-                address: address.clone(),
-                page_url: format!("/places/{}/", obj.key.id),
-                map_url: format!("/map/?kind=place&id={}", obj.key.id),
+                town,
+                thumb_url,
+                page_url,
             });
         }
     }
 
-    let categories = category_counts
+    let categories: Vec<CategoryFilterOption> = category_counts
         .into_iter()
         .map(|(label, (slug, count))| CategoryFilterOption { slug, label, count })
         .collect();
 
-    let list_items: Vec<Value> = places
-        .iter()
-        .enumerate()
-        .map(|(idx, place)| {
-            json!({
-                "@type": "ListItem",
-                "position": idx + 1,
-                "name": place.title,
-                "url": format!("{trimmed_base}{}", place.page_url)
-            })
-        })
-        .collect();
+    let directory_json = serde_json::to_string(&search_entries)
+        .unwrap_or_else(|_| "[]".to_string())
+        .replace("</", "<\\/");
 
-    let json_ld = serialize_json_ld(&json!({
-        "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "CollectionPage",
-                "name": "Central Texas Stops & Places",
-                "description": "Scenic overlooks, diners, historic stops, and landmarks along Central Texas and Hill Country motorcycle routes.",
-                "url": &canonical_url,
-                "mainEntity": {
-                    "@type": "ItemList",
-                    "numberOfItems": places.len(),
-                    "itemListElement": list_items
-                }
-            },
-            section_breadcrumb_json_ld(trimmed_base, "Places", &canonical_url)
-        ]
-    }));
-
-    let template = PlacesIndexTemplate {
-        branding: SiteBranding::default(),
-        canonical_url,
-        json_ld,
-        place_count: places.len(),
-        categories,
-        places,
+    let total_places = all_cards.len();
+    let total_pages = if total_places == 0 {
+        1
+    } else {
+        total_places.div_ceil(PLACES_PER_PAGE)
     };
-    template.render()
+
+    let mut rendered = Vec::with_capacity(total_pages);
+    for page in 1..=total_pages {
+        let start = (page - 1) * PLACES_PER_PAGE;
+        let end = (start + PLACES_PER_PAGE).min(total_places);
+        let page_cards = if total_places == 0 {
+            Vec::new()
+        } else {
+            all_cards[start..end].to_vec()
+        };
+
+        let canonical_path = places_page_path(page);
+        let canonical_url = format!("{trimmed_base}{canonical_path}");
+        let prev_url = (page > 1).then(|| places_page_path(page - 1));
+        let next_url = (page < total_pages).then(|| places_page_path(page + 1));
+        let page_links: Vec<PaginationLink> = (1..=total_pages)
+            .map(|n| PaginationLink {
+                number: n,
+                url: places_page_path(n),
+                is_current: n == page,
+            })
+            .collect();
+
+        let list_items: Vec<Value> = page_cards
+            .iter()
+            .enumerate()
+            .map(|(idx, place)| {
+                json!({
+                    "@type": "ListItem",
+                    "position": start + idx + 1,
+                    "name": place.title,
+                    "url": format!("{trimmed_base}{}", place.page_url)
+                })
+            })
+            .collect();
+
+        let json_ld = serialize_json_ld(&json!({
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "CollectionPage",
+                    "name": format!("{} Stops & Places", branding.region_short),
+                    "description": format!("Scenic overlooks, diners, historic stops, and landmarks along {} motorcycle routes.", branding.region_description),
+                    "url": &canonical_url,
+                    "mainEntity": {
+                        "@type": "ItemList",
+                        "numberOfItems": total_places,
+                        "itemListElement": list_items
+                    }
+                },
+                section_breadcrumb_json_ld(trimmed_base, "Places", &format!("{trimmed_base}/places/"))
+            ]
+        }));
+
+        let template = PlacesIndexTemplate {
+            branding: branding.clone(),
+            canonical_url,
+            canonical_path,
+            prev_url,
+            next_url,
+            current_page: page,
+            total_pages,
+            page_size: PLACES_PER_PAGE,
+            page_links,
+            json_ld,
+            place_count: total_places,
+            categories: categories.clone(),
+            places: page_cards,
+            directory_json: directory_json.clone(),
+        };
+        rendered.push((page, template.render()?));
+    }
+
+    Ok(rendered)
 }
 
 #[derive(Template)]
@@ -1696,6 +1947,17 @@ pub fn generate_sitemap_with_posts(
         "  <url><loc>{}/places/</loc></url>\n",
         trimmed_base
     ));
+    let total_places = objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Place)
+        .count();
+    let total_place_pages = total_places.div_ceil(PLACES_PER_PAGE);
+    for page in 2..=total_place_pages {
+        out.push_str(&format!(
+            "  <url><loc>{}/places/page/{page}/</loc></url>\n",
+            trimmed_base
+        ));
+    }
     out.push_str(&format!(
         "  <url><loc>{}/alerts/</loc></url>\n",
         trimmed_base

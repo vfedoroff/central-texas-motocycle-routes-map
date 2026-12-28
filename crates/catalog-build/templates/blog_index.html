@@ -43,12 +43,16 @@
 
     <main class="site-wrap page-main">
         <section>
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Blog</span>
+            </nav>
+
             <div class="section-head">
                 <div>
                     <h1 class="hero-title" style="margin-bottom: 6px;">Ride Log: Announcements &amp; Stories</h1>
                     <p class="hero-lead" style="margin-bottom: 0;">Catalog updates, notices, and stories from Central Texas roads.</p>
                 </div>
-                <a href="/blog/feed.xml" class="btn-secondary">RSS Feed</a>
+                <a href="/blog/feed.xml" class="btn btn-secondary">RSS Feed</a>
             </div>
 
             <div class="blog-filter-bar">
@@ -78,8 +82,10 @@
                     <p class="post-card-summary">{{ post.summary }}</p>
                     <div class="post-card-footer">
                         <a href="{{ post.url }}" class="section-link">Read more &rarr;</a>
-                        {% if post.related_count > 0 %}
-                        <span class="post-date">{{ post.related_count }} linked route(s)</span>
+                        {% if post.related_count == 1 %}
+                        <span class="post-date">1 linked route</span>
+                        {% else if post.related_count > 1 %}
+                        <span class="post-date">{{ post.related_count }} linked routes</span>
                         {% endif %}
                     </div>
                 </article>
@@ -106,6 +112,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>

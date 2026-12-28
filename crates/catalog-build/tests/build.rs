@@ -286,7 +286,8 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     let home_html = fs::read_to_string(out.join("index.html"))?;
     assert!(home_html.contains("Curated Paved Motorcycle Routes in Central Texas"));
     assert!(home_html.contains("window.location.replace('/map/'"));
-    assert!(home_html.contains("href=\"/routes/test-route/\""));
+    assert!(!home_html.contains("Featured Starter Rides"));
+    assert!(home_html.contains("Browse all routes"));
     assert!(home_html.contains("href=\"/routes/\""));
     assert!(home_html.contains("href=\"/places/\""));
     assert!(home_html.contains("href=\"/alerts/\""));

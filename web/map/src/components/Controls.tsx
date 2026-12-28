@@ -33,6 +33,8 @@ interface ControlsProps {
   categories: string[];
   minDistance: number | null;
   maxDistance: number | null;
+  startTown: string | null;
+  startTownOptions: string[];
   savedOnly: boolean;
   nearbyRoutes: boolean;
   hasPendingBounds: boolean;
@@ -45,6 +47,7 @@ interface ControlsProps {
   onQueryChange: (query: string) => void;
   onCategoryToggle: (cat: string) => void;
   onMileageChange: (min: number | null, max: number | null) => void;
+  onStartTownChange: (town: string | null) => void;
   onSavedToggle: (savedOnly: boolean) => void;
   onNearbyRoutesToggle: (visible: boolean) => void;
   onApplyBounds: () => void;
@@ -78,6 +81,7 @@ export function Controls(props: ControlsProps) {
   const activeFiltersCount =
     props.categories.length +
     (props.minDistance !== null || props.maxDistance !== null ? 1 : 0) +
+    (props.startTown ? 1 : 0) +
     (props.savedOnly ? 1 : 0) +
     (props.hasAppliedBounds ? 1 : 0);
 
@@ -309,6 +313,20 @@ export function Controls(props: ControlsProps) {
               {props.minDistance ?? 0}–{props.maxDistance ?? '∞'} mi
             </span>
           )}
+          {props.startTown && (
+            <button
+              type="button"
+              class="chip-active-category"
+              aria-label={`Remove ${props.startTown} starting town filter`}
+              onClick={() => props.onStartTownChange(null)}
+            >
+              From {props.startTown}
+              <span class="chip-remove" aria-hidden="true">
+                {' '}
+                ✕
+              </span>
+            </button>
+          )}
           {props.savedOnly && <span class="indicator-badge">Saved</span>}
           {props.hasAppliedBounds && (
             <button
@@ -376,6 +394,51 @@ export function Controls(props: ControlsProps) {
               </div>
 
               <div class="filter-section mileage-section">
+                <span class="filter-heading">Ride length</span>
+                <div class="category-pills" style="margin-bottom: 8px;">
+                  <button
+                    type="button"
+                    class={
+                      props.minDistance === null && props.maxDistance === 99.9
+                        ? 'cat-pill cat-active'
+                        : 'cat-pill'
+                    }
+                    aria-pressed={
+                      props.minDistance === null && props.maxDistance === 99.9 ? 'true' : 'false'
+                    }
+                    onClick={() => {
+                      if (props.minDistance === null && props.maxDistance === 99.9) {
+                        applyMileageText('', '');
+                      } else {
+                        setMileageError(null);
+                        props.onMileageChange(null, 99.9);
+                      }
+                    }}
+                  >
+                    Half-day (&lt; 100 mi)
+                  </button>
+                  <button
+                    type="button"
+                    class={
+                      props.minDistance === 100 && props.maxDistance === null
+                        ? 'cat-pill cat-active'
+                        : 'cat-pill'
+                    }
+                    aria-pressed={
+                      props.minDistance === 100 && props.maxDistance === null ? 'true' : 'false'
+                    }
+                    onClick={() => {
+                      if (props.minDistance === 100 && props.maxDistance === null) {
+                        applyMileageText('', '');
+                      } else {
+                        setMileageError(null);
+                        props.onMileageChange(100, null);
+                      }
+                    }}
+                  >
+                    Full-day (100+ mi)
+                  </button>
+                </div>
                 <span class="filter-heading">Distance (miles)</span>
                 <div class="mileage-inputs">
                   <label class="mileage-label">
@@ -410,6 +473,29 @@ export function Controls(props: ControlsProps) {
                   </div>
                 )}
               </div>
+
+              {props.startTownOptions.length > 0 && (
+                <div class="filter-section">
+                  <label for={`${idPrefix}-start-town-select`} class="filter-heading">
+                    Starting town
+                  </label>
+                  <select
+                    id={`${idPrefix}-start-town-select`}
+                    class="select-start-town"
+                    value={props.startTown ?? ''}
+                    onChange={(ev) =>
+                      props.onStartTownChange((ev.currentTarget as HTMLSelectElement).value || null)
+                    }
+                  >
+                    <option value="">All starting towns</option>
+                    {props.startTownOptions.map((town) => (
+                      <option key={town} value={town}>
+                        {town}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           ) : (
             <div class="place-filters">

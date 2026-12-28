@@ -82,7 +82,7 @@ jobs:
           path: |
             .cache/social-maps
             .cache/social-renders
-          key: ${{ runner.os }}-social-maps-${{ hashFiles('content/routes/**', 'content/geometry/routes/**', 'content/road-advisories.json', 'crates/catalog-build/src/media/social.rs') }}
+          key: ${{ runner.os }}-social-maps-${{ hashFiles('content/routes/**', 'content/geometry/routes/**', 'content/places/**', 'content/road-advisories.json', 'crates/catalog-build/src/media/social.rs') }}
           restore-keys: |
             ${{ runner.os }}-social-maps-
 

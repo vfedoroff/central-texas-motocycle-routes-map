@@ -137,10 +137,9 @@ test('alerts sharing page exposes static preview image and opens Alerts on the m
   await expect(panel.locator('.conditions-panel')).toBeVisible();
   await expect(panel.locator('.conditions-panel')).toContainText('RM 336');
   await expect(panel.getByRole('button', { name: 'Share alerts', exact: true })).toBeVisible();
-  await expect(page.locator('.map-layer-bar .layer-pill', { hasText: 'Road Alerts' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await page.locator('.btn-map-layers').click();
+  await expect(page.locator('#map-layers-popover label', { hasText: 'Road Alerts' }).locator('input')).toBeChecked();
+  await page.locator('.btn-map-layers').click();
   await expect(page.locator('.condition-warn-icon').first()).toBeVisible();
 });
 
@@ -198,4 +197,36 @@ test('static route page exposes top-level GPX download and Share ride (native sh
   await expect(manualPage.locator('#route-manual-copy')).toBeVisible();
   await expect(manualPage.locator('#route-manual-copy-input')).toHaveValue(new RegExp(routePath));
   await manualCtx.close();
+});
+
+test('static place page exposes preview map, OG image, and Share place button', async ({ browser, request }) => {
+  const id = 'wedding-oak';
+  const placePath = `/places/${id}/`;
+
+  const response = await request.get(placePath);
+  expect(response.ok()).toBeTruthy();
+  const html = await response.text();
+  expect(html).toMatch(new RegExp(`property="og:image" content="https://[^" ]+/social/places/${id}\\.png"`));
+  expect(html).toContain('name="twitter:card" content="summary_large_image"');
+
+  const image = await request.get(`/social/places/${id}.png`);
+  expect(image.ok()).toBeTruthy();
+  const bytes = await image.body();
+  expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  expect(bytes.readUInt32BE(16)).toBe(1200);
+  expect(bytes.readUInt32BE(20)).toBe(630);
+
+  const clipCtx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await clipCtx.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+  });
+  const clipPage = await clipCtx.newPage();
+  await clipPage.goto(`http://127.0.0.1:8000${placePath}`);
+  await expect(clipPage.locator('.place-preview')).toBeVisible();
+  await expect.poll(() => clipPage.locator('.place-preview').evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(630);
+  await clipPage.getByRole('button', { name: 'Share place', exact: true }).click();
+  await expect(clipPage.locator('#place-share-status')).toHaveText('Link copied');
+  const copied = await clipPage.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain(placePath);
+  await clipCtx.close();
 });

@@ -11,7 +11,17 @@
   <meta property="og:title" content="{{ title }}">
   <meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ canonical_url }}">
+  {% if let Some(img) = &social_image_url %}
+  <meta property="og:image" content="{{ img }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ title }} on Ride Atlas">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ img }}">
+  {% else %}
   <meta name="twitter:card" content="summary">
+  {% endif %}
   <meta name="twitter:title" content="{{ title }}">
   <meta name="twitter:description" content="{{ description }}">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -47,43 +57,78 @@
 
     <header class="detail-header">
       <h1>{{ detail.title }}</h1>
+      {% if let Some(cat) = &detail.place_category %}
+        <div class="detail-badge-row">
+          <span class="place-card-category">{{ cat }}</span>
+        </div>
+      {% endif %}
       <p class="summary">{{ detail.summary }}</p>
 
       <div class="detail-actions">
-        <a class="btn-primary cta-open-map" href="/map/?kind=place&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
+        <a class="btn btn-primary cta-open-map" href="/map/?kind=place&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
+        {% if let Some(first_nav) = detail.navigation_links.first() %}
+          <a class="btn btn-secondary" href="{{ first_nav.url }}" target="_blank" rel="noopener noreferrer">Directions</a>
+        {% endif %}
+        {% if detail.coordinates.is_some() %}
+          <a class="btn btn-secondary" href="https://www.google.com/maps/search/?api=1&amp;query={{ detail.title|urlencode }}{% if let Some(addr) = &detail.address %},%20{{ addr|urlencode }}{% else %},%20Texas{% endif %}" target="_blank" rel="noopener noreferrer">Google Maps</a>
+        {% endif %}
+        {% if let Some(purl) = &detail.photos_url %}
+          <a class="btn btn-secondary" href="{{ purl }}" target="_blank" rel="noopener noreferrer">Photos</a>
+        {% endif %}
+        <button
+          type="button"
+          id="btn-share-place"
+          class="btn btn-secondary btn-share-route"
+          title="Share or copy place link"
+          data-share-title="{{ detail.title }}"
+          data-share-path="/places/{{ detail.key.id }}/"
+          data-share-canonical="{{ canonical_url }}"
+        >Share place</button>
+      </div>
+      <div id="place-share-status" class="share-status" role="status" aria-live="polite"></div>
+      <div id="place-manual-copy" class="manual-copy-container" hidden>
+        <label for="place-manual-copy-input" class="manual-copy-label">Copy this link manually:</label>
+        <input id="place-manual-copy-input" type="text" readonly class="input-manual-copy" value="{{ canonical_url }}">
       </div>
 
-      {% if detail.place_category.is_some() || detail.address.is_some() %}
-        <div class="detail-meta meta">
-          {% if let Some(cat) = &detail.place_category %}
-            <p><strong>Category:</strong> {{ cat }}</p>
-          {% endif %}
-          {% if let Some(addr) = &detail.address %}
-            <p><strong>Address:</strong> {{ addr }}</p>
-          {% endif %}
-        </div>
+      {% if let Some(photo) = detail.photos.first() %}
+        {% if let Some(v) = photo.variants.last() %}
+          <figure class="article-cover">
+            <img class="place-preview" src="{{ v.url }}" alt="{{ photo.alt }}" width="{{ v.width }}" height="{{ v.height }}" fetchpriority="high" decoding="async">
+            {% if !photo.credit.is_empty() %}
+              <figcaption>{{ photo.credit }}{% if !photo.rights.is_empty() %} ({{ photo.rights }}){% endif %}</figcaption>
+            {% endif %}
+          </figure>
+        {% endif %}
+      {% else if let Some(preview_url) = &preview_image_url %}
+        <a href="/map/?kind=place&amp;id={{ detail.key.id }}" aria-label="Open {{ title }} on interactive map" rel="nofollow">
+          <img class="place-preview" src="{{ preview_url }}" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{ title }} location on a geographic map">
+        </a>
+        <p class="map-credit-note"><a href="/sources/#usgs">Map: USGS</a></p>
       {% endif %}
 
-      {% if !detail.navigation_links.is_empty() %}
-        <div class="nav-links">
-          <strong>Navigation:</strong>
-          {% if detail.coordinates.is_some() %}
-            <a href="https://www.google.com/maps/search/?api=1&amp;query={{ detail.title|urlencode }}{% if let Some(addr) = &detail.address %},%20{{ addr|urlencode }}{% else %},%20Texas{% endif %}" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>
+      {% if detail.address.is_some() %}
+        <div class="detail-meta meta">
+          {% if let Some(addr) = &detail.address %}
+            <p><strong>Location:</strong> {{ addr }}</p>
           {% endif %}
-          {% if let Some(purl) = &detail.photos_url %}
-            <a href="{{ purl }}" target="_blank" rel="noopener noreferrer">Photos</a>
-          {% endif %}
-          {% for link in &detail.navigation_links %}
-            <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>
-          {% endfor %}
         </div>
       {% endif %}
     </header>
 
+    {% if !detail.body_html.is_empty() %}
+      <section class="detail-section description">
+        <h2>Description</h2>
+        <div>{{ detail.body_html|safe }}</div>
+      </section>
+    {% endif %}
+
     {% if let Some(note) = &detail.author_note %}
       <section class="detail-section ride-notes">
         <h2>Ride notes</h2>
-        <p><strong>Visit status:</strong> {{ note.visit_status }}</p>
+        {% if note.visit_status == VisitStatus::Visited %}
+          <p><strong>Visit status:</strong> visited</p>
+        {% endif %}
         {% if let Some(rec) = &note.recommendation %}
           <p><strong>Recommendation:</strong> {{ rec }}</p>
         {% endif %}
@@ -91,13 +136,6 @@
           <p><strong>Visited on:</strong> {{ vdate }}</p>
         {% endif %}
         <div>{{ note_html|safe }}</div>
-      </section>
-    {% endif %}
-
-    {% if !detail.body_html.is_empty() %}
-      <section class="detail-section description">
-        <h2>Description</h2>
-        <div>{{ detail.body_html|safe }}</div>
       </section>
     {% endif %}
 
@@ -110,7 +148,7 @@
               <span class="related-route-stripe" style="background-color: {{ r.color }};"></span>
               <div>
                 <div class="related-route-title">{{ r.title }}</div>
-                <div class="related-route-meta">{{ r.relation_label }} · {{ r.distance_label }} · {{ r.route_type_label }}</div>
+                <div class="related-route-meta">{{ r.relation_label }} &middot; {{ r.distance_label }} &middot; {{ r.route_type_label }}</div>
               </div>
             </a>
           {% endfor %}
@@ -126,7 +164,7 @@
             <a href="{{ p.page_url }}" class="related-route-link">
               <div>
                 <div class="related-route-title">{{ p.title }}</div>
-                <div class="related-route-meta">{{ p.category_label }} · {{ p.distance_label }}</div>
+                <div class="related-route-meta">{{ p.category_label }} &middot; {{ p.distance_label }}</div>
               </div>
             </a>
           {% endfor %}
@@ -171,9 +209,69 @@
         <a href="/about/">About</a>
         <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
+        <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
         <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>
     </div>
   </footer>
+  <script>
+    (function () {
+      var btn = document.getElementById('btn-share-place');
+      var statusEl = document.getElementById('place-share-status');
+      var manualBox = document.getElementById('place-manual-copy');
+      var manualInput = document.getElementById('place-manual-copy-input');
+      if (!btn || !statusEl || !manualBox || !manualInput) return;
+
+      function resolveShareUrl() {
+        var path = btn.getAttribute('data-share-path') || '';
+        var canonical = btn.getAttribute('data-share-canonical') || '';
+        if (window.location && window.location.origin && window.location.origin !== 'null') {
+          return window.location.origin.replace(/\/$/, '') + path;
+        }
+        return canonical;
+      }
+
+      function showManualCopy(url) {
+        manualInput.value = url;
+        manualBox.hidden = false;
+        manualInput.focus();
+        manualInput.select();
+      }
+
+      function copyToClipboard(url) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(url).then(function () {
+            statusEl.textContent = 'Link copied';
+            manualBox.hidden = true;
+          }).catch(function () {
+            showManualCopy(url);
+          });
+        } else {
+          showManualCopy(url);
+        }
+      }
+
+      btn.addEventListener('click', function () {
+        var title = btn.getAttribute('data-share-title') || document.title;
+        var url = resolveShareUrl();
+        statusEl.textContent = '';
+        manualBox.hidden = true;
+
+        if (typeof navigator.share === 'function') {
+          Promise.resolve(navigator.share({ title: title, url: url })).catch(function (err) {
+            if (!err || err.name !== 'AbortError') {
+              copyToClipboard(url);
+            }
+          });
+        } else {
+          copyToClipboard(url);
+        }
+      });
+
+      manualInput.addEventListener('focus', function () {
+        manualInput.select();
+      });
+    })();
+  </script>
 </body>
 </html>

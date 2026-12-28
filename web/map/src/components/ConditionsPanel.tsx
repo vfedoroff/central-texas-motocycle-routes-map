@@ -10,6 +10,7 @@ import {
   displayDatesSuffix,
   displaySourceLabel,
   displaySourceUrl,
+  isCuratedAlert,
   matchedRouteIdsForAlert,
   sortAlerts,
 } from '../conditions';
@@ -253,6 +254,15 @@ export function ConditionsPanel(props: ConditionsPanelProps) {
                 <header class="condition-card-head">
                   <span class={badge.cls}>{badge.label}</span>
                   <strong class="condition-road">{alert.road}</strong>
+                  <span
+                    class={
+                      isCuratedAlert(alert)
+                        ? 'source-type-badge is-curated'
+                        : 'source-type-badge is-live'
+                    }
+                  >
+                    {isCuratedAlert(alert) ? 'Curated local' : 'Live TxDOT'}
+                  </span>
                   {hasCoords && (
                     <button
                       type="button"

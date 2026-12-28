@@ -45,7 +45,7 @@
   ],
   "via": "US 183 -> TX 138 -> TX 195 -> Chaparral Rd -> FM 3481 -> Cedar Gap Park -> FM 3481 -> FM 2484 -> Stillman Valley Rd -> CR 228 -> TX 138 -> US 183",
   "geometry_path": "content/geometry/routes/cedar-gap-youngsport-country-loop.geojson",
-  "route_type": "corridor",
+  "route_type": "loop",
   "navigation_junctions": [],
   "stops": [
     {

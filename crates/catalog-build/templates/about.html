@@ -41,6 +41,10 @@
     </header>
 
     <main class="article-wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">About</span>
+        </nav>
+
         <header class="article-header">
             <h1 class="article-title">About Ride Atlas</h1>
             <p class="article-summary">An open-source, rider-curated guide to paved motorcycle routes, scenic stops, and road conditions across {{ branding.region_short }}.</p>
@@ -84,6 +88,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>

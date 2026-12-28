@@ -51,7 +51,7 @@
         </header>
 
         <div class="article-body">
-            <h2>1. OpenStreetMap (Fuel Stops, Road Surface &amp; Low-Water Crossings)</h2>
+            <h2 id="osm">1. OpenStreetMap (Fuel Stops, Road Surface &amp; Low-Water Crossings)</h2>
             <p>Fuel stations (<code>amenity=fuel</code>), unpaved and gravel road tags (<code>surface=*</code>), low-water crossings / fords (<code>ford=*</code>, <code>hazard=flooding</code>), and map geometry are sourced from OpenStreetMap contributors and refreshed offline via Overpass API.</p>
             <ul>
                 <li><strong>Official site:</strong> <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">openstreetmap.org &nearr;</a></li>
@@ -59,7 +59,7 @@
                 <li><strong>Practical note:</strong> Rural gas station hours and surface conditions change over time. Every fuel stop includes a direct Google Maps link so you can check live hours and recent reviews before riding.</li>
             </ul>
 
-            <h2>2. FCC Broadband Data Collection (Cellular Dead Zones)</h2>
+            <h2 id="fcc">2. FCC Broadband Data Collection (Cellular Dead Zones)</h2>
             <p>Mobile 4G LTE and 5G-NR coverage gaps ("No Cell" and weak outdoor-only stretches) are derived from the official Federal Communications Commission Broadband Data Collection (BDC) mobile coverage dataset (H3 Resolution 8 hexagons across AT&amp;T, T-Mobile, and Verizon, accessed via the public Esri Policy Maps Living Atlas service).</p>
             <ul>
                 <li><strong>Official interactive map:</strong> <a href="https://broadbandmap.fcc.gov/location-summary/mobile" target="_blank" rel="noopener noreferrer">FCC National Broadband Map (Mobile) &nearr;</a></li>
@@ -67,20 +67,20 @@
                 <li><strong>Practical note:</strong> FCC coverage polygons are carrier-modeled propagation maps. Deep limestone canyons (such as the Twisted Sisters or Big Bend) can reduce real-world signal further than modeled.</li>
             </ul>
 
-            <h2>3. USGS 3DEP / National Elevation Dataset (Elevation Profiles)</h2>
-            <p>Total elevation gain, net relief, maximum sustained grade, and route elevation profiles are computed from 10-meter USGS National Elevation Dataset (NED / 3DEP) terrain models queried via OpenTopoData.</p>
+            <h2 id="usgs">3. USGS 3DEP / National Elevation Dataset &amp; National Map</h2>
+            <p>Total elevation gain, net relief, maximum sustained grade, and route elevation profiles are computed from 10-meter USGS National Elevation Dataset (NED / 3DEP) terrain models queried via OpenTopoData. Static route, overview, and place preview maps use the public-domain USGS National Map topographic service and USGS GNIS populated-place labels.</p>
             <ul>
                 <li><strong>Official program:</strong> <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener noreferrer">USGS 3D Elevation Program (3DEP) &nearr;</a></li>
                 <li><strong>API &amp; dataset docs:</strong> <a href="https://www.opentopodata.org/datasets/ned/" target="_blank" rel="noopener noreferrer">OpenTopoData USGS NED 10m &nearr;</a></li>
             </ul>
 
-            <h2>4. TxDOT DriveTexas (Live Road Alerts &amp; Conditions)</h2>
+            <h2 id="txdot">4. TxDOT DriveTexas (Live Road Alerts &amp; Conditions)</h2>
             <p>Active highway closures, construction zones, seal-coat / chip-seal notices, and traffic incidents on the interactive map and <a href="/alerts/">Road Alerts</a> page come from the public Texas Department of Transportation DriveTexas feed, supplemented by curated local advisories.</p>
             <ul>
                 <li><strong>Official live feed:</strong> <a href="https://drivetexas.org/" target="_blank" rel="noopener noreferrer">DriveTexas.org (TxDOT) &nearr;</a></li>
             </ul>
 
-            <h2>5. Basemaps &amp; Weather Radar</h2>
+            <h2 id="basemaps">5. Basemaps &amp; Weather Radar</h2>
             <ul>
                 <li><strong>Map rendering:</strong> <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS &nearr;</a> with OpenFreeMap / OpenTopoMap / USGS topographic &amp; imagery tiles.</li>
                 <li><strong>Precipitation radar:</strong> Public weather radar tiles from <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer &nearr;</a> / NOAA NEXRAD.</li>
@@ -102,6 +102,7 @@
                 <a href="/about/">About</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>

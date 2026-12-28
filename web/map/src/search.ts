@@ -47,6 +47,7 @@ export interface CatalogFilter {
   categories: string[];
   minDistanceMi: number | null;
   maxDistanceMi: number | null;
+  startTown: string | null;
   appliedBounds: Bounds | null;
   savedOnly: boolean;
 }
@@ -58,6 +59,7 @@ export function defaultCatalogFilter(): CatalogFilter {
     categories: [],
     minDistanceMi: null,
     maxDistanceMi: null,
+    startTown: null,
     appliedBounds: null,
     savedOnly: false,
   };
@@ -163,6 +165,11 @@ export function filterSummariesWithLocation(
       }
       if (filter.maxDistanceMi !== null) {
         if (summary.distance_mi == null || summary.distance_mi > filter.maxDistanceMi) {
+          return false;
+        }
+      }
+      if (filter.startTown) {
+        if (!summary.start_town || !eqIgnoreAsciiCase(filter.startTown, summary.start_town)) {
           return false;
         }
       }
@@ -293,6 +300,11 @@ export function filterSummariesForOverview(
         return false;
       }
       if (filter.maxDistanceMi !== null && summary.distance_mi > filter.maxDistanceMi) {
+        return false;
+      }
+    }
+    if (summary.key.kind === 'route' && filter.startTown) {
+      if (!summary.start_town || !eqIgnoreAsciiCase(filter.startTown, summary.start_town)) {
         return false;
       }
     }

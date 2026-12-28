@@ -2,8 +2,8 @@
   "schema_version": 1,
   "id": "overlook-park-north-san-gabriel-dam",
   "title": "Overlook Park & North San Gabriel Dam",
-  "summary": "What you see: Lake Georgetown panorama from the dam crest and the park bluff.",
-  "body_markdown": "This is the drive-up viewpoint of the Lake Georgetown pair: Overlook Park sits above the lake with restrooms and water, and from it a closed paved road runs across the top of the North San Gabriel Dam, with sweeping views along the crest — lake on one side, the San Gabriel valley on the other. It is the final section of the Good Water Loop trail, but you don't need to hike the loop to use it; you can drive in, walk the dam, and take in the full panorama of Lake Georgetown.\n\nNearest town: Georgetown.",
+  "summary": "Lake Georgetown panorama from the dam crest and the park bluff.",
+  "body_markdown": "This is the drive-up viewpoint of the Lake Georgetown pair: Overlook Park sits above the lake with restrooms and water, and from it a closed paved road runs across the top of the North San Gabriel Dam, with sweeping views along the crest — lake on one side, the San Gabriel valley on the other. It is the final section of the Good Water Loop trail, but you don't need to hike the loop to use it; you can drive in, walk the dam, and take in the full panorama of Lake Georgetown.\n\nPractical notes: USACE park — day-use rules/fees may apply; dam-top road is closed to vehicles (walk across).",
   "tags": [
     "viewpoint",
     "georgetown"
@@ -18,11 +18,7 @@
   "photos": [],
   "related": [],
   "updated_on": "2026-11-27",
-  "author_note": {
-    "visit_status": "planned",
-    "text": "What you see: Lake Georgetown panorama from the dam crest and the park bluff Practical notes: USACE park — day-use rules/fees may apply; dam-top road is closed to vehicles (walk across)",
-    "updated_on": "2026-11-27"
-  },
+  "author_note": null,
   "place_category": "viewpoint",
   "coordinates": [
     -97.7237,

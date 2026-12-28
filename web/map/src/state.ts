@@ -72,6 +72,7 @@ export class CatalogState {
   rememberedPlaceCategories: string[] = [];
   rememberedMinDistanceMi: number | null = null;
   rememberedMaxDistanceMi: number | null = null;
+  rememberedStartTown: string | null = null;
   priorViewportBounds: Bounds | null = null;
   userLocation: Coordinate | null = null;
   sortByNearMe = false;
@@ -92,6 +93,7 @@ export class CatalogState {
       this.rememberedRouteCategories = [...this.filter.categories];
       this.rememberedMinDistanceMi = this.filter.minDistanceMi;
       this.rememberedMaxDistanceMi = this.filter.maxDistanceMi;
+      this.rememberedStartTown = this.filter.startTown;
       this.rememberedRouteSort = this.sort;
     } else if (this.filter.kind === 'place') {
       this.rememberedPlaceCategories = [...this.filter.categories];
@@ -102,11 +104,13 @@ export class CatalogState {
       this.filter.categories = [...this.rememberedRouteCategories];
       this.filter.minDistanceMi = this.rememberedMinDistanceMi;
       this.filter.maxDistanceMi = this.rememberedMaxDistanceMi;
+      this.filter.startTown = this.rememberedStartTown;
       this.sort = this.rememberedRouteSort;
     } else {
       this.filter.categories = [...this.rememberedPlaceCategories];
       this.filter.minDistanceMi = null;
       this.filter.maxDistanceMi = null;
+      this.filter.startTown = null;
       this.sort = 'title';
     }
     this.page = 0;
@@ -140,6 +144,18 @@ export class CatalogState {
       this.filterGeneration += 1;
     }
     return null;
+  }
+
+  setStartTown(town: string | null): void {
+    const normalized = town && town.trim() ? town.trim() : null;
+    if (this.filter.startTown !== normalized) {
+      this.filter.startTown = normalized;
+      if (this.filter.kind === 'route') {
+        this.rememberedStartTown = normalized;
+      }
+      this.page = 0;
+      this.filterGeneration += 1;
+    }
   }
 
   setSavedOnly(savedOnly: boolean): void {
@@ -223,6 +239,10 @@ export class CatalogState {
     }
     this.filter.minDistanceMi = null;
     this.filter.maxDistanceMi = null;
+    this.filter.startTown = null;
+    this.rememberedMinDistanceMi = null;
+    this.rememberedMaxDistanceMi = null;
+    this.rememberedStartTown = null;
     this.filter.savedOnly = false;
     this.sortByNearMe = false;
     this.sort = 'title';

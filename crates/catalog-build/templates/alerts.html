@@ -53,19 +53,35 @@
     </nav>
 
     <header class="detail-header">
-      <h1>Central Texas Road Alerts &amp; Closures</h1>
-      <p class="summary">{{ description }}</p>
-      <div class="detail-actions">
-        <a class="btn-primary cta-open-map" href="/map/?tab=alerts" rel="nofollow">Open on interactive map</a>
+      <div class="alerts-head">
+        <h1>Central Texas Road Alerts &amp; Closures</h1>
+        <a class="btn btn-primary cta-open-map" href="/map/?tab=alerts" rel="nofollow">Open on interactive map</a>
       </div>
+      <p class="summary">{{ description }}</p>
+
+      <div class="alerts-source-summary" aria-label="Alert source types">
+        <div class="alerts-source-card">
+          <span class="source-type-badge is-live" style="margin-left: 0;">Live TxDOT</span>
+          <h2>Live TxDOT Highway Alerts</h2>
+          <p>State roads (US, TX/SH, FM, RM, RR) update live every 15 minutes from <a href="https://drivetexas.org" target="_blank" rel="noopener noreferrer">DriveTexas</a> on the <a href="/map/?tab=alerts" rel="nofollow">interactive map</a>.</p>
+        </div>
+        <div class="alerts-source-card">
+          <span class="source-type-badge is-curated" style="margin-left: 0;">Curated local</span>
+          <h2>Curated Local Advisories</h2>
+          <p>County and local road closures not covered by TxDOT, verified manually and listed below with source and expiry dates.</p>
+        </div>
+      </div>
+
       <a href="/map/?tab=alerts" aria-label="Open Central Texas Road Alerts on interactive map" rel="nofollow">
         <img class="alerts-preview" src="{{ preview_image_url }}" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{ image_alt }}">
       </a>
+      <p class="map-credit-note"><a href="/sources/#usgs">Map: USGS</a></p>
     </header>
 
     {% if !advisories.is_empty() %}
       <section class="detail-section">
         <h2>Curated County &amp; Local Advisories</h2>
+        <p class="detail-muted">Manually verified local advisories (separate from live TxDOT DriveTexas highway alerts).</p>
         <ul class="advisory-list">
           {% for adv in advisories %}
             <li class="advisory-item">
@@ -78,6 +94,7 @@
                   <span class="advisory-badge advisory-badge-work">WORK</span>
                 {% endif %}
                 <strong>{{ adv.road }}</strong>
+                <span class="source-type-badge is-curated">Curated local</span>
               </div>
               {% if !adv.from.is_empty() || !adv.to.is_empty() %}
                 <p class="advisory-range">
@@ -130,6 +147,7 @@
         <a href="/about/">About</a>
         <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
+        <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
         <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>
     </div>

@@ -258,120 +258,103 @@ export function Results(props: ResultsProps) {
                     </button>
                   </div>
                   <div class="card-badges">
-                    {summary.category && (
-                      <span
-                        class="badge-category"
-                        ref={(el) => {
-                          if (el) {
-                            el.setAttribute(
-                              'style',
-                              `background-color: ${color}20; color: ${categoryDarkTextColor(summary.category!)};`,
-                            );
-                          }
-                        }}
-                      >
-                        <span class="badge-dot" style={`background-color: ${color};`} />
-                        {summary.category}
-                      </span>
-                    )}
-                    {summary.route_type && (
-                      <span class="badge-route-type">
-                        {summary.route_type === 'loop' ? 'Loop' : 'Corridor'}
-                      </span>
-                    )}
-                    {summary.distance_mi != null && (
-                      <span class="badge-distance">{summary.distance_mi.toFixed(1)} mi</span>
-                    )}
-                    {summary.curviness && (
+                    {summary.key.kind === 'route' ? (
                       <>
-                        <span class={`badge-curviness is-${summary.curviness.level}`}>
-                          {curvinessLabel(summary.curviness.level)}
-                        </span>
-                        <span
-                          class="badge-turns"
-                          title="Detected turns and average turns per mile"
-                        >
-                          {summary.curviness.total_turns} turns (
-                          {summary.curviness.turns_per_mile.toFixed(1)}/mi)
-                        </span>
+                        {summary.distance_mi != null && (
+                          <span class="badge-distance">{summary.distance_mi.toFixed(1)} mi</span>
+                        )}
+                        {summary.category && (
+                          <span
+                            class="badge-category"
+                            ref={(el) => {
+                              if (el) {
+                                el.setAttribute(
+                                  'style',
+                                  `background-color: ${color}20; color: ${categoryDarkTextColor(summary.category!)};`,
+                                );
+                              }
+                            }}
+                          >
+                            <span class="badge-dot" style={`background-color: ${color};`} />
+                            {summary.category}
+                          </span>
+                        )}
+                        {distMi !== null ? (
+                          <span class="badge-proximity" title="Distance from your location">
+                            📍 {distMi.toFixed(1)} mi away
+                          </span>
+                        ) : alertInfo && alertInfo[0] > 0 ? (
+                          <span
+                            class={
+                              alertInfo[1] ? 'badge-route-alert is-closure' : 'badge-route-alert'
+                            }
+                          >
+                            {alertInfo[1] && alertInfo[0] === 1
+                              ? '⚠ Closure'
+                              : alertInfo[1]
+                                ? `⚠ ${alertInfo[0]} alerts (closure)`
+                                : alertInfo[0] === 1
+                                  ? '⚠ 1 alert'
+                                  : `⚠ ${alertInfo[0]} alerts`}
+                          </span>
+                        ) : summary.safety?.max_fuel_gap_mi != null &&
+                          summary.safety.max_fuel_gap_mi >= 60 ? (
+                          <span
+                            class={
+                              summary.safety.max_fuel_gap_mi >= 90
+                                ? 'badge-safety is-danger'
+                                : 'badge-safety is-warn'
+                            }
+                            title="Longest stretch without fuel along route"
+                          >
+                            ⛽ {summary.safety.max_fuel_gap_mi.toFixed(0)} mi no fuel
+                          </span>
+                        ) : summary.safety?.unpaved_mi != null &&
+                          summary.safety.unpaved_mi >= 0.2 ? (
+                          <span
+                            class="badge-safety is-warn"
+                            title="Unpaved or gravel road sections tagged in OpenStreetMap"
+                          >
+                            ⚠ {summary.safety.unpaved_mi.toFixed(1)} mi unpaved
+                          </span>
+                        ) : summary.safety?.low_water_crossing_count != null &&
+                          summary.safety.low_water_crossing_count > 0 ? (
+                          <span
+                            class="badge-safety is-water"
+                            title="Low-water crossings / fords along route (caution after rain)"
+                          >
+                            💧 {summary.safety.low_water_crossing_count} low-water
+                          </span>
+                        ) : summary.safety?.no_service_mi != null &&
+                          summary.safety.no_service_mi >= 2 ? (
+                          <span
+                            class="badge-safety is-nocell"
+                            title="Miles without 4G/5G cell service (FCC Broadband Data Collection)"
+                          >
+                            📵 {summary.safety.no_service_mi.toFixed(0)} mi no cell
+                          </span>
+                        ) : summary.curviness ? (
+                          <span class={`badge-curviness is-${summary.curviness.level}`}>
+                            {curvinessLabel(summary.curviness.level)}
+                          </span>
+                        ) : null}
                       </>
-                    )}
-                    {summary.elevation && (
-                      <span
-                        class="badge-elevation"
-                        title={`Elevation gain: +${summary.elevation.gain_ft} ft (${summary.elevation.gain_per_mile_ft.toFixed(0)} ft/mi), range ${summary.elevation.min_ft}–${summary.elevation.max_ft} ft`}
-                      >
-                        ↗ +{summary.elevation.gain_ft} ft
-                      </span>
-                    )}
-                    {summary.safety?.max_fuel_gap_mi != null &&
-                      summary.safety.max_fuel_gap_mi >= 60 && (
-                        <span
-                          class={
-                            summary.safety.max_fuel_gap_mi >= 90
-                              ? 'badge-safety is-danger'
-                              : 'badge-safety is-warn'
-                          }
-                          title="Longest stretch without fuel along route"
-                        >
-                          ⛽ {summary.safety.max_fuel_gap_mi.toFixed(0)} mi no fuel
-                        </span>
-                      )}
-                    {summary.safety?.unpaved_mi != null && summary.safety.unpaved_mi >= 0.2 && (
-                      <span
-                        class="badge-safety is-warn"
-                        title="Unpaved or gravel road sections tagged in OpenStreetMap"
-                      >
-                        ⚠ {summary.safety.unpaved_mi.toFixed(1)} mi unpaved
-                      </span>
-                    )}
-                    {summary.safety?.low_water_crossing_count != null &&
-                      summary.safety.low_water_crossing_count > 0 && (
-                        <span
-                          class="badge-safety is-water"
-                          title="Low-water crossings / fords along route (caution after rain)"
-                        >
-                          💧 {summary.safety.low_water_crossing_count} low-water
-                        </span>
-                      )}
-                    {summary.safety?.no_service_mi != null &&
-                      summary.safety.no_service_mi >= 2 && (
-                        <span
-                          class="badge-safety is-nocell"
-                          title="Miles without 4G/5G cell service (FCC Broadband Data Collection)"
-                        >
-                          📵 {summary.safety.no_service_mi.toFixed(0)} mi no cell
-                        </span>
-                      )}
-                    {summary.start_label && (
-                      <span class="badge-start-label">Starts at: {summary.start_label}</span>
-                    )}
-                    {summary.place_category && (
-                      <span class="badge-place">{summary.place_category}</span>
-                    )}
-                    {distMi !== null && (
-                      <span class="badge-proximity" title="Distance from your location">
-                        📍 {distMi.toFixed(1)} mi away
-                      </span>
-                    )}
-                    {alertInfo && alertInfo[0] > 0 && (
-                      <span
-                        class={
-                          alertInfo[1] ? 'badge-route-alert is-closure' : 'badge-route-alert'
-                        }
-                      >
-                        {alertInfo[1] && alertInfo[0] === 1
-                          ? '⚠ Closure'
-                          : alertInfo[1]
-                            ? `⚠ ${alertInfo[0]} alerts (closure)`
-                            : alertInfo[0] === 1
-                              ? '⚠ 1 alert'
-                              : `⚠ ${alertInfo[0]} alerts`}
-                      </span>
+                    ) : (
+                      <>
+                        {summary.place_category && (
+                          <span class="badge-place">{summary.place_category}</span>
+                        )}
+                        {distMi !== null ? (
+                          <span class="badge-proximity" title="Distance from your location">
+                            📍 {distMi.toFixed(1)} mi away
+                          </span>
+                        ) : summary.address?.trim() ? (
+                          <span class="badge-route-type">{summary.address}</span>
+                        ) : null}
+                      </>
                     )}
                   </div>
                   <p class="card-summary">{summary.summary}</p>
-                  {summary.address?.trim() && <p class="card-address">{summary.address}</p>}
                   {mapsUrl && (
                     <a
                       class="btn-card-maps"

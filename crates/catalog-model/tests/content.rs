@@ -267,3 +267,48 @@ fn test_spur_detected_in_route() {
     let diags = validate_catalog_with_options(&catalog, true);
     assert!(diags.iter().any(|d| d.code == "spur_detected"));
 }
+
+#[test]
+fn test_authored_places_have_clean_summaries_and_addresses() {
+    let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = manifest_dir.parent().unwrap().parent().unwrap();
+    let catalog = catalog_model::load_catalog(root).expect("load workspace catalog");
+
+    let forbidden_summary = [
+        "**",
+        "Photo appeal:",
+        "Why stop:",
+        "What you see:",
+        "Photo angle:",
+        "Urban flag:",
+        "see Gotchas",
+    ];
+
+    for obj in catalog
+        .objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Place)
+    {
+        for pat in forbidden_summary {
+            assert!(
+                !obj.summary.contains(pat),
+                "place '{}' summary contains forbidden pattern '{}': {}",
+                obj.key.id,
+                pat,
+                obj.summary
+            );
+        }
+        if let CatalogPayload::Place {
+            address: Some(addr),
+            ..
+        } = &obj.payload
+        {
+            assert!(
+                !addr.contains(" / "),
+                "place '{}' address contains ' / ': {}",
+                obj.key.id,
+                addr
+            );
+        }
+    }
+}

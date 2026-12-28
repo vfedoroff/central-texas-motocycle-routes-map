@@ -215,6 +215,7 @@ export interface CatalogSummary {
   address?: string | null;
   route_type?: RouteType | null;
   start_label?: string | null;
+  start_town?: string | null;
   overview_url?: string | null;
   detail_url?: string | null;
   geometry_url?: string | null;
@@ -275,6 +276,7 @@ export interface ObjectDetail {
   via?: string | null;
   route_type?: RouteType | null;
   start_label?: string | null;
+  start_town?: string | null;
   place_category?: PlaceCategory | null;
   address?: string | null;
   photos_url?: string | null;

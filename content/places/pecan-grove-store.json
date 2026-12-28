@@ -2,8 +2,8 @@
   "schema_version": 1,
   "id": "pecan-grove-store",
   "title": "Pecan Grove Store",
-  "summary": "Ice house on SH 16 with live music, vintage car and motorcycle shows, and its own small vintage-bike display \u2014 the named stop for the Willow City / SH 16 country.",
-  "body_markdown": "A country store and ice house on SH 16 north of Fredericksburg that has quietly become a rider and gearhead hangout: live music on the patio, vintage car and motorcycle shows in the lot, and a small display of vintage bikes of its own. The Austin Riders thread pointed riders here as the stop that makes the Willow City Loop and the SH 16 run \u2014 cold drinks, shade, and a parking lot worth walking. It is a working local store first and a destination second, which is the charm.\n\nNearest town: Fredericksburg.",
+  "summary": "Ice house on SH 16 with live music, vintage car and motorcycle shows, and its own small vintage-bike display — the named stop for the Willow City / SH 16 country.",
+  "body_markdown": "A country store and ice house on SH 16 north of Fredericksburg that has quietly become a rider and gearhead hangout: live music on the patio, vintage car and motorcycle shows in the lot, and a small display of vintage bikes of its own. The Austin Riders thread pointed riders here as the stop that makes the Willow City Loop and the SH 16 run — cold drinks, shade, and a parking lot worth walking. It is a working local store first and a destination second, which is the charm.\n\nPractical notes: Event days fill the lot; store hours are country hours — check ahead for live-music days.",
   "tags": [
     "stop",
     "fredericksburg"
@@ -23,11 +23,7 @@
     }
   ],
   "updated_on": "2026-11-30",
-  "author_note": {
-    "visit_status": "planned",
-    "text": "Ice house on SH 16 with live music, vintage car and motorcycle shows, and its own small vintage-bike display \u2014 the named stop for the Willow City / SH 16 country. Practical notes: Event days fill the lot; store hours are country hours \u2014 check ahead for live-music days.",
-    "updated_on": "2026-11-30"
-  },
+  "author_note": null,
   "place_category": "stop",
   "coordinates": [
     -98.80728,

@@ -88,6 +88,7 @@ pub fn build_summary_with_metrics(
         place_address,
         route_type,
         start_label,
+        start_town,
         extra_search,
     ) = match &obj.payload {
         CatalogPayload::Route {
@@ -114,6 +115,11 @@ pub fn build_summary_with_metrics(
                 .first()
                 .filter(|j| j.coordinates.is_some() && !j.label.trim().is_empty())
                 .map(|j| j.label.clone());
+            let start_town = Some(crate::pages::normalize_start_town(
+                waypoints,
+                start.as_deref(),
+                &obj.key.id,
+            ));
             (
                 b,
                 None,
@@ -129,6 +135,7 @@ pub fn build_summary_with_metrics(
                 None,
                 Some(*route_type),
                 start,
+                start_town,
                 search_parts.join(" "),
             )
         }
@@ -140,6 +147,7 @@ pub fn build_summary_with_metrics(
                 None,
                 Some(format!("/data/overview/roads/{}.geojson", obj.key.id)),
                 Some(format!("/data/geometry/roads/{}.geojson", obj.key.id)),
+                None,
                 None,
                 None,
                 None,
@@ -180,6 +188,7 @@ pub fn build_summary_with_metrics(
                 address.clone(),
                 None,
                 None,
+                None,
                 String::new(),
             )
         }
@@ -218,6 +227,7 @@ pub fn build_summary_with_metrics(
         address: place_address,
         route_type,
         start_label,
+        start_town,
         page_url,
         detail_url,
         overview_url,
