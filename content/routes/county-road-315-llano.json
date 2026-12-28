@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "county-road-315-llano",
+  "title": "County Road 315 (Llano County)",
+  "summary": "Llano County gravel road crossing Sandy Creek and its branches on nine low-water fords — the strongest dirt road in the Sandy Creek complex.",
+  "body_markdown": "If you ride just one dirt road here, make it this one. CR 315 runs almost twelve miles of Llano County gravel south of Llano and crosses water nine times — Sandy Creek itself several times over, plus Johnson Creek and Barnett Branch — tied for the most water crossings of any road here.\n\nIt is not an obscure farm track: onX lists the [Sandy Creek Crossing](https://www.onxmaps.com/offroad/trails/us/texas/sandy-creek-crossing-gd6gd11ey6o9) as a named trail, riders run the road as part of the [Texas Hill Country BDRx](https://ridebdr.com/texashill/), and on the [Overland Trail](https://www.overlandtrailguides.com/post/texas-hill-country-tour) the crossing is Discovery Point 1. CR 308 and CR 310 continue the same creek country to the east, and ride reports thread CR 315 together with CR 113 and CR 114 on the way back toward RM 2323.\n\n**Know Before You Go**\n\n[TxDOT's December 2026 extract](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) still lists 11.8 miles as gravel, and OpenStreetMap agrees. One 2026 [onX review](https://www.onxmaps.com/offroad/trails/us/texas/sandy-creek-crossing-gd6gd11ey6o9) claims \"most of road is paved now\"; satellite imagery at the crossing stretch does not back that up, but the argument is not settled, so treat the surface as probable gravel rather than promised. The fords are the point of the road, and they run high after rain.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TWTEX — Austin Texas Hill Country Dual Sport Day Trips",
+      "url": "https://www.twtex.com/forums/threads/austin-texas-hill-country-dual-sport-day-trips.73658/page-8",
+      "accessed_on": "2026-12-23"
+    },
+    {
+      "title": "onX Offroad — Sandy Creek Crossing",
+      "url": "https://www.onxmaps.com/offroad/trails/us/texas/sandy-creek-crossing-gd6gd11ey6o9",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#A0522D",
+  "distance_mi": 12.1,
+  "waypoints": [
+    "Sandy Creek",
+    "Johnson Creek",
+    "Barnett Branch"
+  ],
+  "via": "CR 315 (Llano County)",
+  "geometry_path": "content/geometry/routes/county-road-315-llano.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

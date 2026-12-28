@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "stripes-leakey",
+  "title": "Stripes (Leakey)",
+  "summary": "The main fuel stop for Twisted Sisters riders in Leakey: a 10+ pump Stripes on US 83 with a convenience store, listed as open 24 hours.",
+  "body_markdown": "Stripes at 844 US-83 is the station rider groups use as the main fuel stop in Leakey for the Twisted Sisters. It has 10+ pumps with regular, midgrade, premium and diesel, a convenience store with a Subway inside, and 7-Eleven lists it (store #40520) as open 24 hours. On this corridor it is the reliable fill-up before the fuel-free RR 335 / RR 336 / SH 41 stretch. Phone: (830) 232-5155.\n\nNearest town: Leakey.",
+  "tags": [
+    "fuel",
+    "leakey"
+  ],
+  "sources": [
+    {
+      "title": "Stripes / 7-Eleven store #40520 — Leakey, TX",
+      "url": "https://www.7-eleven.com/locations/tx/leakey/844-us-83-40520",
+      "accessed_on": "2026-12-16"
+    },
+    {
+      "title": "Stripes — GasBuddy station 84651",
+      "url": "https://www.gasbuddy.com/station/84651",
+      "accessed_on": "2026-12-16"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-16",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "The main Leakey fuel stop for Sisters riders: 10+ pumps, all grades plus diesel, store with a Subway, listed open 24 hours. Practical notes: fill up here — there is no fuel on RR 335, RR 336 or SH 41.",
+    "updated_on": "2026-12-16"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -99.762972,
+    29.714453
+  ],
+  "address": "844 US-83, Leakey, TX 78873",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Stripes+(Leakey)+Texas"
+}

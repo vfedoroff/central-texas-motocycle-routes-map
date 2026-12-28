@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "the-historic-leakey-inn",
+  "title": "The Historic Leakey Inn",
+  "summary": "Motorcycle-friendly inn and cabins on US 83 in Leakey, with its own bar & grill — the classic Twisted Sisters overnight base.",
+  "body_markdown": "The Historic Leakey Inn on US 83 in Leakey is the classic overnight base for Twisted Sisters riders: a motorcycle-friendly inn with cabins, rated #1 in Ride Texas Magazine in 2021, with its own Back Porch Bar & Grill on site, so the evening is handled without getting back on the bike. Rooms and cabins run roughly $85–160/night. Phone: (830) 232-5246.\n\nNearest town: Leakey.",
+  "tags": [
+    "lodging",
+    "leakey"
+  ],
+  "sources": [
+    {
+      "title": "The Historic Leakey Inn",
+      "url": "https://leakeyinn.com/",
+      "accessed_on": "2026-12-16"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-16",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Rider-recommended Leakey overnight: motorcycle-friendly inn and cabins, own bar & grill, roughly $85–160/night. Practical notes: book ahead on spring and fall weekends, when Sisters traffic fills Leakey up.",
+    "updated_on": "2026-12-16"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -99.763511,
+    29.721804
+  ],
+  "address": "527 S US-83, Leakey, TX 78873",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=The+Historic+Leakey+Inn+Texas"
+}

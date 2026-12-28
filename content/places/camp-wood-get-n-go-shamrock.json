@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "camp-wood-get-n-go-shamrock",
+  "title": "Camp Wood Get-N-Go (Shamrock)",
+  "summary": "The only fuel in Camp Wood: a Shamrock general store at 103 E 4th St — the standard top-off before or after RR 335.",
+  "body_markdown": "The Get-N-Go Shamrock at 103 E 4th St is the only fuel in Camp Wood, and the standard top-off before climbing RR 335 north or after coming down it. It doubles as the town's general store, grocery and deli, sells regular, premium and diesel, and lists hours of 7:00–23:00 daily — but small-town hours can vary, so don't plan on a late-night fill. Phone: (830) 597-3156.\n\nNearest town: Camp Wood.",
+  "tags": [
+    "fuel",
+    "camp-wood"
+  ],
+  "sources": [
+    {
+      "title": "Camp Wood Get-N-Go (Shamrock) — GasBuddy station 93883",
+      "url": "https://www.gasbuddy.com/station/93883",
+      "accessed_on": "2026-12-16"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-16",
+  "author_note": {
+    "visit_status": "planned",
+    "text": "Only fuel in Camp Wood and the standard RR 335 top-off. Practical notes: listed 7:00–23:00 daily, but small-town hours can vary — fill here rather than gambling on Leakey being in range.",
+    "updated_on": "2026-12-16"
+  },
+  "place_category": "stop",
+  "coordinates": [
+    -100.012285,
+    29.669437
+  ],
+  "address": "103 E 4th St, Camp Wood, TX 78833",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Camp+Wood+Get-N-Go+(Shamrock)+Texas"
+}

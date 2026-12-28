@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "county-road-418-south-milam",
+  "title": "County Road 418 — South (Milam County)",
+  "summary": "The southern mapped gravel stretch of Milam CR 418, between CR 421 and CR 417.",
+  "body_markdown": "CR 418's gravel comes in two separate stretches, and this southern one runs between CR 421 and CR 417 — which makes it the natural link between those two longer roads in a Granger network loop.\n\n**Know Before You Go**\n\nThe northern stretch is mapped on its own; the two don't join up. The gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.71668/-97.23041) both show it, and the road is one of roughly 95 miles of gravel around Granger Lake. Flat farm grid, no creek crossings.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer — segment CR16600602 (gravel)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — County Road 418 — South",
+      "url": "https://www.openstreetmap.org/#map=14/30.71668/-97.23041",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#A0522D",
+  "distance_mi": 2.8,
+  "waypoints": [
+    "CR 421",
+    "CR 417"
+  ],
+  "via": "CR 421 -> CR 418 -> CR 417",
+  "geometry_path": "content/geometry/routes/county-road-418-south-milam.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

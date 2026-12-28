@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "county-road-422a-milam",
+  "title": "County Road 422A (Milam County)",
+  "summary": "Confirmed gravel road running from FM 487 to CR 423, northeast of Granger Lake.",
+  "body_markdown": "CR 422A runs from the FM 487 / CR 422 junction to CR 423, northeast of Granger Lake — at 3.1 miles, one of the mid-length pieces of the network.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.77046/-97.28266) both show it, and the road is one of roughly 95 miles of gravel within 15 miles of the lake. Flat farm grid, no creek crossings. Its value is as a through-link on the network's east side.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer — segment CR16600422 (gravel)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — County Road 422A",
+      "url": "https://www.openstreetmap.org/#map=14/30.77046/-97.28266",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#A0522D",
+  "distance_mi": 3.1,
+  "waypoints": [
+    "FM 487",
+    "CR 423"
+  ],
+  "via": "FM 487 -> CR 422A -> CR 423",
+  "geometry_path": "content/geometry/routes/county-road-422a-milam.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

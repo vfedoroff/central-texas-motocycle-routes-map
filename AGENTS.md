@@ -2,7 +2,7 @@
 
 ## Architecture
 
-Authored catalog records and geometry live in `content/`; site configuration lives in `config/`. The Rust workspace contains `catalog-model`, `catalog-build`, `xtask`, and `services/api`. The interactive `/map/` SPA lives in `web/map/` (Preact + TypeScript + Vite) and uses MapLibre GL JS. Browser tests live in `tests/browser/`.
+Authored catalog records and geometry live in `content/`; site configuration lives in `config/`. The Rust workspace contains `catalog-model`, `catalog-build`, `catalog-ui`, `xtask`, and `services/api`. The Leptos WebAssembly app uses MapLibre GL JS. Browser tests live in `tests/browser/`.
 
 ## Generated output
 
@@ -19,7 +19,6 @@ Use the pinned toolchain in mise.toml and rust-toolchain.toml. Run `mise install
 - `cargo xtask build --development`: local development build with analytics disabled.
 - `npm run preview`: local server at http://127.0.0.1:8000.
 - `npm run test:browser`: desktop and mobile tests.
-- `codegraph init --local-only` / `codegraph status`: semantic code graph pinned in `mise.toml` (initialized by `mise run setup`; `.codegraph/` is self-ignored and never committed). Use `codegraph explore`, `codegraph callers`, `codegraph impact`, `codegraph node`, and `codegraph affected` for cross-file symbol lookup and test-impact checks before refactoring.
 
 ## Content
 
@@ -32,6 +31,11 @@ Use stable kebab-case IDs. A route has metadata in content/routes and GeoJSON in
 - `author_note.text`: the rider’s experience of traffic, pavement, pace, scenery, and stop preferences. Preserve their meaning and voice. Do not invent visits, recommendations, or riding experiences.
 - `stops[].note`: practical information specific to that stop on this ride.
 - Review these sections together when editing a route. Move personal observations into ride notes and remove duplicated passages from the description without losing details.
+- **Description style — Atlas Obscura pattern.** Short factual lead: what the road is and the one specific detail that makes it worth the trip. Facts over narrative; no marketing superlatives, no filler. End with a **Know Before You Go** block when there is anything practical to know: surface as actually evidenced (not as listed), water crossings and after-rain behaviour, gates or access reports, fuel/services gaps, and that the land beside a public county road is private.
+- **No invented grades or labels.** Do not coin category words for roads (e.g. "practice"). State the facts — surface confirmed or disputed, ford count, rider reputation or its absence — and let them speak.
+- **Inline links.** When the text references a checkable source or entity (a forum thread, an official dataset, a named trail listing, another catalog entry), link it. Only URLs verified in the research record; never a guessed or reconstructed address. A reference without a verified URL stays unlinked.
+- **Quotes always carry their source link.** Any quoted rider/report wording gets a link to where it comes from, at the quote. A quote whose source has no verified URL is paraphrased or dropped — never left standing unlinked.
+- **Photos are linked, never copied.** Do not download or commit image files. Link to the photo's page and credit author and license on the same line (`Photo: <link> — © <author>, <license>`). Acceptable licenses: CC BY, CC BY-SA, public domain (Mapillary is CC BY-SA). Skip NC/ND. A photo qualifies only if it is verifiably of that road: Mapillary geotag within ~50 m of the route line, or the Commons file's own coordinates/description placing it on the road or its named landmark. No verified photo — no photo entry.
 
 ### Route colors
 
@@ -72,4 +76,4 @@ Use a consistent **Vintage Texas Screenprint** style for editorial illustrations
 
 Shared route links must use `/routes/{id}/` so social crawlers can read the static page without JavaScript. Keep Open Graph and X card metadata specific to the ride, with absolute image URLs. Generate preview images from route geometry during the catalog build; do not edit generated images by hand. Preview images include the ride title, distance, and Ride Atlas branding. Shared pages (`/routes/{id}/` and `/alerts/`) remain full static, search-indexable pages without JavaScript redirects, displaying route/alert details, preview images, GPX downloads, and an "Open on interactive map" button. Use one Share ride action with native sharing and a clipboard fallback.
 
-Create signed Conventional Commits when requested. Push only when authorized. Internal docs, QA records and plans remain local and ignored. GitHub Actions builds and deploys production output from `main` to Firebase Hosting (`Deploy to Firebase Hosting`) and Cloud Run (`Deploy API to Cloud Run`).
+Create signed Conventional Commits when requested. Push only when authorized. Agents prepare drafts: local commits and pull requests. Vadym validates every publication and merges himself. Agents never merge, never deploy, and do not run `cargo xtask enrich` unless Vadym asks for it in that task. Internal docs, QA records and plans remain local and ignored. GitHub Actions builds and deploys production output from `main` to Firebase Hosting (`Deploy to Firebase Hosting`) and Cloud Run (`Deploy API to Cloud Run`).
