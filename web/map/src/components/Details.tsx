@@ -38,6 +38,8 @@ function routeBadgeColor(cat: string, fallback: string): string {
       return '#7e22ce';
     case 'Plains & Ranchlands':
       return '#15803d';
+    case 'Dirt Roads':
+      return '#9a3412';
     default:
       return fallback;
   }

@@ -19,6 +19,8 @@ function categoryDarkTextColor(category: string): string {
       return '#581c87';
     case 'Plains & Ranchlands':
       return '#14532d';
+    case 'Dirt Roads':
+      return '#7c2d12';
     default:
       return '#1e293b';
   }

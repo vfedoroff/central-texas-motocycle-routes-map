@@ -69,6 +69,8 @@
               <span class="badge badge-route-category" style="background-color: #7e22ce; color: #ffffff;">{{ cat }}</span>
             {% when "Plains & Ranchlands" %}
               <span class="badge badge-route-category" style="background-color: #15803d; color: #ffffff;">{{ cat }}</span>
+            {% when "Dirt Roads" %}
+              <span class="badge badge-route-category" style="background-color: #9a3412; color: #ffffff;">{{ cat }}</span>
             {% else %}
               {% if let Some(col) = &detail.color %}
                 <span class="badge badge-route-category" style="background-color: {{ col }}; color: #ffffff;">{{ cat }}</span>

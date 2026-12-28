@@ -22,6 +22,7 @@ export const ROUTE_CATEGORIES: Array<[string, string, string]> = [
   ['Lakes & Rivers', '#2980b9', 'Lakes'],
   ['German Towns & Culture', '#8e44ad', 'Towns'],
   ['Plains & Ranchlands', '#27ae60', 'Plains'],
+  ['Dirt Roads', '#A0522D', 'Dirt'],
 ];
 
 export const PLACE_CATEGORIES: Array<[string, string, string]> = [
