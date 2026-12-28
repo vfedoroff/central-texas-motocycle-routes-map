@@ -89,7 +89,14 @@ To keep CI builds fast and deterministic, the generator caches downloaded public
 - `.cache/census-zips/` — US Census 2023 Texas ZCTA centroids (`tx-zips-2023.json` and sidecar `tx-zips-2023.meta.json`) powering offline ZIP-code distance filtering.
 - `.cache/fcc-coverage/` — FCC Broadband Data Collection (BDC) H3 Resolution-7 areal coverage zones (`.geojson` containing dissolved `no_service` and `weak` polygons plus `fetched_on` and `source_edited_on` metadata).
 
-Build freshness and cached dataset timestamps are emitted in `/build-info.json`. A cold build without caches requires network access to those public endpoints; failed downloads never replace the previous output. Full dataset attributions and licenses are listed on the [Data Sources](https://ride.v79tx.com/sources/) page.
+Build freshness and cached dataset timestamps are emitted in `/build-info.json`. Because GitHub Actions caches expire after 7 days of inactivity, a durable `build-cache` prerelease holds `build-data-cache.tar.gz` as a fallback seed (restored automatically on cache misses without overwriting newer files). Refresh or pull that release locally with:
+
+```sh
+mise run cache:push   # Upload local .cache/ public datasets to the build-cache release
+mise run cache:pull   # Restore missing files from build-cache into .cache/
+```
+
+A cold build without caches requires network access to those public endpoints; failed downloads never replace the previous output. Full dataset attributions and licenses are listed on the [Data Sources](https://ride.v79tx.com/sources/) page.
 
 ## Content authoring
 

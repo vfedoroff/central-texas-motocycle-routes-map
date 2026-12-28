@@ -43,6 +43,14 @@ run = "cargo xtask validate"
 [tasks.build]
 run = "cargo xtask build"
 
+[tasks."cache:push"]
+description = "Upload local .cache public datasets to GitHub build-cache release"
+run = "sh scripts/build-cache.sh push"
+
+[tasks."cache:pull"]
+description = "Restore .cache public datasets from GitHub build-cache release"
+run = "sh scripts/build-cache.sh pull"
+
 [tasks.dev]
 run = "cargo xtask build --development && npm run preview"
 

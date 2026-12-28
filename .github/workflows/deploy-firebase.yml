@@ -88,6 +88,7 @@ jobs:
             ${{ runner.os }}-social-maps-
 
       - name: Cache Census ZIP centroids
+        id: zips-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/census-zips
@@ -96,12 +97,20 @@ jobs:
             ${{ runner.os }}-census-zips-2023-
 
       - name: Cache FCC H3 coverage zones
+        id: fcc-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/fcc-coverage
           key: ${{ runner.os }}-fcc-h3-v1-${{ hashFiles('content/routes/**', 'content/geometry/routes/**', 'crates/catalog-build/src/export/fcc_zones.rs') }}
           restore-keys: |
             ${{ runner.os }}-fcc-h3-v1-
+
+      - name: Seed data caches from build-cache release on cache miss
+        if: steps.social-cache.outputs.cache-hit != 'true' || steps.zips-cache.outputs.cache-hit != 'true' || steps.fcc-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: sh scripts/build-cache.sh pull
 
       - name: Validate catalog and build production site
         run: |
