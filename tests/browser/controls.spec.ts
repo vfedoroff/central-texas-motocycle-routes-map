@@ -68,7 +68,7 @@ test.describe('catalog controls', () => {
     await expect(panel.locator('.results-list')).toBeVisible();
 
     const searchInput = panel.locator('.input-search');
-    await searchInput.fill('twisted sisters');
+    await searchInput.fill('three twisted sisters');
 
     // Wait for debounce and filtered list
     await expect(panel.locator('.results-list .result-item')).toHaveCount(1);

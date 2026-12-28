@@ -510,7 +510,7 @@ test.describe('object selection and details', () => {
 
     // Apply a search query first
     const searchInput = panel.locator('.input-search');
-    await searchInput.fill('twisted sisters');
+    await searchInput.fill('three twisted sisters');
     await expect(panel.locator('.results-list .result-item')).toHaveCount(1);
 
     // Open route

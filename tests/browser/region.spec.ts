@@ -193,7 +193,7 @@ test.describe('region loading', () => {
 
     // Search for a specific query to change filter generation
     const searchInput = panel.locator('.input-search');
-    await searchInput.fill('twisted sisters');
+    await searchInput.fill('three twisted sisters');
     await expect(panel.locator('.results-list .result-item')).toHaveCount(1);
     await expect(panel.locator('.card-title')).toContainText('Twisted Sisters');
 
