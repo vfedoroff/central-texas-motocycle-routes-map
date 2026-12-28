@@ -19,6 +19,7 @@ Use the pinned toolchain in mise.toml and rust-toolchain.toml. Run `mise install
 - `cargo xtask build --development`: local development build with analytics disabled.
 - `npm run preview`: local server at http://127.0.0.1:8000.
 - `npm run test:browser`: desktop and mobile tests.
+- `codegraph init --local-only` / `codegraph status`: semantic code graph pinned in `mise.toml` (initialized by `mise run setup`; `.codegraph/` is self-ignored and never committed). Use `codegraph explore`, `codegraph callers`, `codegraph impact`, `codegraph node`, and `codegraph affected` for cross-file symbol lookup and test-impact checks before refactoring.
 
 ## Content
 

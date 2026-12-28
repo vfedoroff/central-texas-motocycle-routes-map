@@ -34,32 +34,36 @@
 <body>
   <header class="site-header">
     <div class="site-header-inner">
-      <a href="/" class="brand-link">
-        <span class="brand-mark" aria-hidden="true">RA</span>
-        <span>Ride Atlas</span>
-      </a>
+      <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{ branding.site_title }}</span></a>
+      <div class="header-search-slot" data-site-search="header"></div>
       <nav class="site-nav" aria-label="Main navigation">
-        <a href="/" class="nav-link">Home</a>
-        <a href="/routes/" class="nav-link">Routes</a>
-        <a href="/places/" class="nav-link is-active">Places</a>
-        <a href="/alerts/" class="nav-link">Alerts</a>
+        <a href="/map/" class="nav-link">Map</a>
+        <a href="/routes/" class="nav-link">Rides</a>
+        <a href="/places/" class="nav-link is-active" aria-current="page">Stops</a>
+        <a href="/alerts/" class="nav-link">Road Alerts</a>
         <a href="/blog/" class="nav-link">Blog</a>
-        <a href="/about/" class="nav-link">About</a>
-        <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
       </nav>
+      <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
     </div>
+    <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+      <a href="/map/" class="mobile-nav-link">Map</a>
+      <a href="/routes/" class="mobile-nav-link">Rides</a>
+      <a href="/places/" class="mobile-nav-link is-active" aria-current="page">Stops</a>
+      <a href="/alerts/" class="mobile-nav-link">Road Alerts</a>
+      <a href="/blog/" class="mobile-nav-link">Blog</a>
+    </nav>
   </header>
 
   <main class="detail-wrap">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="/">Ride Atlas</a> &rsaquo; <a href="/places/">Places</a> &rsaquo; <span aria-current="page">{{ detail.title }}</span>
+      <a href="/">Ride Atlas</a> &rsaquo; <a href="/places/">Stops</a> &rsaquo; <span aria-current="page">{{ crate::pages::strip_markdown_inline(&detail.title) }}</span>
     </nav>
 
     <header class="detail-header">
-      <h1>{{ detail.title }}</h1>
+      <h1>{{ crate::pages::strip_markdown_inline(&detail.title) }}</h1>
       {% if let Some(cat) = &detail.place_category %}
         <div class="detail-badge-row">
-          <span class="place-card-category">{{ cat }}</span>
+          <span class="place-card-category">{{ crate::pages::place_category_label(**cat) }}</span>
         </div>
       {% endif %}
       <p class="summary">{{ detail.summary }}</p>
@@ -70,7 +74,7 @@
           <a class="btn btn-secondary" href="{{ first_nav.url }}" target="_blank" rel="noopener noreferrer">Directions</a>
         {% endif %}
         {% if detail.coordinates.is_some() %}
-          <a class="btn btn-secondary" href="https://www.google.com/maps/search/?api=1&amp;query={{ detail.title|urlencode }}{% if let Some(addr) = &detail.address %},%20{{ addr|urlencode }}{% else %},%20Texas{% endif %}" target="_blank" rel="noopener noreferrer">Google Maps</a>
+          <a class="btn btn-secondary" href="https://www.google.com/maps/search/?api=1&amp;query={{ title|urlencode }}{% if let Some(addr) = &detail.address %},%20{{ addr|urlencode }}{% else %},%20Texas{% endif %}" target="_blank" rel="noopener noreferrer">Google Maps</a>
         {% endif %}
         {% if let Some(purl) = &detail.photos_url %}
           <a class="btn btn-secondary" href="{{ purl }}" target="_blank" rel="noopener noreferrer">Photos</a>
@@ -80,7 +84,7 @@
           id="btn-share-place"
           class="btn btn-secondary btn-share-route"
           title="Share or copy place link"
-          data-share-title="{{ detail.title }}"
+          data-share-title="{{ title }}"
           data-share-path="/places/{{ detail.key.id }}/"
           data-share-canonical="{{ canonical_url }}"
         >Share place</button>
@@ -107,10 +111,19 @@
         <p class="map-credit-note"><a href="/sources/#usgs">Map: USGS</a></p>
       {% endif %}
 
-      {% if detail.address.is_some() %}
+      {% if detail.address.is_some() || detail.hours.is_some() || detail.phone.is_some() || detail.website.is_some() %}
         <div class="detail-meta meta">
           {% if let Some(addr) = &detail.address %}
             <p><strong>Location:</strong> {{ addr }}</p>
+          {% endif %}
+          {% if let Some(hours) = &detail.hours %}
+            <p><strong>Hours:</strong> {{ hours }}</p>
+          {% endif %}
+          {% if let Some(phone) = &detail.phone %}
+            <p><strong>Phone:</strong> <a href="tel:{{ phone }}">{{ phone }}</a></p>
+          {% endif %}
+          {% if let Some(website) = &detail.website %}
+            <p><strong>Website:</strong> <a href="{{ website }}" target="_blank" rel="noopener noreferrer">{{ website }}</a></p>
           {% endif %}
         </div>
       {% endif %}
@@ -144,13 +157,13 @@
         <h2 id="place-routes-heading">Routes near this place</h2>
         <div class="related-routes-grid">
           {% for r in &nearby_routes %}
-            <a href="{{ r.page_url }}" class="related-route-link">
+            <div class="related-route-link">
               <span class="related-route-stripe" style="background-color: {{ r.color }};"></span>
               <div>
-                <div class="related-route-title">{{ r.title }}</div>
-                <div class="related-route-meta">{{ r.relation_label }} &middot; {{ r.distance_label }} &middot; {{ r.route_type_label }}</div>
+                <a href="{{ r.page_url }}" class="related-route-title" style="color: inherit; text-decoration: none;">{{ r.title }}</a>
+                <div class="related-route-meta">{{ r.relation_label }} &middot; {{ r.distance_label }} &middot; {{ r.route_type_label }} &middot; <a href="/map/?kind=route&amp;id={{ r.page_url.trim_matches('/').strip_prefix("routes/").unwrap_or("") }}">Open on map</a></div>
               </div>
-            </a>
+            </div>
           {% endfor %}
         </div>
       </section>
@@ -199,21 +212,17 @@
     <div class="site-footer-inner">
       <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
       <div class="footer-links">
-        <a href="/">Home</a>
-        <a href="/routes/">Routes</a>
-        <a href="/places/">Places</a>
-        <a href="/alerts/">Alerts</a>
-        <a href="/map/">Map</a>
-        <a href="/blog/">Blog</a>
-        <a href="/blog/feed.xml">RSS</a>
         <a href="/about/">About</a>
+        <a href="/how-to-use-gpx/">How to use GPX</a>
         <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
+        <a href="/blog/feed.xml">RSS</a>
         <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
         <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>
     </div>
   </footer>
+  <script type="module" src="/app/site-widgets.js" defer></script>
   <script>
     (function () {
       var btn = document.getElementById('btn-share-place');

@@ -1,7 +1,21 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import {
+  type CountedOption,
+  type DISTANCE_BUCKET_OPTIONS,
+  type RIDE_CHARACTER_OPTIONS,
+  type SURFACE_OPTIONS,
+} from '../filters';
 import { type CatalogSort, validateMileage } from '../search';
 import type { PanelSection } from '../state';
+import { placeCategoryDescription, placeCategoryLabel } from '../text';
 import type { ObjectKind } from '../types';
+import {
+  type DistanceBucket,
+  RADIUS_OPTIONS_MI,
+  type RadiusMi,
+  type RideCharacter,
+  type SurfaceFilter,
+} from '../urlState';
 
 export const ROUTE_CATEGORIES: Array<[string, string, string]> = [
   ['Twisties & Canyons', '#e74c3c', 'Twisties'],
@@ -13,16 +27,12 @@ export const ROUTE_CATEGORIES: Array<[string, string, string]> = [
 export const PLACE_CATEGORIES: Array<[string, string, string]> = [
   ['viewpoint', 'Viewpoint', '#0284c7'],
   ['nature', 'Nature', '#16a34a'],
-  ['food', 'Food', '#ea580c'],
+  ['food', 'Food & Drink', '#ea580c'],
   ['stop', 'Stop', '#d97706'],
   ['history', 'History', '#7c3aed'],
   ['landmark', 'Landmark', '#db2777'],
-  ['film', 'Film', '#dc2626'],
+  ['film', 'Film Locations', '#dc2626'],
 ];
-
-function placeCategoryLabel(cat: string): string {
-  return PLACE_CATEGORIES.find(([k]) => k.toLowerCase() === cat.toLowerCase())?.[1] ?? cat;
-}
 
 interface ControlsProps {
   idPrefix: 'desktop' | 'mobile';
@@ -33,27 +43,45 @@ interface ControlsProps {
   categories: string[];
   minDistance: number | null;
   maxDistance: number | null;
-  startTown: string | null;
-  startTownOptions: string[];
+  distBucket: DistanceBucket | null;
+  characters: RideCharacter[];
+  surface: SurfaceFilter | null;
+  town: string | null;
+  townOptions: CountedOption<string>[];
+  distOptions: CountedOption<(typeof DISTANCE_BUCKET_OPTIONS)[number]['value']>[];
+  charOptions: CountedOption<(typeof RIDE_CHARACTER_OPTIONS)[number]['value']>[];
+  surfaceOptions: CountedOption<(typeof SURFACE_OPTIONS)[number]['value']>[];
+  placeCatOptions: CountedOption<string>[];
   savedOnly: boolean;
   nearbyRoutes: boolean;
   hasPendingBounds: boolean;
   hasAppliedBounds: boolean;
+  syncToViewport: boolean;
   isNearMe: boolean;
   hasUserLocation: boolean;
+  activeZip: string | null;
+  radiusMi: RadiusMi | null;
+  nearMeError: string | null;
   sort: CatalogSort;
   onPanelChange: (panel: PanelSection) => void;
   onKindChange: (kind: ObjectKind) => void;
   onQueryChange: (query: string) => void;
   onCategoryToggle: (cat: string) => void;
   onMileageChange: (min: number | null, max: number | null) => void;
-  onStartTownChange: (town: string | null) => void;
+  onDistBucketChange: (bucket: DistanceBucket | null) => void;
+  onCharacterToggle: (char: RideCharacter) => void;
+  onSurfaceChange: (surface: SurfaceFilter | null) => void;
+  onTownChange: (town: string | null) => void;
   onSavedToggle: (savedOnly: boolean) => void;
   onNearbyRoutesToggle: (visible: boolean) => void;
   onApplyBounds: () => void;
   onClearBounds: () => void;
+  onToggleViewportSync: () => void;
   onClearFilters: () => void;
   onLocateMe: () => void;
+  onZipSubmit: (zip: string, radius: RadiusMi) => void;
+  onRadiusChange: (radius: RadiusMi) => void;
+  onClearOrigin: () => void;
   onToggleNearMe: () => void;
   onSortChange: (sort: CatalogSort) => void;
   onExpand?: () => void;
@@ -63,6 +91,7 @@ export function Controls(props: ControlsProps) {
   const { idPrefix, panel, kind } = props;
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchText, setSearchText] = useState(props.query);
+  const [zipText, setZipText] = useState(props.activeZip ?? '');
   const [minText, setMinText] = useState(props.minDistance?.toString() ?? '');
   const [maxText, setMaxText] = useState(props.maxDistance?.toString() ?? '');
   const [mileageError, setMileageError] = useState<string | null>(null);
@@ -74,6 +103,10 @@ export function Controls(props: ControlsProps) {
   }, [props.query]);
 
   useEffect(() => {
+    setZipText(props.activeZip ?? '');
+  }, [props.activeZip]);
+
+  useEffect(() => {
     setMinText(props.minDistance?.toString() ?? '');
     setMaxText(props.maxDistance?.toString() ?? '');
   }, [props.minDistance, props.maxDistance]);
@@ -81,13 +114,22 @@ export function Controls(props: ControlsProps) {
   const activeFiltersCount =
     props.categories.length +
     (props.minDistance !== null || props.maxDistance !== null ? 1 : 0) +
-    (props.startTown ? 1 : 0) +
+    (props.distBucket ? 1 : 0) +
+    props.characters.length +
+    (props.surface ? 1 : 0) +
+    (props.town ? 1 : 0) +
+    (props.activeZip || props.isNearMe ? 1 : 0) +
     (props.savedOnly ? 1 : 0) +
     (props.hasAppliedBounds ? 1 : 0);
 
   const handleSearchInput = (value: string) => {
     setSearchText(value);
     if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+    const trimmed = value.trim();
+    if (/^\d{5}$/.test(trimmed)) {
+      props.onZipSubmit(trimmed, props.radiusMi ?? 50);
+      return;
+    }
     debounceRef.current = window.setTimeout(() => props.onQueryChange(value), 120);
   };
 
@@ -159,7 +201,11 @@ export function Controls(props: ControlsProps) {
             id={`${idPrefix}-search-input`}
             type="search"
             class="input-search"
-            placeholder={kind === 'place' ? 'Search stops & places…' : 'Search routes or roads…'}
+            placeholder={
+              kind === 'place'
+                ? 'Search stops, towns, or TX ZIP…'
+                : 'Search rides, road # (1431), or TX ZIP…'
+            }
             value={searchText}
             onInput={(ev) => handleSearchInput((ev.currentTarget as HTMLInputElement).value)}
           />
@@ -199,7 +245,7 @@ export function Controls(props: ControlsProps) {
                 props.onKindChange('route');
               }}
             >
-              Routes
+              Rides
             </button>
             <button
               type="button"
@@ -213,7 +259,7 @@ export function Controls(props: ControlsProps) {
                 props.onKindChange('place');
               }}
             >
-              Places
+              Stops
             </button>
             <button
               type="button"
@@ -277,7 +323,7 @@ export function Controls(props: ControlsProps) {
             </div>
           )}
 
-          {props.hasPendingBounds && catalogActive && (
+          {props.hasPendingBounds && catalogActive && !props.syncToViewport && (
             <div class="compact-search-area-row">
               <button
                 type="button"
@@ -292,7 +338,79 @@ export function Controls(props: ControlsProps) {
       </div>
 
       {catalogActive && activeFiltersCount > 0 && (
-        <div class="active-filter-indicators">
+        <div class="active-filter-indicators" aria-label="Active filters">
+          {props.activeZip && (
+            <button
+              type="button"
+              class="chip-active-category"
+              aria-label={`Remove ZIP ${props.activeZip} filter`}
+              onClick={props.onClearOrigin}
+            >
+              ZIP {props.activeZip} ({props.radiusMi ?? 50} mi)
+              <span class="chip-remove" aria-hidden="true">
+                {' '}
+                ✕
+              </span>
+            </button>
+          )}
+          {!props.activeZip && props.isNearMe && (
+            <button
+              type="button"
+              class="chip-active-category"
+              aria-label="Remove Near me filter"
+              onClick={props.onClearOrigin}
+            >
+              Near me ({props.radiusMi ?? 50} mi)
+              <span class="chip-remove" aria-hidden="true">
+                {' '}
+                ✕
+              </span>
+            </button>
+          )}
+          {props.distBucket && (
+            <button
+              type="button"
+              class="chip-active-category"
+              aria-label="Remove distance bucket filter"
+              onClick={() => props.onDistBucketChange(null)}
+            >
+              {props.distOptions.find((o) => o.value === props.distBucket)?.label ??
+                props.distBucket}
+              <span class="chip-remove" aria-hidden="true">
+                {' '}
+                ✕
+              </span>
+            </button>
+          )}
+          {props.characters.map((ch) => (
+            <button
+              key={ch}
+              type="button"
+              class="chip-active-category"
+              aria-label={`Remove ${ch} filter`}
+              onClick={() => props.onCharacterToggle(ch)}
+            >
+              {props.charOptions.find((o) => o.value === ch)?.label ?? ch}
+              <span class="chip-remove" aria-hidden="true">
+                {' '}
+                ✕
+              </span>
+            </button>
+          ))}
+          {props.surface && (
+            <button
+              type="button"
+              class="chip-active-category"
+              aria-label={`Remove ${props.surface} surface filter`}
+              onClick={() => props.onSurfaceChange(null)}
+            >
+              {props.surface === 'dirt' ? 'Dirt' : 'Paved'}
+              <span class="chip-remove" aria-hidden="true">
+                {' '}
+                ✕
+              </span>
+            </button>
+          )}
           {props.categories.map((cat) => (
             <button
               key={cat}
@@ -308,26 +426,48 @@ export function Controls(props: ControlsProps) {
               </span>
             </button>
           ))}
-          {(props.minDistance !== null || props.maxDistance !== null) && (
-            <span class="indicator-badge">
-              {props.minDistance ?? 0}–{props.maxDistance ?? '∞'} mi
-            </span>
-          )}
-          {props.startTown && (
+          {props.town && (
             <button
               type="button"
               class="chip-active-category"
-              aria-label={`Remove ${props.startTown} starting town filter`}
-              onClick={() => props.onStartTownChange(null)}
+              aria-label={`Remove ${props.town} town filter`}
+              onClick={() => props.onTownChange(null)}
             >
-              From {props.startTown}
+              {props.town}
               <span class="chip-remove" aria-hidden="true">
                 {' '}
                 ✕
               </span>
             </button>
           )}
-          {props.savedOnly && <span class="indicator-badge">Saved</span>}
+          {(props.minDistance !== null || props.maxDistance !== null) && (
+            <button
+              type="button"
+              class="chip-active-category"
+              aria-label="Remove distance range filter"
+              onClick={() => applyMileageText('', '')}
+            >
+              {props.minDistance ?? 0}–{props.maxDistance ?? '∞'} mi
+              <span class="chip-remove" aria-hidden="true">
+                {' '}
+                ✕
+              </span>
+            </button>
+          )}
+          {props.savedOnly && (
+            <button
+              type="button"
+              class="chip-active-category"
+              aria-label="Remove Saved only filter"
+              onClick={() => props.onSavedToggle(false)}
+            >
+              Saved
+              <span class="chip-remove" aria-hidden="true">
+                {' '}
+                ✕
+              </span>
+            </button>
+          )}
           {props.hasAppliedBounds && (
             <button
               type="button"
@@ -342,6 +482,16 @@ export function Controls(props: ControlsProps) {
               </span>
             </button>
           )}
+          <button
+            type="button"
+            class="chip-clear-all"
+            onClick={() => {
+              setMileageError(null);
+              props.onClearFilters();
+            }}
+          >
+            Clear all
+          </button>
         </div>
       )}
 
@@ -351,6 +501,56 @@ export function Controls(props: ControlsProps) {
           class={!filtersOpen ? 'filters-disclosure is-collapsed' : 'filters-disclosure'}
           hidden={!filtersOpen}
         >
+          <div class="filter-section">
+            <span class="filter-heading">Near me or Texas ZIP</span>
+            <form
+              class="zip-filter-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                props.onZipSubmit(zipText, props.radiusMi ?? 50);
+              }}
+            >
+              <label for={`${idPrefix}-zip-input`} class="sr-only">
+                Texas ZIP code
+              </label>
+              <input
+                id={`${idPrefix}-zip-input`}
+                type="text"
+                inputMode="numeric"
+                maxLength={5}
+                class="input-zip"
+                placeholder="TX ZIP"
+                value={zipText}
+                onInput={(e) => setZipText((e.currentTarget as HTMLInputElement).value)}
+              />
+              <label for={`${idPrefix}-radius-select`} class="sr-only">
+                Radius in miles
+              </label>
+              <select
+                id={`${idPrefix}-radius-select`}
+                class="select-radius"
+                value={props.radiusMi ?? 50}
+                onChange={(e) =>
+                  props.onRadiusChange(Number((e.currentTarget as HTMLSelectElement).value) as RadiusMi)
+                }
+              >
+                {RADIUS_OPTIONS_MI.map((r) => (
+                  <option key={r} value={r}>
+                    {r} mi
+                  </option>
+                ))}
+              </select>
+              <button type="submit" class="btn-action btn-zip-go">
+                Go
+              </button>
+            </form>
+            {props.nearMeError && (
+              <p class="inline-error" role="status">
+                {props.nearMeError}
+              </p>
+            )}
+          </div>
+
           <div class="filter-section sort-section">
             <label for={`${idPrefix}-sort-select`} class="filter-heading">
               Sort by
@@ -364,29 +564,69 @@ export function Controls(props: ControlsProps) {
               <option value="name">Name</option>
               {kind === 'route' && <option value="distance_asc">Distance: shortest first</option>}
               {kind === 'route' && <option value="distance_desc">Distance: longest first</option>}
-              {props.isNearMe && <option value="near_me">Near me</option>}
+              {props.hasUserLocation && <option value="near_me">Closest first</option>}
             </select>
           </div>
 
           {kind === 'route' ? (
             <div class="route-filters">
               <div class="filter-section">
-                <span class="filter-heading">Categories</span>
+                <span class="filter-heading">Distance</span>
                 <div class="category-pills">
-                  {ROUTE_CATEGORIES.map(([cat, color]) => {
-                    const active = props.categories.some(
-                      (c) => c.toLowerCase() === cat.toLowerCase(),
-                    );
+                  {props.distOptions.map((opt) => {
+                    const active = props.distBucket === opt.value;
                     return (
                       <button
-                        key={cat}
+                        key={opt.value}
                         type="button"
+                        disabled={opt.disabled && !active}
                         class={active ? 'cat-pill cat-active' : 'cat-pill'}
                         aria-pressed={active ? 'true' : 'false'}
-                        onClick={() => props.onCategoryToggle(cat)}
+                        onClick={() => props.onDistBucketChange(active ? null : opt.value)}
                       >
-                        <span class="cat-dot" style={{ backgroundColor: color }} />
-                        {cat}
+                        {opt.label} ({opt.count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div class="filter-section">
+                <span class="filter-heading">Ride character</span>
+                <div class="category-pills">
+                  {props.charOptions.map((opt) => {
+                    const active = props.characters.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={opt.disabled && !active}
+                        class={active ? 'cat-pill cat-active' : 'cat-pill'}
+                        aria-pressed={active ? 'true' : 'false'}
+                        onClick={() => props.onCharacterToggle(opt.value)}
+                      >
+                        {opt.label} ({opt.count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div class="filter-section">
+                <span class="filter-heading">Surface</span>
+                <div class="category-pills">
+                  {props.surfaceOptions.map((opt) => {
+                    const active = props.surface === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={opt.disabled && !active}
+                        class={active ? 'cat-pill cat-active' : 'cat-pill'}
+                        aria-pressed={active ? 'true' : 'false'}
+                        onClick={() => props.onSurfaceChange(active ? null : opt.value)}
+                      >
+                        {opt.label} ({opt.count})
                       </button>
                     );
                   })}
@@ -394,52 +634,7 @@ export function Controls(props: ControlsProps) {
               </div>
 
               <div class="filter-section mileage-section">
-                <span class="filter-heading">Ride length</span>
-                <div class="category-pills" style="margin-bottom: 8px;">
-                  <button
-                    type="button"
-                    class={
-                      props.minDistance === null && props.maxDistance === 99.9
-                        ? 'cat-pill cat-active'
-                        : 'cat-pill'
-                    }
-                    aria-pressed={
-                      props.minDistance === null && props.maxDistance === 99.9 ? 'true' : 'false'
-                    }
-                    onClick={() => {
-                      if (props.minDistance === null && props.maxDistance === 99.9) {
-                        applyMileageText('', '');
-                      } else {
-                        setMileageError(null);
-                        props.onMileageChange(null, 99.9);
-                      }
-                    }}
-                  >
-                    Half-day (&lt; 100 mi)
-                  </button>
-                  <button
-                    type="button"
-                    class={
-                      props.minDistance === 100 && props.maxDistance === null
-                        ? 'cat-pill cat-active'
-                        : 'cat-pill'
-                    }
-                    aria-pressed={
-                      props.minDistance === 100 && props.maxDistance === null ? 'true' : 'false'
-                    }
-                    onClick={() => {
-                      if (props.minDistance === 100 && props.maxDistance === null) {
-                        applyMileageText('', '');
-                      } else {
-                        setMileageError(null);
-                        props.onMileageChange(100, null);
-                      }
-                    }}
-                  >
-                    Full-day (100+ mi)
-                  </button>
-                </div>
-                <span class="filter-heading">Distance (miles)</span>
+                <span class="filter-heading">Custom mileage</span>
                 <div class="mileage-inputs">
                   <label class="mileage-label">
                     <span class="sr-only">Min miles</span>
@@ -473,54 +668,60 @@ export function Controls(props: ControlsProps) {
                   </div>
                 )}
               </div>
-
-              {props.startTownOptions.length > 0 && (
-                <div class="filter-section">
-                  <label for={`${idPrefix}-start-town-select`} class="filter-heading">
-                    Starting town
-                  </label>
-                  <select
-                    id={`${idPrefix}-start-town-select`}
-                    class="select-start-town"
-                    value={props.startTown ?? ''}
-                    onChange={(ev) =>
-                      props.onStartTownChange((ev.currentTarget as HTMLSelectElement).value || null)
-                    }
-                  >
-                    <option value="">All starting towns</option>
-                    {props.startTownOptions.map((town) => (
-                      <option key={town} value={town}>
-                        {town}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
           ) : (
             <div class="place-filters">
               <div class="filter-section">
                 <span class="filter-heading">Categories</span>
                 <div class="category-pills">
-                  {PLACE_CATEGORIES.map(([cat, label, color]) => {
+                  {props.placeCatOptions.map((opt) => {
                     const active = props.categories.some(
-                      (c) => c.toLowerCase() === cat.toLowerCase(),
+                      (c) => c.toLowerCase() === opt.value.toLowerCase(),
                     );
+                    const desc = placeCategoryDescription(opt.value);
                     return (
                       <button
-                        key={cat}
+                        key={opt.value}
                         type="button"
+                        disabled={opt.disabled && !active}
+                        title={desc ?? undefined}
                         class={active ? 'cat-pill cat-active' : 'cat-pill'}
                         aria-pressed={active ? 'true' : 'false'}
-                        onClick={() => props.onCategoryToggle(cat)}
+                        onClick={() => props.onCategoryToggle(opt.value)}
                       >
-                        <span class="cat-dot" style={{ backgroundColor: color }} />
-                        {label}
+                        {opt.label} ({opt.count})
                       </button>
                     );
                   })}
                 </div>
               </div>
+
+              {props.townOptions.length > 0 && (
+                <div class="filter-section">
+                  <label for={`${idPrefix}-town-select`} class="filter-heading">
+                    Town
+                  </label>
+                  <select
+                    id={`${idPrefix}-town-select`}
+                    class="select-town"
+                    value={props.town ?? ''}
+                    onChange={(ev) =>
+                      props.onTownChange((ev.currentTarget as HTMLSelectElement).value || null)
+                    }
+                  >
+                    <option value="">All towns</option>
+                    {props.townOptions.map((opt) => (
+                      <option
+                        key={opt.value}
+                        value={opt.value}
+                        disabled={opt.disabled && props.town !== opt.value}
+                      >
+                        {opt.label} ({opt.count})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           )}
 
@@ -540,6 +741,14 @@ export function Controls(props: ControlsProps) {
                 Show nearby routes
               </label>
             )}
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                checked={props.syncToViewport}
+                onChange={props.onToggleViewportSync}
+              />
+              Sync list to map area
+            </label>
             <label class="checkbox-label">
               <input
                 type="checkbox"
@@ -565,7 +774,7 @@ export function Controls(props: ControlsProps) {
                 ) : (
                   <span>
                     <span aria-hidden="true">📍 </span>
-                    {kind === 'place' ? 'Find places near me' : 'Find routes near me'}
+                    {kind === 'place' ? 'Find stops near me' : 'Find rides near me'}
                   </span>
                 )}
               </button>
@@ -577,7 +786,7 @@ export function Controls(props: ControlsProps) {
                   props.onClearFilters();
                 }}
               >
-                Clear filters
+                Clear all
               </button>
             </div>
             <div class="filters-disclosure-footer">

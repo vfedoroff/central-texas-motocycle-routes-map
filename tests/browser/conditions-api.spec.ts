@@ -46,7 +46,7 @@ const SAMPLE_BACKEND_CONDITIONS = {
   ],
 };
 
-test('makes zero conditions requests on initial /map/ load when alerts are off', async ({ page, isMobile }) => {
+test('alerts default on and ?layers=routes,places suppresses initial conditions requests', async ({ page, isMobile }) => {
   await page.addInitScript(() => {
     (window as any).__CATALOG_CONFIG__ = {
       environment: 'development',
@@ -59,20 +59,26 @@ test('makes zero conditions requests on initial /map/ load when alerts are off',
   let txdotCalls = 0;
   await page.route('**/api/v1/conditions', async (route) => {
     backendCalls += 1;
-    await route.abort();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ schema_version: 1, updated_at: '2026-12-16T18:30:00Z', updated_label: '12:30 PM CT', source: 'TxDOT DriveTexas', stale: false, total: 0, alerts: [], features: [] }) });
   });
   await page.route('**/HCRS_CC/FeatureServer/1/query**', async (route) => {
     txdotCalls += 1;
     await route.abort();
   });
 
-  await page.goto('/map/');
+  // Explicit layers without alerts suppresses conditions requests
+  await page.goto('/map/?layers=routes,places');
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await expect(panel.locator('.results-list')).toBeVisible();
   await page.waitForTimeout(300);
 
   expect(backendCalls).toBe(0);
   expect(txdotCalls).toBe(0);
+
+  // Default /map/ load has alerts ON and fetches /api/v1/conditions automatically
+  await page.goto('/map/');
+  await expect(panel.locator('.results-list')).toBeVisible();
+  await expect.poll(() => backendCalls).toBeGreaterThanOrEqual(1);
 });
 
 test('uses /api/v1/conditions, links route_ids, and reuses localStorage cache across reload', async ({ page, isMobile }) => {
@@ -458,7 +464,8 @@ test('clicking alert pins, dashed alert lines, keyboard activation, and panning 
   }
 
   await page.locator('.btn-map-layers').click();
-  await page.locator('#map-layers-popover label', { hasText: 'Road Alerts' }).locator('input').click();
+  const alertsToggle = page.locator('#map-layers-popover label', { hasText: 'Road Alerts' }).locator('input');
+  await expect(alertsToggle).toBeChecked();
   await page.locator('.btn-map-layers').click();
   if (isMobile) {
     await page.locator('.btn-toggle-view').click();
@@ -810,7 +817,7 @@ test('links alerts and routes bidirectionally across Alerts tab, popup, route de
 
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await panel.getByRole('tab', { name: 'Alerts' }).click();
-  await expect(page).toHaveURL(/\/map\/\?tab=alerts/);
+  await expect(page).toHaveURL(/\/map\/\?.*tab=alerts/);
 
   // Verify Share alerts copies /alerts/ (with native share or clipboard)
   await page.evaluate(() => {
@@ -883,7 +890,7 @@ test('links alerts and routes bidirectionally across Alerts tab, popup, route de
 
   // Return to Routes list and verify route card displays the alert badge
   await panel.locator('.btn-back-to-results').click();
-  await panel.getByRole('tab', { name: 'Routes' }).click();
+  await panel.getByRole('tab', { name: 'Rides' }).click();
   await panel.locator('.input-search').fill('Three Twisted Sisters');
   const routeCard = panel.locator('.result-card[data-id="the-three-twisted-sisters-circuit"]');
   await expect(routeCard.locator('.badge-route-alert')).toContainText('1 alert');

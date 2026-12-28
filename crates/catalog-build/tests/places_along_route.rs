@@ -27,6 +27,12 @@ fn make_place(id: &str, title: &str, coords: Coordinate) -> CatalogObject {
             address: None,
             google_place_id: None,
             photos_url: None,
+
+            hours: None,
+
+            phone: None,
+
+            website: None,
         },
         geometry: None,
     }
@@ -61,6 +67,7 @@ fn make_route_with_stops(
             via: "Road".into(),
             geometry_path: format!("content/geometry/routes/{id}.geojson"),
             route_type: RouteType::Loop,
+            surface: None,
             navigation_junctions: Vec::new(),
             stops: stops
                 .into_iter()

@@ -2,22 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Ride Atlas — Blog</title>
+    <title>Blog — {{ branding.site_title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Announcements, road notices, and ride stories for Central Texas motorcyclists.">
+    <meta name="description" content="Announcements, road notices, and ride stories for {{ branding.region_short }} motorcyclists.">
     <link rel="canonical" href="{{ canonical_url }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Ride Atlas">
-    <meta property="og:title" content="Blog — Ride Atlas">
-    <meta property="og:description" content="Announcements, road notices, and ride stories for Central Texas motorcyclists.">
+    <meta property="og:site_name" content="{{ branding.site_title }}">
+    <meta property="og:title" content="Blog — {{ branding.site_title }}">
+    <meta property="og:description" content="Announcements, road notices, and ride stories for {{ branding.region_short }} motorcyclists.">
     <meta property="og:url" content="{{ canonical_url }}">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Blog — Ride Atlas">
-    <meta name="twitter:description" content="Announcements, road notices, and ride stories for Central Texas motorcyclists.">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
     <style>{{ crate::pages::inline_site_css()|safe }}</style>
     <script type="application/ld+json">{{ json_ld|safe }}</script>
@@ -25,32 +22,35 @@
 <body>
     <header class="site-header">
         <div class="site-header-inner">
-            <a href="/" class="brand-link">
-                <span class="brand-mark" aria-hidden="true">RA</span>
-                <span>Ride Atlas</span>
-            </a>
+            <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{ branding.site_title }}</span></a>
+            <div class="header-search-slot" data-site-search="header"></div>
             <nav class="site-nav" aria-label="Main navigation">
-                <a href="/" class="nav-link">Home</a>
-                <a href="/routes/" class="nav-link">Routes</a>
-                <a href="/places/" class="nav-link">Places</a>
-                <a href="/alerts/" class="nav-link">Alerts</a>
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/routes/" class="nav-link">Rides</a>
+                <a href="/places/" class="nav-link">Stops</a>
+                <a href="/alerts/" class="nav-link">Road Alerts</a>
                 <a href="/blog/" class="nav-link is-active" aria-current="page">Blog</a>
-                <a href="/about/" class="nav-link">About</a>
-                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
             </nav>
+            <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
         </div>
+        <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+            <a href="/map/" class="mobile-nav-link">Map</a>
+            <a href="/routes/" class="mobile-nav-link">Rides</a>
+            <a href="/places/" class="mobile-nav-link">Stops</a>
+            <a href="/alerts/" class="mobile-nav-link">Road Alerts</a>
+            <a href="/blog/" class="mobile-nav-link is-active" aria-current="page">Blog</a>
+        </nav>
     </header>
 
     <main class="site-wrap page-main">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Blog</span>
+        </nav>
         <section>
-            <nav class="breadcrumb" aria-label="Breadcrumb">
-                <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Blog</span>
-            </nav>
-
             <div class="section-head">
                 <div>
-                    <h1 class="hero-title" style="margin-bottom: 6px;">Ride Log: Announcements &amp; Stories</h1>
-                    <p class="hero-lead" style="margin-bottom: 0;">Catalog updates, notices, and stories from Central Texas roads.</p>
+                    <h1 class="hero-title" style="margin-bottom: 6px;">Blog</h1>
+                    <p class="hero-lead" style="margin-bottom: 0;">Catalog updates, road notices, and stories from {{ branding.region_short }} roads.</p>
                 </div>
                 <a href="/blog/feed.xml" class="btn btn-secondary">RSS Feed</a>
             </div>
@@ -65,7 +65,7 @@
 
             {% if posts.is_empty() %}
             <div class="empty-state">
-                <p>No published posts yet. Explore the routes on the <a href="/map/">interactive map</a> or check back soon.</p>
+                <p>No published posts yet. Explore the rides on the <a href="/map/">interactive map</a>.</p>
             </div>
             {% else %}
             <div class="posts-grid" id="blog-posts-grid">
@@ -76,23 +76,16 @@
                             <span class="badge {% if post.is_announcement %}badge-announcement{% else %}badge-story{% endif %}">{{ post.kind_label }}</span>
                             {% if post.draft %}<span class="badge badge-draft">Draft</span>{% endif %}
                         </div>
-                        <time class="post-date" datetime="{{ post.published_on }}">{{ post.published_on }}</time>
+                        <time class="post-date" datetime="{{ post.published_on }}">{{ post.published_human }}</time>
                     </div>
                     <h2 class="post-card-title"><a href="{{ post.url }}">{{ post.title }}</a></h2>
                     <p class="post-card-summary">{{ post.summary }}</p>
                     <div class="post-card-footer">
+                        <span class="post-date">{{ post.author }} &middot; {{ post.reading_time_min }} min read</span>
                         <a href="{{ post.url }}" class="section-link">Read more &rarr;</a>
-                        {% if post.related_count == 1 %}
-                        <span class="post-date">1 linked route</span>
-                        {% else if post.related_count > 1 %}
-                        <span class="post-date">{{ post.related_count }} linked routes</span>
-                        {% endif %}
                     </div>
                 </article>
                 {% endfor %}
-            </div>
-            <div class="empty-state" id="blog-filter-empty" style="display: none;">
-                <p>No posts match this filter yet.</p>
             </div>
             {% endif %}
         </section>
@@ -102,61 +95,32 @@
         <div class="site-footer-inner">
             <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
             <div class="footer-links">
-                <a href="/">Home</a>
-                <a href="/routes/">Routes</a>
-                <a href="/places/">Places</a>
-                <a href="/alerts/">Alerts</a>
-                <a href="/map/">Map</a>
-                <a href="/blog/">Blog</a>
-                <a href="/blog/feed.xml">RSS</a>
                 <a href="/about/">About</a>
+                <a href="/how-to-use-gpx/">How to use GPX</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="/blog/feed.xml">RSS</a>
                 <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
     </footer>
-
     <script>
       (function () {
-        var buttons = document.querySelectorAll('.filter-tab[data-filter]');
-        var cards = document.querySelectorAll('#blog-posts-grid .post-card[data-kind]');
-        var emptyEl = document.getElementById('blog-filter-empty');
-        if (!buttons.length) return;
-
-        function applyFilter(kind) {
-          buttons.forEach(function (btn) {
-            btn.classList.toggle('is-active', btn.getAttribute('data-filter') === kind);
-          });
-          var visible = 0;
-          cards.forEach(function (card) {
-            var show = kind === 'all' || card.getAttribute('data-kind') === kind;
-            card.style.display = show ? '' : 'none';
-            if (show) visible++;
-          });
-          if (emptyEl) {
-            emptyEl.style.display = visible === 0 && cards.length > 0 ? '' : 'none';
-          }
-        }
-
-        buttons.forEach(function (btn) {
+        var btns = document.querySelectorAll('.filter-tab[data-filter]');
+        var cards = document.querySelectorAll('#blog-posts-grid .post-card');
+        btns.forEach(function (btn) {
           btn.addEventListener('click', function () {
-            var kind = btn.getAttribute('data-filter');
-            applyFilter(kind);
-            var url = kind === 'all' ? '/blog/' : '/blog/?type=' + encodeURIComponent(kind);
-            if (window.history && window.history.replaceState) {
-              window.history.replaceState(null, '', url);
-            }
+            var target = btn.getAttribute('data-filter');
+            btns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+            cards.forEach(function (c) {
+              var show = target === 'all' || c.getAttribute('data-kind') === target;
+              c.style.display = show ? '' : 'none';
+            });
           });
         });
-
-        var params = new URLSearchParams(window.location.search);
-        var initial = params.get('type');
-        if (initial === 'announcement' || initial === 'story') {
-          applyFilter(initial);
-        }
       })();
     </script>
+    <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

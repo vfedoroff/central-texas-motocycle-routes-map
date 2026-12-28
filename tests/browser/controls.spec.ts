@@ -90,7 +90,7 @@ test.describe('catalog controls', () => {
     await openFiltersIfMobile(panel, isMobile);
 
     // Toggle category pill
-    const twistiesPill = panel.locator('.cat-pill', { hasText: 'Twisties & Canyons' });
+    const twistiesPill = panel.locator('.cat-pill', { hasText: 'Twisties' });
     await expect(twistiesPill).toHaveAttribute('aria-pressed', 'false');
     await twistiesPill.click();
     await expect(twistiesPill).toHaveClass(/cat-active/);
@@ -127,18 +127,18 @@ test.describe('catalog controls', () => {
     const searchInput = panel.locator('.input-search');
     await searchInput.fill('creek');
 
-    // Switch to Places tab
-    const placesTab = panel.locator('.tab-btn', { hasText: 'Places' });
+    // Switch to Stops tab
+    const placesTab = panel.locator('.tab-btn', { hasText: 'Stops' });
     await placesTab.click();
     await expect(placesTab).toHaveClass(/tab-active/);
     await expect(placesTab).toHaveAttribute('aria-selected', 'true');
-    await expect(panel.locator('.tab-btn', { hasText: 'Routes' })).toHaveAttribute('aria-selected', 'false');
+    await expect(panel.locator('.tab-btn', { hasText: 'Rides' })).toHaveAttribute('aria-selected', 'false');
 
     // Query is retained
     await expect(searchInput).toHaveValue('creek');
 
-    // Switch back to Routes tab
-    const routesTab = panel.locator('.tab-btn', { hasText: 'Routes' });
+    // Switch back to Rides tab
+    const routesTab = panel.locator('.tab-btn', { hasText: 'Rides' });
     await routesTab.click();
     await expect(routesTab).toHaveClass(/tab-active/);
     await expect(routesTab).toHaveAttribute('aria-selected', 'true');
@@ -213,10 +213,10 @@ test.describe('catalog controls', () => {
 
     await openFiltersIfMobile(panel, isMobile);
 
-    // Verify Find routes near me button exists
+    // Verify Find rides near me button exists
     const nearMeBtn = panel.locator('.btn-near-me');
     await expect(nearMeBtn).toBeVisible();
-    await expect(nearMeBtn).toContainText('Find routes near me');
+    await expect(nearMeBtn).toContainText('Find rides near me');
 
     // Click near me button
     await nearMeBtn.click();
@@ -393,7 +393,7 @@ test.describe('catalog controls', () => {
     await expect(disclosure).toBeVisible();
 
     // Select a category
-    const canyonPill = disclosure.locator('.cat-pill', { hasText: 'Twisties & Canyons' });
+    const canyonPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Twisties' });
     await canyonPill.click();
     await expect(filtersBtn).toHaveText('Filters (1)');
 
@@ -441,7 +441,7 @@ test.describe('catalog controls', () => {
     await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
-    const placesTab = panel.locator('.tab-btn', { hasText: 'Places' });
+    const placesTab = panel.locator('.tab-btn', { hasText: 'Stops' });
     await placesTab.click();
 
     // Verify empty state message
@@ -455,8 +455,8 @@ test.describe('catalog controls', () => {
     await expect(browseBtn).toBeVisible();
     await browseBtn.click();
 
-    // Returned to routes
-    await expect(panel.locator('.tab-btn', { hasText: 'Routes' })).toHaveClass(/tab-active/);
+    // Returned to rides
+    await expect(panel.locator('.tab-btn', { hasText: 'Rides' })).toHaveClass(/tab-active/);
     await expect(panel.locator('.results-list')).toBeVisible();
   });
 
@@ -581,6 +581,10 @@ test.describe('catalog controls', () => {
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
+    await panel.locator('.btn-toggle-filters').click();
+    await panel.getByRole('checkbox', { name: 'Sync list to map area' }).uncheck();
+    await panel.locator('.btn-done-filters').click();
+
     // Pan map to trigger pending bounds
     await page.evaluate(() => {
       const container = document.querySelector('#map-canvas') as any;
@@ -687,14 +691,14 @@ test.describe('catalog controls', () => {
     const routeTypeBadge = panel.locator('.results-list .badge-category').first();
     await expect(routeTypeBadge).toBeVisible();
 
-    // Switch to Places tab: distance options are hidden in sort select
+    // Switch to Stops tab: distance options are hidden in sort select
     await sortSelect.scrollIntoViewIfNeeded();
-    await panel.locator('button[role="tab"]', { hasText: 'Places' }).click();
+    await panel.locator('button[role="tab"]', { hasText: 'Stops' }).click();
     await expect(sortSelect.locator('option[value="distance_asc"]')).toHaveCount(0);
     await expect(sortSelect).toHaveValue('name');
 
-    // Switch back to Routes tab: route sort is restored
-    await panel.locator('button[role="tab"]', { hasText: 'Routes' }).click();
+    // Switch back to Rides tab: route sort is restored
+    await panel.locator('button[role="tab"]', { hasText: 'Rides' }).click();
     await sortSelect.scrollIntoViewIfNeeded();
     await expect(sortSelect).toHaveValue('distance_desc');
   });
@@ -725,6 +729,11 @@ test.describe('catalog controls', () => {
 
     // No Area indicator badge should be visible
     await expect(panel.locator('.active-filter-indicators .chip-active-category:has-text("Area")')).toHaveCount(0);
+
+    // Disable automatic viewport sync so pending bounds surface via "Search this area"
+    await filtersBtn.click();
+    await panel.getByRole('checkbox', { name: 'Sync list to map area' }).uncheck();
+    await panel.locator('.btn-done-filters').click();
 
     // Pan map to trigger pending bounds
     await page.evaluate(() => {

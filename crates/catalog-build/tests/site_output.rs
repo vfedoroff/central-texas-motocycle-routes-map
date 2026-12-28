@@ -248,6 +248,7 @@ fn test_synthetic_1000_object_fixture_index_size() {
                 via: "TX 29 West -> RM 1174 North -> RM 963 East".to_string(),
                 geometry_path: format!("content/geometry/routes/{}.geojson", id),
                 route_type: RouteType::Loop,
+                surface: None,
                 navigation_junctions: vec![],
                 stops: vec![],
             }
@@ -258,6 +259,12 @@ fn test_synthetic_1000_object_fixture_index_size() {
                 address: Some(format!("{} County Rd 100, Burnet, TX", 100 + i)),
                 google_place_id: None,
                 photos_url: None,
+
+                hours: None,
+
+                phone: None,
+
+                website: None,
             }
         };
 

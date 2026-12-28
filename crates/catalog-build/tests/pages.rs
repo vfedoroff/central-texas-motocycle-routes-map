@@ -130,6 +130,20 @@ fn test_route_without_optional_content() {
         start_label: None,
         place_category: None,
         address: None,
+        surface_kind: None,
+
+        estimated_ride_time_min: None,
+
+        town: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
+
+        nearby_routes: Vec::new(),
+
         photos_url: None,
         author_note: None,
         navigation_links: vec![],
@@ -159,7 +173,8 @@ fn test_route_without_optional_content() {
 
     // Working map/GPX download links and no JS redirect
     assert!(!html.contains("window.location.replace"));
-    assert!(html.contains("Open on interactive map"));
+    assert!(html.contains("Open on map"));
+    assert!(html.contains("/map/?kind=route&amp;id=minimal-route"));
     assert!(html.contains("https://rideatlas.org/routes/"));
     assert!(html.contains("href=\"/downloads/routes/minimal-route.gpx\""));
     assert!(html.contains("href=\"/data/geometry/routes/minimal-route.geojson\""));
@@ -235,9 +250,19 @@ fn test_route_with_optional_content_and_places() {
         via: Some("RM 962".into()),
         route_type: Some(RouteType::Loop),
         start_label: None,
+        surface_kind: None,
+        estimated_ride_time_min: None,
+        town: None,
+        nearby_routes: Vec::new(),
         place_category: None,
         address: None,
         photos_url: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
         author_note: Some(AuthorNote {
             visit_status: VisitStatus::Visited,
             visited_on: Some("2026-05-15".into()),
@@ -309,6 +334,20 @@ fn test_place_without_photos_rendered_cleanly() {
         start_label: None,
         place_category: Some(PlaceCategory::Landmark),
         address: Some("123 Country Rd, TX".into()),
+        surface_kind: None,
+
+        estimated_ride_time_min: None,
+
+        town: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
+
+        nearby_routes: Vec::new(),
+
         photos_url: None,
         author_note: None,
         navigation_links: vec![],
@@ -340,7 +379,7 @@ fn test_place_without_photos_rendered_cleanly() {
     assert!(html.contains("name=\"twitter:card\" content=\"summary\""));
     assert!(html.contains("application/ld+json"));
     assert!(html.contains("123 Country Rd, TX"));
-    assert!(html.contains("landmark"));
+    assert!(html.contains("Landmark"));
     assert!(!html.contains("<img"));
     assert!(!html.contains("Ride notes"));
 }
@@ -372,6 +411,7 @@ fn test_sitemap_generation_authored_dates_only() {
                 via: "Via".into(),
                 geometry_path: "".into(),
                 route_type: RouteType::Loop,
+                surface: None,
                 navigation_junctions: vec![],
                 stops: vec![],
             },
@@ -398,6 +438,12 @@ fn test_sitemap_generation_authored_dates_only() {
                 coordinates: [-98.0, 30.0],
                 address: None,
                 photos_url: None,
+
+                hours: None,
+
+                phone: None,
+
+                website: None,
                 google_place_id: None,
             },
             geometry: None,
@@ -498,6 +544,20 @@ fn test_route_page_navigation_and_export_disclosure() {
         start_label: Some("Oatmeal Community Center".into()),
         place_category: None,
         address: None,
+        surface_kind: None,
+
+        estimated_ride_time_min: None,
+
+        town: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
+
+        nearby_routes: Vec::new(),
+
         photos_url: None,
         author_note: None,
         navigation_links: vec![
@@ -529,8 +589,10 @@ fn test_route_page_navigation_and_export_disclosure() {
     assert!(html.contains("Stage 1"));
 
     // Export route disclosure
-    assert!(html.contains("<details class=\"export-route-disclosure\">"));
-    assert!(html.contains("<summary class=\"export-route-summary\">Export route</summary>"));
+    assert!(html.contains("<details class=\"export-route-disclosure detail-advanced-exports\">"));
+    assert!(
+        html.contains("<summary class=\"export-route-summary\">Raw map data (GeoJSON)</summary>")
+    );
     assert!(html.contains("Download GPX"));
     assert!(html.contains("Download GeoJSON"));
 }
@@ -570,6 +632,20 @@ fn test_route_page_has_top_gpx_and_share_ride_controls() {
         start_label: None,
         place_category: None,
         address: None,
+        surface_kind: None,
+
+        estimated_ride_time_min: None,
+
+        town: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
+
+        nearby_routes: Vec::new(),
+
         photos_url: None,
         author_note: None,
         navigation_links: vec![],
@@ -633,6 +709,20 @@ fn test_seo_metadata_favicons_and_cross_links() {
         start_label: None,
         place_category: None,
         address: None,
+        surface_kind: None,
+
+        estimated_ride_time_min: None,
+
+        town: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
+
+        nearby_routes: Vec::new(),
+
         photos_url: None,
         author_note: None,
         navigation_links: vec![],
@@ -647,9 +737,9 @@ fn test_seo_metadata_favicons_and_cross_links() {
         category_slug: "twisties-canyons".into(),
         via: "RM 335".into(),
         via_short: "RM 335".into(),
-        start_town: "Leakey".into(),
-        start_town_slug: "leakey".into(),
-        duration_bucket: "half-day".into(),
+        start_label: "Leakey".into(),
+        estimated_ride_time: Some("~1 hr".into()),
+        surface_slug: "paved".into(),
         color: "#1d4ed8".into(),
         distance_label: "28.0 mi".into(),
         route_type_label: "Corridor".into(),
@@ -658,6 +748,7 @@ fn test_seo_metadata_favicons_and_cross_links() {
         turns_label: Some("64 turns (2.3/mi)".into()),
         page_url: "/routes/other-route/".into(),
         map_url: "/map/?kind=route&id=other-route".into(),
+        gpx_url: "/downloads/routes/test.gpx".into(),
         image_url: "/social/routes/other-route.png".into(),
         card_image_url: "/social/routes/other-route-card.jpg".into(),
         jpg_image_url: "/social/routes/other-route.jpg".into(),
@@ -707,6 +798,20 @@ fn test_seo_metadata_favicons_and_cross_links() {
         start_label: None,
         place_category: Some(PlaceCategory::Food),
         address: Some("100 Main St, TX".into()),
+        surface_kind: None,
+
+        estimated_ride_time_min: None,
+
+        town: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
+
+        nearby_routes: Vec::new(),
+
         photos_url: None,
         author_note: None,
         navigation_links: vec![],
@@ -774,6 +879,7 @@ fn test_seo_metadata_favicons_and_cross_links() {
             via: "RM 337".into(),
             geometry_path: String::new(),
             route_type: RouteType::Loop,
+            surface: None,
             navigation_junctions: vec![],
             stops: vec![],
         },
@@ -794,8 +900,9 @@ fn test_seo_metadata_favicons_and_cross_links() {
         render_routes_index("https://rideatlas.org", &[sample_route]).expect("routes index");
     assert!(routes_html.contains("property=\"og:image\""));
     assert!(routes_html.contains("name=\"twitter:card\" content=\"summary_large_image\""));
-    assert!(routes_html.contains("Via RM 337"));
-    assert!(routes_html.contains("id=\"routes-search\""));
+    assert!(routes_html.contains("RM 337"));
+    assert!(routes_html.contains("id=\"routes-directory-data\""));
+    assert!(routes_html.contains("/app/site-widgets.js"));
     assert!(routes_html.contains("fetchpriority=\"high\""));
 }
 
@@ -826,6 +933,7 @@ fn test_routes_and_places_directory_rendering() {
                 via: "RM 335".into(),
                 geometry_path: String::new(),
                 route_type: RouteType::Loop,
+                surface: None,
                 navigation_junctions: vec![],
                 stops: vec![],
             },
@@ -855,6 +963,7 @@ fn test_routes_and_places_directory_rendering() {
                 via: "FM 1431".into(),
                 geometry_path: String::new(),
                 route_type: RouteType::Corridor,
+                surface: None,
                 navigation_junctions: vec![],
                 stops: vec![],
             },
@@ -881,6 +990,12 @@ fn test_routes_and_places_directory_rendering() {
                 coordinates: [-98.2, 30.2],
                 address: Some("100 Ridge Rd, TX".into()),
                 photos_url: None,
+
+                hours: None,
+
+                phone: None,
+
+                website: None,
                 google_place_id: None,
             },
             geometry: None,
@@ -906,6 +1021,12 @@ fn test_routes_and_places_directory_rendering() {
                 coordinates: [-98.1, 30.1],
                 address: None,
                 photos_url: None,
+
+                hours: None,
+
+                phone: None,
+
+                website: None,
                 google_place_id: None,
             },
             geometry: None,
@@ -920,8 +1041,13 @@ fn test_routes_and_places_directory_rendering() {
     assert!(routes_html.contains("BreadcrumbList"));
     assert!(routes_html.contains("href=\"/routes/a-route/\""));
     assert!(routes_html.contains("href=\"/routes/z-route/\""));
-    assert!(routes_html.contains("data-filter=\"twisties-canyons\""));
-    assert!(routes_html.contains("data-filter=\"lakes-rivers\""));
+    assert!(routes_html.contains("id=\"routes-directory-data\""));
+    assert!(
+        routes_html.contains("Twisties &amp; Canyons")
+            || routes_html.contains("Twisties & Canyons")
+    );
+    assert!(routes_html.contains("Lakes &amp; Rivers") || routes_html.contains("Lakes & Rivers"));
+    assert!(routes_html.contains("/app/site-widgets.js"));
     assert!(
         routes_html.find("Alpha Lake Run").unwrap()
             < routes_html.find("Zebra Canyon Loop").unwrap()
@@ -936,8 +1062,10 @@ fn test_routes_and_places_directory_rendering() {
     assert!(places_html.contains("href=\"/places/diner-a/\""));
     assert!(places_html.contains("href=\"/places/overlook-b/\""));
     assert!(places_html.contains("100 Ridge Rd, TX"));
-    assert!(places_html.contains("data-filter=\"food\""));
-    assert!(places_html.contains("data-filter=\"viewpoint\""));
+    assert!(places_html.contains("id=\"places-directory-data\""));
+    assert!(places_html.contains("\"food\""));
+    assert!(places_html.contains("\"viewpoint\""));
+    assert!(places_html.contains("/app/site-widgets.js"));
     assert!(places_html.find("Alpha Diner").unwrap() < places_html.find("Beta Overlook").unwrap());
 }
 
@@ -946,7 +1074,7 @@ fn test_alerts_page_has_no_js_redirect_and_has_map_cta() {
     let html = render_alerts_page("https://rideatlas.org", &[]).expect("render alerts");
     assert!(!html.contains("window.location.replace"));
     assert!(html.contains("href=\"/map/?tab=alerts\""));
-    assert!(html.contains("Open on interactive map"));
+    assert!(html.contains("Open on map"));
     assert!(html.contains("href=\"/routes/\""));
     assert!(html.contains("href=\"/places/\""));
     assert!(html.contains("href=\"/alerts/\""));
@@ -979,6 +1107,7 @@ fn test_home_page_route_cards_link_to_static_routes() {
             via: "RM 337".into(),
             geometry_path: String::new(),
             route_type: RouteType::Loop,
+            surface: None,
             navigation_junctions: vec![],
             stops: vec![],
         },
@@ -986,8 +1115,10 @@ fn test_home_page_route_cards_link_to_static_routes() {
     }];
 
     let html = render_home_page("https://rideatlas.org", &objects, &[], &[]).expect("home page");
-    assert!(!html.contains("Featured Starter Rides"));
-    assert!(html.contains("Browse all routes"));
+    assert!(html.contains("An Atlas of Central Texas Motorcycle Roads"));
+    assert!(html.contains("Browse Rides"));
+    assert!(html.contains("Open Interactive Map"));
+    assert!(html.contains("id=\"hero-map-root\""));
     assert!(html.contains("/social/overview.jpg"));
     assert!(html.contains("href=\"/routes/\""));
     assert!(html.contains("href=\"/places/\""));
@@ -1080,6 +1211,12 @@ fn test_nearby_places_for_place_and_render_context() {
             coordinates: coords,
             address: None,
             photos_url: None,
+
+            hours: None,
+
+            phone: None,
+
+            website: None,
             google_place_id: None,
         },
     };
@@ -1136,6 +1273,20 @@ fn test_nearby_places_for_place_and_render_context() {
         start_label: None,
         place_category: Some(PlaceCategory::Stop),
         address: None,
+        surface_kind: None,
+
+        estimated_ride_time_min: None,
+
+        town: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
+
+        nearby_routes: Vec::new(),
+
         photos_url: None,
         author_note: None,
         navigation_links: vec![],
@@ -1152,4 +1303,136 @@ fn test_nearby_places_for_place_and_render_context() {
     assert!(html.contains("href=\"/map/?kind=place&amp;id=origin\" rel=\"nofollow\""));
     assert!(html.contains("id=\"btn-share-place\""));
     assert!(html.contains("href=\"/sources/\""));
+}
+
+#[test]
+fn test_copy_hygiene_strips_markdown_and_omits_raw_path_eyebrows() {
+    let place = CatalogObject {
+        schema_version: 1,
+        source_path: "content/places/sam-houston.json".into(),
+        key: ObjectKey {
+            kind: ObjectKind::Place,
+            id: "sam-houston".into(),
+        },
+        title: "Sam Houston Statue (*A Tribute to Courage*)".into(),
+        summary: "Giant roadside statue along I-45.".into(),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        updated_on: None,
+        author_note: None,
+        payload: CatalogPayload::Place {
+            place_category: PlaceCategory::Landmark,
+            coordinates: [-95.512, 30.661],
+            address: Some("Huntsville, TX".into()),
+            photos_url: None,
+            hours: None,
+            phone: None,
+            website: None,
+            google_place_id: None,
+        },
+        geometry: None,
+    };
+
+    let places_html = render_places_index("https://rideatlas.org", std::slice::from_ref(&place))
+        .expect("places index");
+    assert!(places_html.contains("Sam Houston Statue (A Tribute to Courage)"));
+    assert!(!places_html.contains("(*"));
+    assert!(!places_html.contains("(/map/)"));
+    assert!(!places_html.contains("(/blog/)"));
+
+    let detail = ObjectDetail {
+        schema_version: 1,
+        key: place.key.clone(),
+        title: place.title.clone(),
+        summary: place.summary.clone(),
+        body_html: String::new(),
+        body_markdown: String::new(),
+        tags: vec![],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        stops: vec![],
+        nearby_places: vec![],
+        bounds: [-95.512, 30.661, -95.512, 30.661],
+        coordinates: Some([-95.512, 30.661]),
+        category: None,
+        color: None,
+        distance_mi: None,
+        curviness: None,
+        elevation: None,
+        fuel: None,
+        surface: None,
+        water_crossings: None,
+        coverage: None,
+        waypoints: None,
+        via: None,
+        route_type: None,
+        start_label: None,
+        surface_kind: None,
+        estimated_ride_time_min: None,
+        town: Some("Huntsville".into()),
+        nearby_routes: vec![],
+        place_category: Some(PlaceCategory::Landmark),
+        address: Some("Huntsville, TX".into()),
+        photos_url: None,
+        hours: None,
+        phone: None,
+        website: None,
+        author_note: None,
+        navigation_links: vec![],
+        geometry_url: None,
+        gpx_url: None,
+    };
+    let page_html = render_place_page(&detail, "https://rideatlas.org").expect("place page");
+    assert!(page_html.contains("Sam Houston Statue (A Tribute to Courage)"));
+    assert!(!page_html.contains("(*"));
+    assert!(!page_html.contains("(/map/)"));
+    assert!(!page_html.contains("(/blog/)"));
+}
+
+#[test]
+fn test_search_index_expands_road_numbers() {
+    let route = CatalogObject {
+        schema_version: 1,
+        source_path: "content/routes/lime-creek.json".into(),
+        key: ObjectKey {
+            kind: ObjectKind::Route,
+            id: "lime-creek".into(),
+        },
+        title: "Lime Creek Run".into(),
+        summary: "Twisty loop along Lake Travis.".into(),
+        body_markdown: String::new(),
+        tags: vec!["twisty".into()],
+        sources: vec![],
+        photos: vec![],
+        related: vec![],
+        updated_on: None,
+        author_note: None,
+        payload: CatalogPayload::Route {
+            category: "Twisties & Canyons".into(),
+            color: "#b91c1c".into(),
+            distance_mi: 26.7,
+            waypoints: vec!["Cedar Park".into()],
+            via: "FM 1431 / Lime Creek Rd".into(),
+            geometry_path: String::new(),
+            route_type: RouteType::Loop,
+            surface: None,
+            navigation_junctions: vec![],
+            stops: vec![],
+        },
+        geometry: None,
+    };
+    let catalog = catalog_model::Catalog {
+        objects: vec![route],
+    };
+    let idx = catalog_build::index::build_index(&catalog);
+    let search = catalog_build::index::build_search_index(&idx, &[], &[]);
+    assert_eq!(search.items.len(), 1);
+    let text = &search.items[0].search_text;
+    assert!(text.contains("1431"), "expected '1431' in {text}");
+    assert!(text.contains("fm 1431"), "expected 'fm 1431' in {text}");
+    assert!(text.contains("fm1431"), "expected 'fm1431' in {text}");
 }

@@ -1711,6 +1711,7 @@
     let deadZonesLayerVisible = false;
     let deadZonesGeoJsonCache = null;
     let deadZonesFetching = false;
+    let pendingFitDeadZones = false;
     let repairLayerVisible = false;
     let repairGeoJsonCache = null;
     let repairFetching = false;
@@ -1770,7 +1771,10 @@
       if (fuelLayerVisible && !fuelGeoJsonCache && !fuelFetching) {
         fuelFetching = true;
         fetch('/data/fuel-stops.geojson')
-          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
           .then(function (data) {
             fuelFetching = false;
             if (!data || destroyed) return;
@@ -1778,8 +1782,16 @@
             if (map && mapReady && map.getSource('fuel-stops-source')) {
               map.getSource('fuel-stops-source').setData(data);
             }
+            if (typeof config.onLayerLoaded === 'function') {
+              config.onLayerLoaded('fuel');
+            }
           })
-          .catch(function () { fuelFetching = false; });
+          .catch(function (err) {
+            fuelFetching = false;
+            if (!destroyed && typeof config.onLayerError === 'function') {
+              config.onLayerError('fuel', (err && err.message) ? String(err.message) : 'Network error');
+            }
+          });
       }
       if (map.getLayer('fuel-stops-circles')) {
         map.setLayoutProperty('fuel-stops-circles', 'visibility', fuelLayerVisible ? 'visible' : 'none');
@@ -1787,6 +1799,123 @@
           try { map.moveLayer('fuel-stops-circles'); } catch (_) {}
         }
       }
+    }
+
+    function forEachCoord(geom, cb) {
+      if (!geom || !Array.isArray(geom.coordinates)) return;
+      if (geom.type === 'Point') {
+        cb(geom.coordinates);
+      } else if (geom.type === 'LineString' || geom.type === 'MultiPoint') {
+        geom.coordinates.forEach(cb);
+      } else if (geom.type === 'Polygon' || geom.type === 'MultiLineString') {
+        geom.coordinates.forEach(function (ring) {
+          if (Array.isArray(ring)) ring.forEach(cb);
+        });
+      } else if (geom.type === 'MultiPolygon') {
+        geom.coordinates.forEach(function (poly) {
+          if (Array.isArray(poly)) {
+            poly.forEach(function (ring) {
+              if (Array.isArray(ring)) ring.forEach(cb);
+            });
+          }
+        });
+      }
+    }
+
+    function featureCenter(geom) {
+      if (!geom) return null;
+      if (geom.type === 'LineString' && Array.isArray(geom.coordinates) && geom.coordinates.length > 0) {
+        return geom.coordinates[Math.floor(geom.coordinates.length / 2)];
+      }
+      let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+      forEachCoord(geom, function (c) {
+        if (Array.isArray(c) && c.length >= 2 && typeof c[0] === 'number' && typeof c[1] === 'number') {
+          if (c[0] < minLon) minLon = c[0];
+          if (c[1] < minLat) minLat = c[1];
+          if (c[0] > maxLon) maxLon = c[0];
+          if (c[1] > maxLat) maxLat = c[1];
+        }
+      });
+      if (!Number.isFinite(minLon) || !Number.isFinite(minLat)) return null;
+      return [(minLon + maxLon) * 0.5, (minLat + maxLat) * 0.5];
+    }
+
+    function buildDeadZoneCentroids(fc) {
+      const features = [];
+      if (!fc || !Array.isArray(fc.features)) {
+        return { type: 'FeatureCollection', features: features };
+      }
+      fc.features.forEach(function (f) {
+        if (!f || !f.geometry) return;
+        const p = f.properties || {};
+        if (p.severity !== 'no_service') return;
+        const mid = featureCenter(f.geometry);
+        if (!mid || mid.length < 2) return;
+        features.push({
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [mid[0], mid[1]] },
+          properties: p
+        });
+      });
+      return { type: 'FeatureCollection', features: features };
+    }
+
+    function computeDeadZonesBounds(fc) {
+      if (!fc || !Array.isArray(fc.features) || fc.features.length === 0) return null;
+      const preferred = fc.features.filter(function (f) {
+        return f && f.properties && f.properties.severity === 'no_service';
+      });
+      const list = preferred.length > 0 ? preferred : fc.features;
+      let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+      list.forEach(function (f) {
+        forEachCoord(f && f.geometry, function (c) {
+          if (Array.isArray(c) && c.length >= 2 && typeof c[0] === 'number' && typeof c[1] === 'number') {
+            if (c[0] < minLon) minLon = c[0];
+            if (c[1] < minLat) minLat = c[1];
+            if (c[0] > maxLon) maxLon = c[0];
+            if (c[1] > maxLat) maxLat = c[1];
+          }
+        });
+      });
+      if (!Number.isFinite(minLon) || !Number.isFinite(minLat)) return null;
+      const padLon = Math.max(0.08, (maxLon - minLon) * 0.08);
+      const padLat = Math.max(0.08, (maxLat - minLat) * 0.08);
+      return [[minLon - padLon, minLat - padLat], [maxLon + padLon, maxLat + padLat]];
+    }
+
+    function bindDeadZoneHover(layerId) {
+      map.on('mouseenter', layerId, function (e) {
+        map.getCanvas().style.cursor = 'pointer';
+        if (hoverPopup && e.features && e.features.length > 0) {
+          const p = e.features[0].properties || {};
+          const wrap = document.createElement('div');
+          wrap.className = 'place-hover-card';
+          const titleEl = document.createElement('div');
+          titleEl.className = 'place-hover-title';
+          titleEl.textContent = p.severity === 'no_service'
+            ? '📵 No 4G/5G Coverage Zone'
+            : '📶 Weak / Single-Carrier Zone';
+          wrap.appendChild(titleEl);
+          const sumEl = document.createElement('div');
+          sumEl.className = 'place-hover-summary';
+          const parts = [];
+          if (p.area_sq_mi) parts.push('~' + p.area_sq_mi + ' sq mi');
+          parts.push('FCC BDC (H3 Res 7)');
+          if (p.fetched_on) parts.push('collected ' + p.fetched_on);
+          sumEl.textContent = parts.join(' · ');
+          wrap.appendChild(sumEl);
+          hoverPopup.setLngLat(e.lngLat).setDOMContent(wrap).addTo(map);
+        }
+      });
+      map.on('mousemove', layerId, function (e) {
+        if (hoverPopup && hoverPopup.isOpen()) {
+          hoverPopup.setLngLat(e.lngLat);
+        }
+      });
+      map.on('mouseleave', layerId, function () {
+        map.getCanvas().style.cursor = '';
+        if (hoverPopup) hoverPopup.remove();
+      });
     }
 
     function ensureDeadZonesLayers() {
@@ -1797,28 +1926,44 @@
           data: deadZonesGeoJsonCache || { type: 'FeatureCollection', features: [] }
         });
       }
-      if (!map.getLayer('cell-dead-zones-casing')) {
-        map.addLayer({
-          id: 'cell-dead-zones-casing',
-          type: 'line',
-          source: 'cell-dead-zones-source',
-          layout: {
-            visibility: deadZonesLayerVisible ? 'visible' : 'none',
-            'line-cap': 'round',
-            'line-join': 'round'
-          },
-          paint: {
-            'line-color': '#ffffff',
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5, 11, 8],
-            'line-opacity': 0.85
-          }
+      if (!map.getSource('cell-dead-zones-centroids-source')) {
+        map.addSource('cell-dead-zones-centroids-source', {
+          type: 'geojson',
+          data: buildDeadZoneCentroids(deadZonesGeoJsonCache)
         });
       }
-      if (!map.getLayer('cell-dead-zones-line')) {
+      if (!map.getLayer('cell-dead-zones-fill')) {
         map.addLayer({
-          id: 'cell-dead-zones-line',
+          id: 'cell-dead-zones-fill',
+          type: 'fill',
+          source: 'cell-dead-zones-source',
+          filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
+          layout: {
+            visibility: deadZonesLayerVisible ? 'visible' : 'none'
+          },
+          paint: {
+            'fill-color': [
+              'match',
+              ['get', 'severity'],
+              'no_service', '#e11d48',
+              '#9333ea'
+            ],
+            'fill-opacity': [
+              'match',
+              ['get', 'severity'],
+              'no_service', 0.28,
+              0.16
+            ]
+          }
+        });
+        bindDeadZoneHover('cell-dead-zones-fill');
+      }
+      if (!map.getLayer('cell-dead-zones-outline')) {
+        map.addLayer({
+          id: 'cell-dead-zones-outline',
           type: 'line',
           source: 'cell-dead-zones-source',
+          filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
           layout: {
             visibility: deadZonesLayerVisible ? 'visible' : 'none',
             'line-cap': 'round',
@@ -1828,44 +1973,37 @@
             'line-color': [
               'match',
               ['get', 'severity'],
-              'no_service', '#e11d48',
-              '#9333ea'
+              'no_service', '#be123c',
+              '#7e22ce'
             ],
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 11, 5],
-            'line-dasharray': [2, 1.5],
-            'line-opacity': 0.95
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 11, 1.8],
+            'line-opacity': [
+              'match',
+              ['get', 'severity'],
+              'no_service', 0.78,
+              0.45
+            ]
           }
         });
-        map.on('mouseenter', 'cell-dead-zones-line', function (e) {
-          map.getCanvas().style.cursor = 'pointer';
-          if (hoverPopup && e.features && e.features.length > 0) {
-            const p = e.features[0].properties || {};
-            const wrap = document.createElement('div');
-            wrap.className = 'place-hover-card';
-            const titleEl = document.createElement('div');
-            titleEl.className = 'place-hover-title';
-            titleEl.textContent = p.severity === 'no_service'
-              ? '📵 No 4G/5G Service (' + p.length_mi + ' mi)'
-              : '📶 Weak / Single-Carrier (' + p.length_mi + ' mi)';
-            wrap.appendChild(titleEl);
-            if (p.route_title) {
-              const sumEl = document.createElement('div');
-              sumEl.className = 'place-hover-summary';
-              sumEl.textContent = p.route_title + ' · mi ' + p.start_mi + '–' + p.end_mi;
-              wrap.appendChild(sumEl);
-            }
-            hoverPopup.setLngLat(e.lngLat).setDOMContent(wrap).addTo(map);
+      }
+      if (!map.getLayer('cell-dead-zones-pins')) {
+        map.addLayer({
+          id: 'cell-dead-zones-pins',
+          type: 'circle',
+          source: 'cell-dead-zones-centroids-source',
+          maxzoom: 10,
+          layout: {
+            visibility: deadZonesLayerVisible ? 'visible' : 'none'
+          },
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 4, 9, 6],
+            'circle-color': '#e11d48',
+            'circle-stroke-width': 2,
+            'circle-stroke-color': '#ffffff',
+            'circle-opacity': 0.92
           }
         });
-        map.on('mousemove', 'cell-dead-zones-line', function (e) {
-          if (hoverPopup && hoverPopup.isOpen()) {
-            hoverPopup.setLngLat(e.lngLat);
-          }
-        });
-        map.on('mouseleave', 'cell-dead-zones-line', function () {
-          map.getCanvas().style.cursor = '';
-          if (hoverPopup) hoverPopup.remove();
-        });
+        bindDeadZoneHover('cell-dead-zones-pins');
       }
     }
 
@@ -1875,7 +2013,10 @@
       if (deadZonesLayerVisible && !deadZonesGeoJsonCache && !deadZonesFetching) {
         deadZonesFetching = true;
         fetch('/data/cell-dead-zones.geojson')
-          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
           .then(function (data) {
             deadZonesFetching = false;
             if (!data || destroyed) return;
@@ -1883,18 +2024,47 @@
             if (map && mapReady && map.getSource('cell-dead-zones-source')) {
               map.getSource('cell-dead-zones-source').setData(data);
             }
+            if (map && mapReady && map.getSource('cell-dead-zones-centroids-source')) {
+              map.getSource('cell-dead-zones-centroids-source').setData(buildDeadZoneCentroids(data));
+            }
+            if (pendingFitDeadZones) {
+              pendingFitDeadZones = false;
+              const dzBounds = computeDeadZonesBounds(data);
+              if (dzBounds && adapter && typeof adapter.fitBounds === 'function') {
+                adapter.fitBounds(dzBounds);
+              }
+            }
+            if (typeof config.onLayerLoaded === 'function') {
+              config.onLayerLoaded('dead_zones');
+            }
           })
-          .catch(function () { deadZonesFetching = false; });
+          .catch(function (err) {
+            deadZonesFetching = false;
+            pendingFitDeadZones = false;
+            if (!destroyed && typeof config.onLayerError === 'function') {
+              config.onLayerError('dead_zones', (err && err.message) ? String(err.message) : 'Network error');
+            }
+          });
       }
       const vis = deadZonesLayerVisible ? 'visible' : 'none';
-      ['cell-dead-zones-casing', 'cell-dead-zones-line'].forEach(function (lid) {
+      ['cell-dead-zones-fill', 'cell-dead-zones-outline', 'cell-dead-zones-pins'].forEach(function (lid) {
         if (map.getLayer(lid)) {
           map.setLayoutProperty(lid, 'visibility', vis);
-          if (deadZonesLayerVisible) {
-            try { map.moveLayer(lid); } catch (_) {}
-          }
         }
       });
+      if (deadZonesLayerVisible) {
+        // Place areal FCC coverage zones beneath route strokes so roads stay legible.
+        const beforeRoute = map.getLayer('overview-lines') ? 'overview-lines' : undefined;
+        if (map.getLayer('cell-dead-zones-fill')) {
+          try { map.moveLayer('cell-dead-zones-fill', beforeRoute); } catch (_) {}
+        }
+        if (map.getLayer('cell-dead-zones-outline')) {
+          try { map.moveLayer('cell-dead-zones-outline', beforeRoute); } catch (_) {}
+        }
+        if (map.getLayer('cell-dead-zones-pins')) {
+          try { map.moveLayer('cell-dead-zones-pins'); } catch (_) {}
+        }
+      }
       if (fuelLayerVisible && map.getLayer('fuel-stops-circles')) {
         try { map.moveLayer('fuel-stops-circles'); } catch (_) {}
       }
@@ -1968,7 +2138,10 @@
       if (repairLayerVisible && !repairGeoJsonCache && !repairFetching) {
         repairFetching = true;
         fetch('/data/repair-shops.geojson')
-          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
           .then(function (data) {
             repairFetching = false;
             if (!data || destroyed) return;
@@ -1976,8 +2149,16 @@
             if (map && mapReady && map.getSource('repair-shops-source')) {
               map.getSource('repair-shops-source').setData(data);
             }
+            if (typeof config.onLayerLoaded === 'function') {
+              config.onLayerLoaded('repair');
+            }
           })
-          .catch(function () { repairFetching = false; });
+          .catch(function (err) {
+            repairFetching = false;
+            if (!destroyed && typeof config.onLayerError === 'function') {
+              config.onLayerError('repair', (err && err.message) ? String(err.message) : 'Network error');
+            }
+          });
       }
       if (map.getLayer('repair-shops-circles')) {
         map.setLayoutProperty('repair-shops-circles', 'visibility', repairLayerVisible ? 'visible' : 'none');
@@ -2770,9 +2951,12 @@
             }
           }
 
-          if (deadZonesLayerVisible && map.getLayer('cell-dead-zones-line')) {
+          if (deadZonesLayerVisible) {
+            const dzLayers = ['cell-dead-zones-pins', 'cell-dead-zones-fill'].filter(function (lid) {
+              return Boolean(map.getLayer(lid));
+            });
             const dzBbox = [[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]];
-            const dzFeats = map.queryRenderedFeatures(dzBbox, { layers: ['cell-dead-zones-line'] });
+            const dzFeats = dzLayers.length > 0 ? map.queryRenderedFeatures(dzBbox, { layers: dzLayers }) : [];
             if (dzFeats && dzFeats.length > 0) {
               const df = dzFeats[0];
               const p = df.properties || {};
@@ -2780,12 +2964,17 @@
               wrap.className = 'map-overlay-popup';
               const h = document.createElement('strong');
               h.textContent = p.severity === 'no_service'
-                ? '📵 No 4G/5G Cell Service'
-                : '📶 Weak / Single-Carrier Signal';
+                ? '📵 No 4G/5G Coverage Zone'
+                : '📶 Weak / Single-Carrier Zone';
               wrap.appendChild(h);
               const sub = document.createElement('div');
               sub.className = 'map-overlay-popup-sub';
-              sub.textContent = (p.route_title || '') + ' · mi ' + p.start_mi + '–' + p.end_mi + ' (' + p.length_mi + ' mi)';
+              const parts = [];
+              if (p.area_sq_mi) parts.push('~' + p.area_sq_mi + ' sq mi');
+              parts.push('FCC BDC (H3 Res 7)');
+              if (p.fetched_on) parts.push('collected ' + p.fetched_on);
+              if (p.source_edited_on) parts.push('FCC updated ' + p.source_edited_on);
+              sub.textContent = parts.join(' · ');
               wrap.appendChild(sub);
               const links = document.createElement('div');
               links.className = 'map-overlay-popup-links';
@@ -2980,10 +3169,87 @@
         syncDeadZonesLayerToMap();
       },
 
+      fitDeadZones: function () {
+        if (destroyed) return;
+        deadZonesLayerVisible = true;
+        if (deadZonesGeoJsonCache) {
+          syncDeadZonesLayerToMap();
+          const dzBounds = computeDeadZonesBounds(deadZonesGeoJsonCache);
+          if (dzBounds) this.fitBounds(dzBounds);
+        } else {
+          pendingFitDeadZones = true;
+          syncDeadZonesLayerToMap();
+        }
+      },
+
       setRepairLayer: function (visible) {
         if (destroyed) return;
         repairLayerVisible = !!visible;
         syncRepairLayerToMap();
+      },
+
+      retryLayer: function (layer) {
+        if (destroyed) return;
+        if (layer === 'fuel') {
+          fuelGeoJsonCache = null;
+          fuelFetching = false;
+          fuelLayerVisible = true;
+          syncFuelLayerToMap();
+        } else if (layer === 'dead_zones') {
+          deadZonesGeoJsonCache = null;
+          deadZonesFetching = false;
+          deadZonesLayerVisible = true;
+          syncDeadZonesLayerToMap();
+        } else if (layer === 'repair') {
+          repairGeoJsonCache = null;
+          repairFetching = false;
+          repairLayerVisible = true;
+          syncRepairLayerToMap();
+        }
+      },
+
+      getCenterZoom: function () {
+        if (destroyed || !map) return null;
+        const c = map.getCenter();
+        return { lat: c.lat, lng: c.lng, zoom: map.getZoom() };
+      },
+
+      setCenterZoom: function (lat, lng, zoom) {
+        if (destroyed || !Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(zoom)) return;
+        userPannedOverview = true;
+        if (!map || !mapReady) {
+          pendingFitBounds = null;
+          const tryApply = function () {
+            if (destroyed || !map) return;
+            isProgrammaticMove = true;
+            try {
+              map.jumpTo({ center: [lng, lat], zoom: zoom });
+            } finally {
+              queueMicrotask(function () { isProgrammaticMove = false; });
+            }
+          };
+          if (map) map.once('load', tryApply);
+          return;
+        }
+        isProgrammaticMove = true;
+        try {
+          map.jumpTo({ center: [lng, lat], zoom: zoom });
+        } finally {
+          queueMicrotask(function () { isProgrammaticMove = false; });
+        }
+      },
+
+      setHoveredKey: function (key) {
+        if (destroyed || !map || !mapReady) return;
+        const targetId = key ? keyToString(key) : null;
+        try {
+          if (map.getSource('overview-src') && overviewMap.size > 0) {
+            overviewMap.forEach(function (val, k) {
+              const fid = (val && val.id) || k;
+              map.setFeatureState({ source: 'overview-src', id: fid }, { hover: k === targetId });
+            });
+          }
+        } catch (_) {}
       },
 
       focusRepair: function (lat, lon) {

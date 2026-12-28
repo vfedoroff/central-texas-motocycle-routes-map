@@ -1,3 +1,5 @@
+import { deriveSurfaceKind, matchesDistanceBucket, normalizePlaceTown } from './filters';
+import { stripMarkdownInline } from './text';
 import {
   type Bounds,
   type CatalogIndex,
@@ -7,6 +9,7 @@ import {
   compareObjectKeys,
   objectKeyStr,
 } from './types';
+import { type DistanceBucket, type RadiusMi, type RideCharacter, type SurfaceFilter } from './urlState';
 
 export type MileageFilterError =
   | { code: 'negative'; message: 'Mileage cannot be negative' }
@@ -47,7 +50,11 @@ export interface CatalogFilter {
   categories: string[];
   minDistanceMi: number | null;
   maxDistanceMi: number | null;
-  startTown: string | null;
+  distBucket: DistanceBucket | null;
+  characters: RideCharacter[];
+  surface: SurfaceFilter | null;
+  town: string | null;
+  radiusMi: RadiusMi | null;
   appliedBounds: Bounds | null;
   savedOnly: boolean;
 }
@@ -59,7 +66,11 @@ export function defaultCatalogFilter(): CatalogFilter {
     categories: [],
     minDistanceMi: null,
     maxDistanceMi: null,
-    startTown: null,
+    distBucket: null,
+    characters: [],
+    surface: null,
+    town: null,
+    radiusMi: null,
     appliedBounds: null,
     savedOnly: false,
   };
@@ -141,7 +152,10 @@ export function filterSummariesWithLocation(
     }
 
     if (tokens.length > 0) {
-      const searchText = summary.search_text.toLowerCase();
+      const searchText =
+        summary.key.kind === 'place'
+          ? `${summary.search_text} ${summary.address ?? ''} ${summary.town ?? ''}`.toLowerCase()
+          : summary.search_text.toLowerCase();
       for (const token of tokens) {
         if (!searchText.includes(token)) return false;
       }
@@ -149,6 +163,12 @@ export function filterSummariesWithLocation(
 
     if (filter.appliedBounds && !boundsIntersect(summary.bounds, filter.appliedBounds)) {
       return false;
+    }
+
+    if (userLocation && filter.radiusMi !== null) {
+      if (distanceToUserMi(summary, userLocation) > filter.radiusMi) {
+        return false;
+      }
     }
 
     if (summary.key.kind === 'route') {
@@ -168,15 +188,26 @@ export function filterSummariesWithLocation(
           return false;
         }
       }
-      if (filter.startTown) {
-        if (!summary.start_town || !eqIgnoreAsciiCase(filter.startTown, summary.start_town)) {
+      if (filter.distBucket && !matchesDistanceBucket(summary.distance_mi, filter.distBucket)) {
+        return false;
+      }
+      if (filter.characters.length > 0) {
+        const lvl = summary.curviness?.level?.toLowerCase() as RideCharacter | undefined;
+        if (!lvl || !filter.characters.includes(lvl)) return false;
+      }
+      if (filter.surface && deriveSurfaceKind(summary) !== filter.surface) {
+        return false;
+      }
+    } else if (summary.key.kind === 'place') {
+      if (filter.categories.length > 0) {
+        if (!summary.place_category) return false;
+        if (!filter.categories.some((c) => eqIgnoreAsciiCase(c, summary.place_category!))) {
           return false;
         }
       }
-    } else if (summary.key.kind === 'place' && filter.categories.length > 0) {
-      if (!summary.place_category) return false;
-      if (!filter.categories.some((c) => eqIgnoreAsciiCase(c, summary.place_category!))) {
-        return false;
+      if (filter.town) {
+        const t = (summary.town ?? normalizePlaceTown(summary.address) ?? '').toLowerCase();
+        if (t !== filter.town.toLowerCase()) return false;
       }
     }
 
@@ -303,10 +334,15 @@ export function filterSummariesForOverview(
         return false;
       }
     }
-    if (summary.key.kind === 'route' && filter.startTown) {
-      if (!summary.start_town || !eqIgnoreAsciiCase(filter.startTown, summary.start_town)) {
-        return false;
-      }
+    if (summary.key.kind === 'route' && filter.distBucket && !matchesDistanceBucket(summary.distance_mi, filter.distBucket)) {
+      return false;
+    }
+    if (summary.key.kind === 'route' && filter.characters.length > 0) {
+      const lvl = summary.curviness?.level?.toLowerCase() as RideCharacter | undefined;
+      if (!lvl || !filter.characters.includes(lvl)) return false;
+    }
+    if (summary.key.kind === 'route' && filter.surface && deriveSurfaceKind(summary) !== filter.surface) {
+      return false;
     }
     return boundsIntersect(summary.bounds, vpBounds);
   });
@@ -315,9 +351,21 @@ export function filterSummariesForOverview(
   return matched;
 }
 
-export function placeGoogleMapsUrl(title: string, address?: string | null): string {
-  const query = address?.trim() ? address.trim() : `${title}, Texas`;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+export function placeGoogleMapsUrl(
+  title: string,
+  address?: string | null,
+  coordinates?: Coordinate | null,
+): string {
+  const cleanTitle = stripMarkdownInline(title);
+  const addr = address?.trim() ?? '';
+  if (addr) {
+    const isVagueOrRural = /^near\b/i.test(addr) || !/^\d+\s/.test(addr);
+    if (isVagueOrRural && coordinates && coordinates.length >= 2) {
+      return `https://www.google.com/maps/search/?api=1&query=${coordinates[1].toFixed(6)},${coordinates[0].toFixed(6)}`;
+    }
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${cleanTitle}, ${addr}`)}`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${cleanTitle}, Texas`)}`;
 }
 
 export function routeNearPlaces(coordinates: Coordinate[], places: Coordinate[]): boolean {

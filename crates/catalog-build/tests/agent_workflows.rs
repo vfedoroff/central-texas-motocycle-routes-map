@@ -201,6 +201,7 @@ fn test_poi_workflow_broken_reference_detected() {
         via: "County Road 100".into(),
         geometry_path: "content/geometry/routes/sample-loop.geojson".into(),
         route_type: RouteType::Loop,
+        surface: None,
         navigation_junctions: Vec::new(),
         stops: vec![AuthoredStop {
             place_id: "ghost-poi".into(),
@@ -241,6 +242,12 @@ fn test_poi_workflow_broken_reference_detected() {
         address: None,
         google_place_id: None,
         photos_url: None,
+
+        hours: None,
+
+        phone: None,
+
+        website: None,
     };
     std::fs::write(
         root.join("content/places/ghost-poi.json"),

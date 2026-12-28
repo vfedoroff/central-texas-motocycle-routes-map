@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>How to Use GPX Files — {{ branding.site_title }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="How to download and import free Ride Atlas GPX motorcycle route files into Garmin, Kurviger, Rever, Calimoto, Scenic, Gaia GPS, and OsmAnd.">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <style>{{ crate::pages::inline_site_css()|safe }}</style>
+    <script type="application/ld+json">{{ json_ld|safe }}</script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{ branding.site_title }}</span></a>
+            <div class="header-search-slot" data-site-search="header"></div>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/routes/" class="nav-link">Rides</a>
+                <a href="/places/" class="nav-link">Stops</a>
+                <a href="/alerts/" class="nav-link">Road Alerts</a>
+                <a href="/blog/" class="nav-link">Blog</a>
+            </nav>
+            <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
+        </div>
+        <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+            <a href="/map/" class="mobile-nav-link">Map</a>
+            <a href="/routes/" class="mobile-nav-link">Rides</a>
+            <a href="/places/" class="mobile-nav-link">Stops</a>
+            <a href="/alerts/" class="mobile-nav-link">Road Alerts</a>
+            <a href="/blog/" class="mobile-nav-link">Blog</a>
+        </nav>
+    </header>
+
+    <main class="article-wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">How to use GPX</span>
+        </nav>
+        <header class="article-header">
+            <h1 class="article-title">How to Use GPX Files</h1>
+            <p class="article-summary">Every ride on Ride Atlas offers a free GPX track download with no login required. Unlike Google Maps links, GPX tracks keep the exact backroads we mapped.</p>
+        </header>
+        <div class="article-body">
+            <h2>Quick Start</h2>
+            <ol>
+                <li>Open any ride on the <a href="/map/">map</a> or <a href="/routes/">Rides list</a>.</li>
+                <li>Tap <strong>Download GPX</strong> to save the <code>.gpx</code> file to your phone or computer.</li>
+                <li>Open or import that file in your GPS unit or motorcycle navigation app.</li>
+            </ol>
+
+            <h2>App-by-App Import Steps</h2>
+            <ul>
+                <li><strong>Garmin zūmo / Explore:</strong> Copy the <code>.gpx</code> file into the <code>GPX/</code> folder over USB, or upload it through the Garmin Tread / Explore app and sync to your device.</li>
+                <li><strong>Kurviger:</strong> Tap <em>Menu &rarr; Import</em> and choose the downloaded <code>.gpx</code> file as a track or route overlay.</li>
+                <li><strong>Rever:</strong> In the mobile app or web planner, choose <em>Import GPX</em> and select the file from your downloads.</li>
+                <li><strong>Calimoto:</strong> Open <em>Trip Planner &rarr; Import GPX</em> and keep &ldquo;Exact Track&rdquo; enabled so the app follows the authored backroads.</li>
+                <li><strong>Scenic / Gaia GPS / OsmAnd:</strong> Share or open the downloaded <code>.gpx</code> file directly into the app from your phone&rsquo;s Files app.</li>
+            </ul>
+
+            <h2>Google Maps vs. GPX</h2>
+            <p><strong>Open in Google Maps</strong> is great for getting quickly to a route&rsquo;s starting point or checking live traffic. Because Google Maps recalculates shortest/fastest paths between waypoints, it can quietly swap out a scenic farm-to-market road. Use the <strong>GPX download</strong> when you want the exact line shown on Ride Atlas.</p>
+
+            <p><a href="/routes/" class="btn btn-primary">Browse Rides &rarr;</a> <a href="/map/" class="btn btn-secondary">Open Interactive Map</a></p>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/about/">About</a>
+                <a href="/how-to-use-gpx/">How to use GPX</a>
+                <a href="/sources/">Data Sources</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
+                <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+            </div>
+        </div>
+    </footer>
+    <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

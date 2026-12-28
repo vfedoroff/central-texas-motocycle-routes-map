@@ -5,6 +5,7 @@ gitleaks = "8.30.1"
 prek = "0.6.1"
 gcloud = "596.0.0"
 opentofu = "1.13.11"
+"npm:@colbymchenry/codegraph" = "1.6.7"
 
 [tasks.setup]
 description = "Install components and Git hooks for the pinned Rust toolchain"
@@ -13,7 +14,16 @@ run = [
   "npm --prefix web/map ci",
   "git config --unset-all core.hooksPath || true",
   "prek install --install-hooks --hook-type pre-commit --hook-type pre-push",
+  "codegraph init --local-only",
 ]
+
+[tasks."codegraph:init"]
+description = "Initialize or rebuild the local CodeGraph index (self-ignored)"
+run = "codegraph init --local-only"
+
+[tasks."codegraph:status"]
+description = "Show local CodeGraph index status"
+run = "codegraph status"
 
 [tasks."fmt:check"]
 run = "cargo xtask fmt"

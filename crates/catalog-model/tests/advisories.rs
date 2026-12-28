@@ -31,6 +31,7 @@ fn sample_catalog() -> Catalog {
                 geometry_path:
                     "content/geometry/routes/willow-city-loop-enchanted-rock-run.geojson".into(),
                 route_type: RouteType::Loop,
+                surface: None,
                 navigation_junctions: Vec::new(),
                 stops: Vec::new(),
             },

@@ -213,9 +213,11 @@ export interface CatalogSummary {
   elevation?: RouteElevationSummary | null;
   safety?: RouteSafetySummary | null;
   address?: string | null;
+  town?: string | null;
+  surface_kind?: 'paved' | 'dirt' | null;
+  estimated_ride_time_min?: number | null;
   route_type?: RouteType | null;
   start_label?: string | null;
-  start_town?: string | null;
   overview_url?: string | null;
   detail_url?: string | null;
   geometry_url?: string | null;
@@ -276,9 +278,22 @@ export interface ObjectDetail {
   via?: string | null;
   route_type?: RouteType | null;
   start_label?: string | null;
-  start_town?: string | null;
+  surface_kind?: 'paved' | 'dirt' | null;
+  estimated_ride_time_min?: number | null;
   place_category?: PlaceCategory | null;
   address?: string | null;
+  town?: string | null;
+  hours?: string | null;
+  phone?: string | null;
+  website?: string | null;
+  nearby_routes?: Array<{
+    key: ObjectKey;
+    title: string;
+    page_url: string;
+    color: string;
+    distance_label: string;
+    relation_label: string;
+  }>;
   photos_url?: string | null;
   author_note?: AuthorNote | null;
   navigation_links: NavigationLink[];

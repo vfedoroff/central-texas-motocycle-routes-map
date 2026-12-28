@@ -366,6 +366,7 @@ struct InfoPayload {
     advisories: usize,
     social_maps_cache: usize,
     social_renders_cache: usize,
+    census_zips_cache: usize,
 }
 
 fn count_dir_entries(path: &Path) -> usize {
@@ -423,6 +424,7 @@ fn run_info(opts: &GlobalOpts) -> Result<u8> {
     let draft_posts = posts.iter().filter(|p| p.draft).count();
     let social_maps_cache = count_dir_entries(&root.join(".cache/social-maps"));
     let social_renders_cache = count_dir_entries(&root.join(".cache/social-renders"));
+    let census_zips_cache = count_dir_entries(&root.join(".cache/census-zips"));
 
     let payload = InfoPayload {
         status: "ok",
@@ -437,6 +439,7 @@ fn run_info(opts: &GlobalOpts) -> Result<u8> {
         advisories: advisories.advisories.len(),
         social_maps_cache,
         social_renders_cache,
+        census_zips_cache,
     };
 
     if opts.is_json() {
@@ -459,8 +462,8 @@ fn run_info(opts: &GlobalOpts) -> Result<u8> {
         );
         println!("  Advisories: {} entries", payload.advisories);
         println!(
-            "  Caches:     {} social maps, {} rendered previews",
-            payload.social_maps_cache, payload.social_renders_cache
+            "  Caches:     {} social maps, {} rendered previews, {} census zip files",
+            payload.social_maps_cache, payload.social_renders_cache, payload.census_zips_cache
         );
     }
     Ok(EXIT_OK)

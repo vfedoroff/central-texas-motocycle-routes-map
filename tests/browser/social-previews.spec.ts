@@ -38,7 +38,7 @@ for (const id of ['triangle', 'the-three-twisted-sisters-circuit']) {
     await expect(page).toHaveURL(new RegExp(`/routes/${id}/$`));
     await expect(page.locator('.route-preview')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Download GPX' }).first()).toBeVisible();
-    await page.getByRole('link', { name: 'Open on interactive map' }).click();
+    await page.getByRole('link', { name: 'Open on map' }).click();
     await expect(page).toHaveURL(new RegExp(`/map/\\?kind=route&id=${id}`));
     const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
     await expect(panel.locator('.detail-title')).toBeVisible();
@@ -131,8 +131,8 @@ test('alerts sharing page exposes static preview image and opens Alerts on the m
   await page.goto('/alerts/');
   await expect(page).toHaveURL(/\/alerts\/$/);
   await expect(page.locator('.alerts-preview')).toBeVisible();
-  await page.getByRole('link', { name: 'Open on interactive map' }).click();
-  await expect(page).toHaveURL(/\/map\/\?tab=alerts/);
+  await page.getByRole('link', { name: 'Open on map' }).click();
+  await expect(page).toHaveURL(/\/map\/\?.*tab=alerts/);
   const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
   await expect(panel.locator('.conditions-panel')).toBeVisible();
   await expect(panel.locator('.conditions-panel')).toContainText('RM 336');

@@ -109,49 +109,77 @@ fn slugify_category(label: &str) -> String {
     slug
 }
 
-/// Normalize a route's starting town from its first waypoint / start label for grouping and filters.
-pub fn normalize_start_town(waypoints: &[String], start_label: Option<&str>, id: &str) -> String {
-    let raw = start_label
-        .filter(|s| !s.trim().is_empty())
-        .or_else(|| waypoints.first().map(|s| s.as_str()))
-        .unwrap_or("")
-        .trim();
-    let lower = raw.to_ascii_lowercase();
-    if lower.contains("liberty hill")
-        || lower.starts_with("183 / tx 29")
-        || lower.starts_with("tx 29 @ cr 200")
-        || lower == "us 183"
-    {
-        return "Liberty Hill".to_string();
+/// Strip inline Markdown emphasis markers (* and **) for plain-text titles/labels.
+pub fn strip_markdown_inline(input: &str) -> String {
+    if input.is_empty() {
+        return String::new();
     }
-    if lower.contains("cr 218") || id.starts_with("briggs-") {
-        return "Briggs".to_string();
+    let mut out = String::with_capacity(input.len());
+    let mut prev_space = false;
+    for ch in input.chars() {
+        if ch == '*' {
+            continue;
+        }
+        if ch.is_whitespace() {
+            if !prev_space {
+                out.push(' ');
+                prev_space = true;
+            }
+        } else {
+            out.push(ch);
+            prev_space = false;
+        }
     }
-    if lower.contains("cedar park") {
-        return "Cedar Park".to_string();
-    }
-    if lower.contains("austin") {
-        return "Austin".to_string();
-    }
-    if lower.contains("leander") {
-        return "Leander".to_string();
-    }
-    if lower.contains("santa elena") || id == "ross-maxwell-scenic-drive" {
-        return "Big Bend".to_string();
-    }
-    // Strip trailing parenthetical qualifiers like "Town (Gas Station)"
-    let base = raw.split('(').next().unwrap_or(raw).trim();
-    // If comma-separated like "Hero Way, Leander", prefer the last segment (the town)
-    let town = if let Some((_, tail)) = base.rsplit_once(',') {
-        tail.trim()
-    } else {
-        base
+    out.trim().to_string()
+}
+
+/// Format an estimated ride time in minutes into a human label like "~1 hr 15 min".
+pub fn format_ride_time(minutes: Option<u32>) -> Option<String> {
+    let mins = minutes?;
+    let hrs = mins / 60;
+    let rem = mins % 60;
+    Some(match (hrs, rem) {
+        (0, m) => format!("~{m} min"),
+        (h, 0) => format!("~{h} hr"),
+        (h, m) => format!("~{h} hr {m} min"),
+    })
+}
+
+/// Format an ISO date (YYYY-MM-DD) into a human-readable date like "December 23, 2026".
+pub fn format_human_date(iso: &str) -> String {
+    let mut parts = iso.trim().split('-');
+    let (Some(y), Some(m), Some(d)) = (parts.next(), parts.next(), parts.next()) else {
+        return iso.to_string();
     };
-    if town.is_empty() {
-        "Central Texas".to_string()
-    } else {
-        town.to_string()
-    }
+    let month_idx: usize = match m.parse() {
+        Ok(v) if (1..=12).contains(&v) => v,
+        _ => return iso.to_string(),
+    };
+    let day_num: u32 = match d.get(..2).unwrap_or(d).parse() {
+        Ok(v) if (1..=31).contains(&v) => v,
+        _ => return iso.to_string(),
+    };
+    const MONTHS: [&str; 12] = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ];
+    format!("{} {day_num}, {y}", MONTHS[month_idx - 1])
+}
+
+/// Estimate blog post reading time in minutes at ~200 words per minute.
+pub fn compute_reading_time_min(markdown: &str) -> u32 {
+    let words = markdown.split_whitespace().count();
+    words.max(1).div_ceil(200) as u32
 }
 
 /// Shorten a long `via` road list for compact route cards.
@@ -196,15 +224,15 @@ pub struct PaginationLink {
     pub is_current: bool,
 }
 
-fn place_category_label(cat: catalog_model::PlaceCategory) -> &'static str {
+pub fn place_category_label(cat: catalog_model::PlaceCategory) -> &'static str {
     match cat {
         catalog_model::PlaceCategory::Viewpoint => "Viewpoint",
-        catalog_model::PlaceCategory::Food => "Food",
+        catalog_model::PlaceCategory::Food => "Food & Drink",
         catalog_model::PlaceCategory::Landmark => "Landmark",
         catalog_model::PlaceCategory::Stop => "Stop",
         catalog_model::PlaceCategory::Nature => "Nature",
         catalog_model::PlaceCategory::History => "History",
-        catalog_model::PlaceCategory::Film => "Film",
+        catalog_model::PlaceCategory::Film => "Film Locations",
         catalog_model::PlaceCategory::Other => "Other",
     }
 }
@@ -630,10 +658,11 @@ pub fn render_place_page_with_media(
 
     let trimmed_base = base_url.trim_end_matches('/');
     let canonical_url = format!("{}/places/{}/", trimmed_base, detail.key.id);
+    let clean_title = strip_markdown_inline(&detail.title);
 
     let mut place = serde_json::Map::new();
     place.insert("@type".into(), json!("TouristAttraction"));
-    place.insert("name".into(), json!(&detail.title));
+    place.insert("name".into(), json!(&clean_title));
     place.insert("description".into(), json!(&detail.summary));
     place.insert("url".into(), json!(&canonical_url));
     if let Some(ref img) = social_image_url {
@@ -665,13 +694,13 @@ pub fn render_place_page_with_media(
         "@context": "https://schema.org",
         "@graph": [
             Value::Object(place),
-            breadcrumb_list_json_ld(trimmed_base, "Places", "/places/", &detail.title, &canonical_url)
+            breadcrumb_list_json_ld(trimmed_base, "Stops", "/places/", &clean_title, &canonical_url)
         ]
     }));
 
     let template = PlacePageTemplate {
         branding: branding.clone(),
-        title: &detail.title,
+        title: &clean_title,
         description: &detail.summary,
         canonical_url: &canonical_url,
         social_image_url,
@@ -826,9 +855,9 @@ pub struct FeaturedRouteCard {
     pub category_slug: String,
     pub via: String,
     pub via_short: String,
-    pub start_town: String,
-    pub start_town_slug: String,
-    pub duration_bucket: String,
+    pub start_label: String,
+    pub estimated_ride_time: Option<String>,
+    pub surface_slug: String,
     pub color: String,
     pub distance_label: String,
     pub route_type_label: String,
@@ -837,11 +866,22 @@ pub struct FeaturedRouteCard {
     pub turns_label: Option<String>,
     pub page_url: String,
     pub map_url: String,
+    pub gpx_url: String,
     pub image_url: String,
     pub card_image_url: String,
     pub jpg_image_url: String,
     pub lazy_image: bool,
     pub eager_high_priority: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct PlaceCategoryHighlight {
+    pub slug: String,
+    pub label: String,
+    pub description: Option<String>,
+    pub count: usize,
+    pub map_url: String,
+    pub thumb_url: Option<String>,
 }
 
 impl FeaturedRouteCard {
@@ -926,11 +966,13 @@ pub struct CategoryFilterOption {
 pub struct PlaceDirectoryCard {
     pub id: String,
     pub title: String,
+    pub summary: String,
     pub category_slug: String,
     pub category_label: String,
     pub town: Option<String>,
     pub thumb_url: Option<String>,
     pub page_url: String,
+    pub map_url: String,
 }
 
 #[derive(Clone, Debug)]
@@ -938,7 +980,10 @@ pub struct PostCardView {
     pub id: String,
     pub title: String,
     pub summary: String,
+    pub author: String,
+    pub reading_time_min: u32,
     pub published_on: String,
+    pub published_human: String,
     pub kind_slug: String,
     pub kind_label: String,
     pub is_announcement: bool,
@@ -963,11 +1008,22 @@ pub struct CoverPhotoView {
 }
 
 fn post_to_card(post: &BlogPost) -> PostCardView {
+    post_to_card_with_author(post, "Ride Atlas")
+}
+
+fn post_to_card_with_author(post: &BlogPost, default_author: &str) -> PostCardView {
     PostCardView {
         id: post.id.clone(),
-        title: post.title.clone(),
+        title: strip_markdown_inline(&post.title),
         summary: post.summary.clone(),
+        author: post
+            .author
+            .clone()
+            .filter(|a| !a.trim().is_empty())
+            .unwrap_or_else(|| default_author.to_string()),
+        reading_time_min: compute_reading_time_min(&post.body_markdown),
         published_on: post.published_on.clone(),
+        published_human: format_human_date(&post.published_on),
         kind_slug: post.kind.to_string(),
         kind_label: post.kind.label().to_string(),
         is_announcement: post.kind == PostKind::Announcement,
@@ -990,6 +1046,7 @@ fn route_to_featured_card(
         waypoints,
         via,
         route_type,
+        surface,
         navigation_junctions,
         ..
     } = &obj.payload
@@ -1010,25 +1067,29 @@ fn route_to_featured_card(
         let start_label = navigation_junctions
             .first()
             .filter(|j| j.coordinates.is_some() && !j.label.trim().is_empty())
-            .map(|j| j.label.as_str());
-        let start_town = normalize_start_town(waypoints, start_label, &obj.key.id);
-        let start_town_slug = slugify_category(&start_town);
-        let duration_bucket = if *distance_mi < 100.0 {
-            "half-day".to_string()
-        } else {
-            "full-day".to_string()
-        };
+            .map(|j| j.label.clone())
+            .or_else(|| waypoints.first().cloned())
+            .unwrap_or_default();
+        let sk = crate::index::derive_surface_kind(*surface, category, *distance_mi, None);
+        let est_min = crate::index::estimate_ride_time_min(
+            *distance_mi,
+            curviness.as_ref().map(|c| c.level),
+            sk,
+        );
         Some(FeaturedRouteCard {
             id: obj.key.id.clone(),
-            title: obj.title.clone(),
+            title: strip_markdown_inline(&obj.title),
             summary: obj.summary.clone(),
             category: category.clone(),
             category_slug: slugify_category(category),
             via: via.clone(),
             via_short: shorten_via(via),
-            start_town,
-            start_town_slug,
-            duration_bucket,
+            start_label,
+            estimated_ride_time: format_ride_time(est_min),
+            surface_slug: match sk {
+                catalog_model::RouteSurfaceKind::Dirt => "dirt".to_string(),
+                catalog_model::RouteSurfaceKind::Paved => "paved".to_string(),
+            },
             color: color.clone(),
             distance_label: format!("{:.1} mi", distance_mi),
             route_type_label,
@@ -1037,6 +1098,7 @@ fn route_to_featured_card(
             turns_label,
             page_url: format!("/routes/{}/", obj.key.id),
             map_url: format!("/map/?kind=route&id={}", obj.key.id),
+            gpx_url: format!("/downloads/routes/{}.gpx", obj.key.id),
             image_url: format!("/social/routes/{}.png", obj.key.id),
             card_image_url: format!("/social/routes/{}-card.jpg", obj.key.id),
             jpg_image_url: format!("/social/routes/{}.jpg", obj.key.id),
@@ -1086,11 +1148,15 @@ pub struct HomePageTemplate {
     pub canonical_url: String,
     pub og_image_url: Option<String>,
     pub overview_image_url: String,
+    pub map_head_assets: String,
+    pub config_json: String,
+    pub widgets_script_url: String,
     pub json_ld: String,
     pub route_count: usize,
     pub place_count: usize,
-    pub pinned_notice: Option<PostCardView>,
-    pub recent_posts_heading: String,
+    pub active_advisory_count: usize,
+    pub featured_routes: Vec<FeaturedRouteCard>,
+    pub place_highlights: Vec<PlaceCategoryHighlight>,
     pub recent_posts: Vec<PostCardView>,
 }
 
@@ -1113,20 +1179,28 @@ pub fn render_home_page(
 pub fn render_home_page_with_branding(
     production_url: &str,
     objects: &[CatalogObject],
-    _featured_ids: &[String],
+    featured_ids: &[String],
     visible_posts: &[BlogPost],
-    _previews: &std::collections::BTreeMap<String, crate::social::RenderedPreview>,
+    previews: &std::collections::BTreeMap<String, crate::social::RenderedPreview>,
     branding: &SiteBranding,
 ) -> Result<String, askama::Error> {
-    render_home_page_with_overview(
+    render_home_page_full(
         production_url,
         objects,
+        featured_ids,
         visible_posts,
+        previews,
+        &std::collections::BTreeMap::new(),
         "/social/overview.jpg",
         Some(format!(
             "{}/social/overview.png",
             production_url.trim_end_matches('/')
         )),
+        0,
+        "",
+        "{}",
+        "",
+        "Ride Atlas",
         branding,
     )
 }
@@ -1137,6 +1211,41 @@ pub fn render_home_page_with_overview(
     visible_posts: &[BlogPost],
     overview_image_url: &str,
     og_image_url: Option<String>,
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
+    render_home_page_full(
+        production_url,
+        objects,
+        &[],
+        visible_posts,
+        &std::collections::BTreeMap::new(),
+        &std::collections::BTreeMap::new(),
+        overview_image_url,
+        og_image_url,
+        0,
+        "",
+        "{}",
+        "",
+        "Ride Atlas",
+        branding,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn render_home_page_full(
+    production_url: &str,
+    objects: &[CatalogObject],
+    featured_ids: &[String],
+    visible_posts: &[BlogPost],
+    route_previews: &std::collections::BTreeMap<String, crate::social::RenderedPreview>,
+    place_thumbs: &std::collections::BTreeMap<String, String>,
+    overview_image_url: &str,
+    og_image_url: Option<String>,
+    active_advisory_count: usize,
+    map_head_assets: &str,
+    config_json: &str,
+    widgets_script_url: &str,
+    default_author: &str,
     branding: &SiteBranding,
 ) -> Result<String, askama::Error> {
     let trimmed_base = production_url.trim_end_matches('/');
@@ -1151,20 +1260,69 @@ pub fn render_home_page_with_overview(
         .filter(|o| o.key.kind == ObjectKind::Place)
         .count();
 
-    let pinned_notice = visible_posts
-        .iter()
-        .find(|p| p.pinned && p.kind == PostKind::Announcement)
-        .map(post_to_card);
+    let mut featured_routes: Vec<FeaturedRouteCard> = Vec::new();
+    for fid in featured_ids {
+        if let Some(obj) = objects
+            .iter()
+            .find(|o| o.key.kind == ObjectKind::Route && o.key.id == *fid)
+            && let Some(mut card) = route_to_featured_card(obj, true, false)
+        {
+            if let Some(prev) = route_previews.get(&card.id) {
+                card.apply_preview(prev);
+            }
+            featured_routes.push(card);
+        }
+    }
 
-    let recent_posts: Vec<PostCardView> = visible_posts.iter().take(3).map(post_to_card).collect();
-    let recent_posts_heading =
-        if !recent_posts.is_empty() && recent_posts.iter().all(|p| p.is_announcement) {
-            "Latest Announcements".to_string()
-        } else if !recent_posts.is_empty() && recent_posts.iter().all(|p| !p.is_announcement) {
-            "Latest Stories".to_string()
-        } else {
-            "Latest Announcements & Stories".to_string()
-        };
+    let mut cat_buckets: std::collections::BTreeMap<
+        String,
+        (String, Option<String>, usize, Option<String>),
+    > = std::collections::BTreeMap::new();
+    for obj in objects {
+        if let CatalogPayload::Place { place_category, .. } = &obj.payload {
+            let label = place_category_label(*place_category).to_string();
+            let slug = match place_category {
+                catalog_model::PlaceCategory::Viewpoint => "viewpoint",
+                catalog_model::PlaceCategory::Food => "food",
+                catalog_model::PlaceCategory::Landmark => "landmark",
+                catalog_model::PlaceCategory::Stop => "stop",
+                catalog_model::PlaceCategory::Nature => "nature",
+                catalog_model::PlaceCategory::History => "history",
+                catalog_model::PlaceCategory::Film => "film",
+                catalog_model::PlaceCategory::Other => "other",
+            }
+            .to_string();
+            let desc = (*place_category == catalog_model::PlaceCategory::Film)
+                .then(|| "Movie & TV filming sites".to_string());
+            let thumb = place_thumbs.get(&obj.key.id).cloned();
+            let entry = cat_buckets
+                .entry(label)
+                .or_insert_with(|| (slug, desc, 0, thumb.clone()));
+            entry.2 += 1;
+            if entry.3.is_none() {
+                entry.3 = thumb;
+            }
+        }
+    }
+    let place_highlights: Vec<PlaceCategoryHighlight> = cat_buckets
+        .into_iter()
+        .map(
+            |(label, (slug, description, count, thumb_url))| PlaceCategoryHighlight {
+                map_url: format!("/map/?tab=places&pcat={slug}"),
+                slug,
+                label,
+                description,
+                count,
+                thumb_url,
+            },
+        )
+        .collect();
+
+    let recent_posts: Vec<PostCardView> = visible_posts
+        .iter()
+        .take(3)
+        .map(|p| post_to_card_with_author(p, default_author))
+        .collect();
 
     let json_ld = serialize_json_ld(&json!({
         "@context": "https://schema.org",
@@ -1174,7 +1332,7 @@ pub fn render_home_page_with_overview(
                 "name": &branding.site_title,
                 "url": &canonical_url,
                 "inLanguage": "en-US",
-                "description": format!("Curated scenic paved motorcycle routes, stops, GPX downloads, and road stories across {}.", branding.region_description)
+                "description": format!("An atlas of motorcycle roads and scenic stops across {}, with free GPX downloads and live road alerts.", branding.region_description)
             },
             {
                 "@type": "Organization",
@@ -1190,11 +1348,15 @@ pub fn render_home_page_with_overview(
         canonical_url,
         og_image_url,
         overview_image_url: overview_image_url.to_string(),
+        map_head_assets: map_head_assets.to_string(),
+        config_json: config_json.to_string(),
+        widgets_script_url: widgets_script_url.to_string(),
         json_ld,
         route_count,
         place_count,
-        pinned_notice,
-        recent_posts_heading,
+        active_advisory_count,
+        featured_routes,
+        place_highlights,
         recent_posts,
     };
     template.render()
@@ -1209,8 +1371,8 @@ pub struct RoutesIndexTemplate {
     pub json_ld: String,
     pub route_count: usize,
     pub categories: Vec<CategoryFilterOption>,
-    pub start_towns: Vec<CategoryFilterOption>,
     pub routes: Vec<FeaturedRouteCard>,
+    pub directory_json: String,
 }
 
 pub fn render_routes_index(
@@ -1247,9 +1409,8 @@ pub fn render_routes_index_with_branding(
 
     let mut category_counts: std::collections::BTreeMap<String, (String, usize)> =
         std::collections::BTreeMap::new();
-    let mut town_counts: std::collections::BTreeMap<String, (String, usize)> =
-        std::collections::BTreeMap::new();
     let mut routes = Vec::with_capacity(route_objs.len());
+    let mut dir_entries = Vec::with_capacity(route_objs.len());
     for (idx, obj) in route_objs.iter().enumerate() {
         if let Some(mut card) = route_to_featured_card(obj, idx >= 2, idx == 0) {
             if let Some(preview) = previews.get(&card.id) {
@@ -1259,24 +1420,68 @@ pub fn render_routes_index_with_branding(
                 .entry(card.category.clone())
                 .and_modify(|(_, count)| *count += 1)
                 .or_insert_with(|| (card.category_slug.clone(), 1));
-            town_counts
-                .entry(card.start_town.clone())
-                .and_modify(|(_, count)| *count += 1)
-                .or_insert_with(|| (card.start_town_slug.clone(), 1));
+            if let CatalogPayload::Route {
+                distance_mi,
+                waypoints,
+                via,
+                ..
+            } = &obj.payload
+            {
+                let coords = obj.geometry.as_deref().unwrap_or(&[]);
+                let bounds = crate::index::compute_bounds(coords);
+                let curv = crate::curviness::compute_route_curviness(coords);
+                let search_text = format!(
+                    "{} {} {} {} {} {} {}",
+                    obj.title.to_lowercase(),
+                    obj.summary.to_lowercase(),
+                    via.to_lowercase(),
+                    waypoints.join(" ").to_lowercase(),
+                    crate::index::expand_road_tokens(via),
+                    crate::index::expand_road_tokens(&obj.title),
+                    obj.tags.join(" ").to_lowercase()
+                );
+                let est_min = crate::index::estimate_ride_time_min(
+                    *distance_mi,
+                    curv.as_ref().map(|c| c.level),
+                    if card.surface_slug == "dirt" {
+                        catalog_model::RouteSurfaceKind::Dirt
+                    } else {
+                        catalog_model::RouteSurfaceKind::Paved
+                    },
+                );
+                dir_entries.push(json!({
+                    "key": { "kind": "route", "id": obj.key.id },
+                    "title": card.title,
+                    "summary": obj.summary,
+                    "search_text": search_text,
+                    "bounds": bounds,
+                    "category": card.category,
+                    "color": card.color,
+                    "distance_mi": distance_mi,
+                    "surface_kind": card.surface_slug,
+                    "estimated_ride_time_min": est_min,
+                    "curviness": curv,
+                    "start_label": card.start_label,
+                    "via_short": card.via_short,
+                    "page_url": card.page_url,
+                    "gpx_url": card.gpx_url,
+                    "card_image_url": card.card_image_url,
+                    "jpg_image_url": card.jpg_image_url,
+                }));
+            }
             routes.push(card);
         }
     }
+
+    let directory_json = serde_json::to_string(&dir_entries)
+        .unwrap_or_else(|_| "[]".to_string())
+        .replace("</", "<\\/");
 
     let og_image_url = routes
         .first()
         .map(|r| format!("{trimmed_base}{}", r.image_url));
 
     let categories = category_counts
-        .into_iter()
-        .map(|(label, (slug, count))| CategoryFilterOption { slug, label, count })
-        .collect();
-
-    let start_towns = town_counts
         .into_iter()
         .map(|(label, (slug, count))| CategoryFilterOption { slug, label, count })
         .collect();
@@ -1300,7 +1505,7 @@ pub fn render_routes_index_with_branding(
             {
                 "@type": "CollectionPage",
                 "name": format!("{} Motorcycle Routes", branding.region_short),
-                "description": format!("Browse curated paved motorcycle loops and scenic corridors across {}, with maps and GPX downloads.", branding.region_description),
+                "description": format!("Browse curated motorcycle loops and scenic corridors across {}, with maps and free GPX downloads.", branding.region_description),
                 "url": &canonical_url,
                 "mainEntity": {
                     "@type": "ItemList",
@@ -1308,7 +1513,7 @@ pub fn render_routes_index_with_branding(
                     "itemListElement": list_items
                 }
             },
-            section_breadcrumb_json_ld(trimmed_base, "Routes", &canonical_url)
+            section_breadcrumb_json_ld(trimmed_base, "Rides", &canonical_url)
         ]
     }));
 
@@ -1319,8 +1524,8 @@ pub fn render_routes_index_with_branding(
         json_ld,
         route_count: routes.len(),
         categories,
-        start_towns,
         routes,
+        directory_json,
     };
     template.render()
 }
@@ -1397,46 +1602,66 @@ pub fn render_places_index_pages(
         if let CatalogPayload::Place {
             place_category,
             address,
+            coordinates,
             ..
         } = &obj.payload
         {
             let category_label = place_category_label(*place_category).to_string();
-            let category_slug = slugify_category(&category_label);
+            let category_slug = match place_category {
+                catalog_model::PlaceCategory::Viewpoint => "viewpoint",
+                catalog_model::PlaceCategory::Food => "food",
+                catalog_model::PlaceCategory::Landmark => "landmark",
+                catalog_model::PlaceCategory::Stop => "stop",
+                catalog_model::PlaceCategory::Nature => "nature",
+                catalog_model::PlaceCategory::History => "history",
+                catalog_model::PlaceCategory::Film => "film",
+                catalog_model::PlaceCategory::Other => "other",
+            }
+            .to_string();
             category_counts
                 .entry(category_label.clone())
                 .and_modify(|(_, count)| *count += 1)
                 .or_insert_with(|| (category_slug.clone(), 1));
             let thumb_url = place_thumbs.get(&obj.key.id).cloned();
-            let town = address
-                .as_deref()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(ToString::to_string);
+            let town = crate::index::normalize_place_town(address.as_deref());
+            let clean_title = strip_markdown_inline(&obj.title);
             let page_url = format!("/places/{}/", obj.key.id);
+            let map_url = format!("/map/?kind=place&id={}", obj.key.id);
             let search_text = format!(
-                "{} {} {}",
-                obj.title,
+                "{} {} {} {} {}",
+                clean_title,
+                obj.summary,
                 category_label,
-                town.as_deref().unwrap_or("")
+                town.as_deref().unwrap_or(""),
+                address.as_deref().unwrap_or("")
             )
             .to_ascii_lowercase();
             search_entries.push(json!({
-                "title": obj.title,
+                "key": { "kind": "place", "id": obj.key.id },
+                "title": clean_title,
+                "summary": obj.summary,
+                "place_category": category_slug,
                 "category_slug": category_slug,
                 "category_label": category_label,
+                "address": address,
                 "town": town,
+                "point": coordinates,
+                "bounds": [coordinates[0], coordinates[1], coordinates[0], coordinates[1]],
                 "thumb_url": thumb_url,
                 "page_url": page_url,
+                "map_url": map_url,
                 "search_text": search_text,
             }));
             all_cards.push(PlaceDirectoryCard {
                 id: obj.key.id.clone(),
-                title: obj.title.clone(),
+                title: clean_title,
+                summary: obj.summary.clone(),
                 category_slug,
                 category_label,
                 town,
                 thumb_url,
                 page_url,
+                map_url,
             });
         }
     }
@@ -1576,13 +1801,17 @@ pub struct BlogPostTemplate {
     pub branding: SiteBranding,
     pub title: String,
     pub description: String,
+    pub author: String,
+    pub reading_time_min: u32,
     pub canonical_url: String,
     pub json_ld: String,
     pub kind_label: String,
     pub is_announcement: bool,
     pub draft: bool,
     pub published_on: String,
+    pub published_human: String,
     pub updated_on: Option<String>,
+    pub updated_human: Option<String>,
     pub cover_photo: Option<CoverPhotoView>,
     pub cover_image_url: Option<String>,
     pub body_html: String,
@@ -1599,6 +1828,12 @@ pub fn render_blog_post(
     let trimmed_base = production_url.trim_end_matches('/');
     let canonical_url = format!("{trimmed_base}/blog/{}/", post.id);
     let body_html = render_markdown(&post.body_markdown);
+    let author = post
+        .author
+        .clone()
+        .filter(|a| !a.trim().is_empty())
+        .unwrap_or_else(|| "Ride Atlas".to_string());
+    let reading_time_min = compute_reading_time_min(&post.body_markdown);
 
     let related_routes: Vec<FeaturedRouteCard> = post
         .related_routes
@@ -1619,7 +1854,7 @@ pub fn render_blog_post(
                 .iter()
                 .find(|o| o.key.kind == ObjectKind::Place && o.key.id == *pid)
                 .map(|o| RelatedPlaceCard {
-                    title: o.title.clone(),
+                    title: strip_markdown_inline(&o.title),
                     page_url: format!("/places/{}/", o.key.id),
                     map_url: format!("/map/?kind=place&id={}", o.key.id),
                 })
@@ -1645,38 +1880,50 @@ pub fn render_blog_post(
     });
     let cover_image_url = cover_photo
         .as_ref()
-        .map(|c| format!("{trimmed_base}{}", c.src));
+        .map(|c| format!("{trimmed_base}{}", c.src))
+        .or_else(|| {
+            related_routes
+                .first()
+                .map(|r| format!("{trimmed_base}/social/routes/{}.png", r.id))
+        })
+        .or_else(|| Some(format!("{trimmed_base}/social/overview.png")));
 
     let json_ld = serialize_json_ld(&json!({
         "@context": "https://schema.org",
         "@graph": [
             {
                 "@type": "BlogPosting",
-                "headline": &post.title,
+                "headline": strip_markdown_inline(&post.title),
                 "description": &post.summary,
+                "author": { "@type": "Organization", "name": &author },
                 "datePublished": &post.published_on,
                 "dateModified": post.updated_on.as_deref().unwrap_or(&post.published_on),
                 "url": &canonical_url,
+                "image": &cover_image_url,
                 "isPartOf": {
                     "@type": "Blog",
                     "name": "Ride Atlas Blog",
                     "url": format!("{trimmed_base}/blog/")
                 }
             },
-            breadcrumb_list_json_ld(trimmed_base, "Blog", "/blog/", &post.title, &canonical_url)
+            breadcrumb_list_json_ld(trimmed_base, "Blog", "/blog/", &strip_markdown_inline(&post.title), &canonical_url)
         ]
     }));
 
     let template = BlogPostTemplate {
         branding: SiteBranding::default(),
-        title: post.title.clone(),
+        title: strip_markdown_inline(&post.title),
         description: post.summary.clone(),
+        author,
+        reading_time_min,
         canonical_url,
         json_ld,
         kind_label: post.kind.label().to_string(),
         is_announcement: post.kind == PostKind::Announcement,
         draft: post.draft,
         published_on: post.published_on.clone(),
+        published_human: format_human_date(&post.published_on),
+        updated_human: post.updated_on.as_deref().map(format_human_date),
         updated_on: post.updated_on.clone(),
         cover_photo,
         cover_image_url,
@@ -1903,6 +2150,40 @@ pub fn render_alerts_page_with_branding(
 }
 
 #[derive(Template)]
+#[template(path = "how_to_use_gpx.html")]
+pub struct HowToUseGpxTemplate {
+    pub branding: SiteBranding,
+    pub canonical_url: String,
+    pub json_ld: String,
+}
+
+pub fn render_how_to_use_gpx_page_with_branding(
+    production_url: &str,
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/how-to-use-gpx/");
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "HowTo",
+                "name": "How to Use GPX Files from Ride Atlas",
+                "description": "Import free Ride Atlas GPX motorcycle tracks into Garmin, Kurviger, Rever, Calimoto, Scenic, Gaia GPS, and OsmAnd.",
+                "url": &canonical_url
+            },
+            section_breadcrumb_json_ld(trimmed_base, "How to use GPX", &canonical_url)
+        ]
+    }));
+    HowToUseGpxTemplate {
+        branding: branding.clone(),
+        canonical_url,
+        json_ld,
+    }
+    .render()
+}
+
+#[derive(Template)]
 #[template(path = "404.html")]
 pub struct NotFoundPageTemplate {
     pub branding: SiteBranding,
@@ -1965,6 +2246,10 @@ pub fn generate_sitemap_with_posts(
     out.push_str(&format!("  <url><loc>{}/blog/</loc></url>\n", trimmed_base));
     out.push_str(&format!(
         "  <url><loc>{}/about/</loc></url>\n",
+        trimmed_base
+    ));
+    out.push_str(&format!(
+        "  <url><loc>{}/how-to-use-gpx/</loc></url>\n",
         trimmed_base
     ));
     out.push_str(&format!(

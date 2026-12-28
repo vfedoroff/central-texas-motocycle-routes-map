@@ -38,6 +38,11 @@ test.describe('region loading', () => {
     const initialCount = await panel.locator('.result-item').count();
     expect(initialCount).toBeGreaterThan(15);
 
+    // Turn off automatic viewport sync to verify manual "Search this area" mode
+    await panel.locator('.btn-toggle-filters').click();
+    await panel.getByRole('checkbox', { name: 'Sync list to map area' }).uncheck();
+    await panel.locator('.btn-done-filters').click();
+
     // Pan map to small area to trigger pending bounds
     await page.evaluate(() => {
       const container = document.getElementById('map-canvas');

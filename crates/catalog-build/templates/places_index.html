@@ -2,125 +2,97 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>{{ branding.site_title }} — {{ branding.region_short }} Stops &amp; Places{% if current_page > 1 %} (Page {{ current_page }}){% endif %}</title>
+    <title>Stops &amp; Places — {{ branding.site_title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along {{ branding.region_description }} motorcycle routes.">
+    <meta name="description" content="Browse {{ place_count }} scenic overlooks, diners, historic landmarks, and film locations across {{ branding.region_description }}.">
     <link rel="canonical" href="{{ canonical_url }}">
-    {% if let Some(prev) = &prev_url %}
-    <link rel="prev" href="{{ prev }}">
-    {% endif %}
-    {% if let Some(next) = &next_url %}
-    <link rel="next" href="{{ next }}">
-    {% endif %}
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Ride Atlas">
-    <meta property="og:title" content="{{ branding.region_short }} Stops &amp; Places — {{ branding.site_title }}">
-    <meta property="og:description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along {{ branding.region_description }} motorcycle routes.">
+    <meta property="og:site_name" content="{{ branding.site_title }}">
+    <meta property="og:title" content="Stops &amp; Places — {{ branding.site_title }}">
+    <meta property="og:description" content="Browse {{ place_count }} scenic overlooks, diners, historic landmarks, and film locations across {{ branding.region_description }}.">
     <meta property="og:url" content="{{ canonical_url }}">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="{{ branding.region_short }} Stops &amp; Places — {{ branding.site_title }}">
-    <meta name="twitter:description" content="Explore {{ place_count }} scenic overlooks, diners, historic stops, and landmarks along {{ branding.region_description }} motorcycle routes.">
+    {% if let Some(prev) = &prev_url %}<link rel="prev" href="{{ prev }}">{% endif %}
+    {% if let Some(next) = &next_url %}<link rel="next" href="{{ next }}">{% endif %}
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
     <style>{{ crate::pages::inline_site_css()|safe }}</style>
     <script type="application/ld+json">{{ json_ld|safe }}</script>
 </head>
 <body>
     <header class="site-header">
         <div class="site-header-inner">
-            <a href="/" class="brand-link">
-                <span class="brand-mark" aria-hidden="true">RA</span>
-                <span>Ride Atlas</span>
-            </a>
+            <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{ branding.site_title }}</span></a>
+            <div class="header-search-slot" data-site-search="header"></div>
             <nav class="site-nav" aria-label="Main navigation">
-                <a href="/" class="nav-link">Home</a>
-                <a href="/routes/" class="nav-link">Routes</a>
-                <a href="/places/" class="nav-link is-active" aria-current="page">Places</a>
-                <a href="/alerts/" class="nav-link">Alerts</a>
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/routes/" class="nav-link">Rides</a>
+                <a href="/places/" class="nav-link is-active" aria-current="page">Stops</a>
+                <a href="/alerts/" class="nav-link">Road Alerts</a>
                 <a href="/blog/" class="nav-link">Blog</a>
-                <a href="/about/" class="nav-link">About</a>
-                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
             </nav>
+            <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
         </div>
+        <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+            <a href="/map/" class="mobile-nav-link">Map</a>
+            <a href="/routes/" class="mobile-nav-link">Rides</a>
+            <a href="/places/" class="mobile-nav-link is-active" aria-current="page">Stops</a>
+            <a href="/alerts/" class="mobile-nav-link">Road Alerts</a>
+            <a href="/blog/" class="mobile-nav-link">Blog</a>
+        </nav>
     </header>
 
     <main class="site-wrap page-main">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Stops</span>
+        </nav>
         <section>
-            <nav class="breadcrumb" aria-label="Breadcrumb">
-                <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Places</span>
-            </nav>
-
             <div class="section-head">
                 <div>
                     <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Stops &amp; Places</h1>
-                    <p class="hero-lead" style="margin-bottom: 0;">{{ place_count }} overlooks, diners, historic landmarks, and riding stops across {{ branding.region_description }}.</p>
+                    <p class="hero-lead" style="margin-bottom: 0;">{{ place_count }} viewpoints, cafes, historic markers, and film locations along our routes.</p>
                 </div>
-                <a href="/map/" class="btn btn-primary">Open on interactive map</a>
+                <a id="places-open-map-cta" href="/map/?tab=places" class="btn btn-primary">Open on map</a>
             </div>
 
-            <div class="blog-filter-bar">
-                <div class="directory-search-row">
-                    <label for="places-search" class="sr-only">Filter places by name, category, or town</label>
-                    <input id="places-search" type="search" class="directory-search-input" placeholder="Search all {{ place_count }} places by name or town..." autocomplete="off">
-                    <span id="places-visible-count" class="directory-count" aria-live="polite">Page {{ current_page }} of {{ total_pages }} &middot; {{ place_count }} places</span>
+            <div data-places-directory>
+                {% if places.is_empty() %}
+                <div class="empty-state">
+                    <p>No stops published yet. Check back soon or explore the <a href="/map/">interactive map</a>.</p>
                 </div>
-                {% if !categories.is_empty() %}
-                <div class="filter-tabs" role="group" aria-label="Filter places by category">
-                    <button type="button" class="filter-tab is-active" data-filter="all">All Places ({{ place_count }})</button>
-                    {% for cat in &categories %}
-                    <button type="button" class="filter-tab" data-filter="{{ cat.slug }}">{{ cat.label }} ({{ cat.count }})</button>
+                {% else %}
+                <div class="places-grid">
+                    {% for place in &places %}
+                    <article class="place-card">
+                        <a href="{{ place.page_url }}" class="place-card-link">
+                            {% if let Some(thumb) = &place.thumb_url %}
+                            <div class="place-card-media">
+                                <img src="{{ thumb }}" alt="{{ place.title }} map preview" class="place-card-img" loading="lazy" decoding="async" width="640" height="336">
+                            </div>
+                            {% endif %}
+                            <div class="place-card-body">
+                                <span class="place-card-category">{{ place.category_label }}</span>
+                                <h2 class="place-card-title">{{ place.title }}</h2>
+                                {% if let Some(town) = &place.town %}<p class="place-card-town">{{ town }}</p>{% endif %}
+                                <p class="place-card-why">{{ place.summary }}</p>
+                            </div>
+                        </a>
+                        <div class="route-card-actions">
+                            <a href="{{ place.map_url }}" class="btn btn-text">Open on map</a>
+                        </div>
+                    </article>
                     {% endfor %}
                 </div>
+                {% if total_pages > 1 %}
+                <nav class="pagination-nav" aria-label="Stops pagination">
+                    {% if let Some(prev) = &prev_url %}<a href="{{ prev }}" class="pagination-link" rel="prev">&larr; Previous</a>{% else %}<span class="pagination-link" aria-disabled="true">&larr; Previous</span>{% endif %}
+                    {% for pg in &page_links %}<a href="{{ pg.url }}" class="pagination-link{% if pg.is_current %} is-active{% endif %}"{% if pg.is_current %} aria-current="page"{% endif %}>{{ pg.number }}</a>{% endfor %}
+                    {% if let Some(next) = &next_url %}<a href="{{ next }}" class="pagination-link" rel="next">Next &rarr;</a>{% else %}<span class="pagination-link" aria-disabled="true">Next &rarr;</span>{% endif %}
+                </nav>
+                {% endif %}
                 {% endif %}
             </div>
-
-            {% if places.is_empty() %}
-            <div class="empty-state">
-                <p>No places published yet. Check back soon or explore the <a href="/map/">interactive map</a>.</p>
-            </div>
-            {% else %}
-            <div class="places-grid" id="places-grid">
-                {% for place in &places %}
-                <a href="{{ place.page_url }}" class="place-card" data-category="{{ place.category_slug }}">
-                    {% if let Some(thumb) = &place.thumb_url %}
-                    <div class="place-card-media">
-                        <img src="{{ thumb }}" alt="{{ place.title }} map preview" class="place-card-img" loading="lazy" decoding="async" width="640" height="336">
-                    </div>
-                    {% endif %}
-                    <div class="place-card-body">
-                        <span class="place-card-category">{{ place.category_label }}</span>
-                        <h2 class="place-card-title">{{ place.title }}</h2>
-                        {% if let Some(town) = &place.town %}
-                        <p class="place-card-town">{{ town }}</p>
-                        {% endif %}
-                    </div>
-                </a>
-                {% endfor %}
-            </div>
-            <div class="empty-state" id="places-filter-empty" style="display: none;">
-                <p>No places match your current filter.</p>
-            </div>
-            {% if total_pages > 1 %}
-            <nav class="pagination-nav" id="places-pagination" aria-label="Places pagination">
-                {% if let Some(prev) = &prev_url %}
-                <a href="{{ prev }}" class="pagination-link" rel="prev">&larr; Previous</a>
-                {% else %}
-                <span class="pagination-link" aria-disabled="true">&larr; Previous</span>
-                {% endif %}
-                {% for pg in &page_links %}
-                <a href="{{ pg.url }}" class="pagination-link{% if pg.is_current %} is-active{% endif %}"{% if pg.is_current %} aria-current="page"{% endif %}>{{ pg.number }}</a>
-                {% endfor %}
-                {% if let Some(next) = &next_url %}
-                <a href="{{ next }}" class="pagination-link" rel="next">Next &rarr;</a>
-                {% else %}
-                <span class="pagination-link" aria-disabled="true">Next &rarr;</span>
-                {% endif %}
-            </nav>
-            {% endif %}
-            {% endif %}
         </section>
     </main>
 
@@ -128,172 +100,17 @@
         <div class="site-footer-inner">
             <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
             <div class="footer-links">
-                <a href="/">Home</a>
-                <a href="/routes/">Routes</a>
-                <a href="/places/">Places</a>
-                <a href="/alerts/">Alerts</a>
-                <a href="/map/">Map</a>
-                <a href="/blog/">Blog</a>
-                <a href="/blog/feed.xml">RSS</a>
                 <a href="/about/">About</a>
+                <a href="/how-to-use-gpx/">How to use GPX</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="/blog/feed.xml">RSS</a>
                 <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
     </footer>
-
     <script id="places-directory-data" type="application/json">{{ directory_json|safe }}</script>
-    <script>
-      (function () {
-        var dataEl = document.getElementById('places-directory-data');
-        var grid = document.getElementById('places-grid');
-        var pagination = document.getElementById('places-pagination');
-        var buttons = document.querySelectorAll('.filter-tab[data-filter]');
-        var searchInput = document.getElementById('places-search');
-        var countEl = document.getElementById('places-visible-count');
-        var emptyEl = document.getElementById('places-filter-empty');
-        if (!dataEl || !grid) return;
-
-        var allPlaces = [];
-        try { allPlaces = JSON.parse(dataEl.textContent || '[]'); } catch (e) { return; }
-
-        var PAGE_SIZE = {{ page_size }};
-        var initialGridHtml = grid.innerHTML;
-        var initialPaginationHtml = pagination ? pagination.innerHTML : '';
-        var initialCountText = countEl ? countEl.textContent : '';
-        var activeCategory = 'all';
-        var filteredPage = 1;
-
-        function esc(str) {
-          return String(str || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-        }
-
-        function renderCard(p) {
-          var media = p.thumb_url
-            ? '<div class="place-card-media"><img src="' + esc(p.thumb_url) + '" alt="' + esc(p.title) + ' map preview" class="place-card-img" loading="lazy" decoding="async" width="640" height="336"></div>'
-            : '';
-          var town = p.town ? '<p class="place-card-town">' + esc(p.town) + '</p>' : '';
-          return '<a href="' + esc(p.page_url) + '" class="place-card" data-category="' + esc(p.category_slug) + '">' +
-            media +
-            '<div class="place-card-body">' +
-            '<span class="place-card-category">' + esc(p.category_label) + '</span>' +
-            '<h2 class="place-card-title">' + esc(p.title) + '</h2>' +
-            town +
-            '</div></a>';
-        }
-
-        function renderFiltered(page) {
-          var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-          if (activeCategory === 'all' && !query) {
-            grid.innerHTML = initialGridHtml;
-            grid.style.display = '';
-            if (emptyEl) emptyEl.style.display = 'none';
-            if (pagination) {
-              pagination.innerHTML = initialPaginationHtml;
-              pagination.style.display = '';
-            }
-            if (countEl) countEl.textContent = initialCountText;
-            return;
-          }
-
-          var matches = allPlaces.filter(function (p) {
-            var catOk = activeCategory === 'all' || p.category_slug === activeCategory;
-            var qOk = !query || (p.search_text || '').indexOf(query) !== -1;
-            return catOk && qOk;
-          });
-
-          var totalPages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
-          filteredPage = Math.min(Math.max(1, page || 1), totalPages);
-          var start = (filteredPage - 1) * PAGE_SIZE;
-          var slice = matches.slice(start, start + PAGE_SIZE);
-
-          if (matches.length === 0) {
-            grid.innerHTML = '';
-            grid.style.display = 'none';
-            if (emptyEl) emptyEl.style.display = '';
-            if (pagination) pagination.style.display = 'none';
-          } else {
-            grid.innerHTML = slice.map(renderCard).join('');
-            grid.style.display = '';
-            if (emptyEl) emptyEl.style.display = 'none';
-            if (pagination) {
-              if (totalPages <= 1) {
-                pagination.style.display = 'none';
-              } else {
-                var navHtml = '';
-                navHtml += filteredPage > 1
-                  ? '<button type="button" class="pagination-link" data-page="' + (filteredPage - 1) + '">&larr; Previous</button>'
-                  : '<span class="pagination-link" aria-disabled="true">&larr; Previous</span>';
-                for (var i = 1; i <= totalPages; i++) {
-                  navHtml += '<button type="button" class="pagination-link' + (i === filteredPage ? ' is-active' : '') + '"' + (i === filteredPage ? ' aria-current="page"' : '') + ' data-page="' + i + '">' + i + '</button>';
-                }
-                navHtml += filteredPage < totalPages
-                  ? '<button type="button" class="pagination-link" data-page="' + (filteredPage + 1) + '">Next &rarr;</button>'
-                  : '<span class="pagination-link" aria-disabled="true">Next &rarr;</span>';
-                pagination.innerHTML = navHtml;
-                pagination.style.display = '';
-                pagination.querySelectorAll('button[data-page]').forEach(function (b) {
-                  b.addEventListener('click', function () {
-                    renderFiltered(parseInt(b.getAttribute('data-page'), 10));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  });
-                });
-              }
-            }
-          }
-          if (countEl) {
-            countEl.textContent = 'Showing ' + matches.length + ' of ' + allPlaces.length;
-          }
-        }
-
-        function setCategory(category) {
-          var matched = false;
-          buttons.forEach(function (btn) {
-            var active = btn.getAttribute('data-filter') === category;
-            btn.classList.toggle('is-active', active);
-            if (active) matched = true;
-          });
-          if (!matched) {
-            category = 'all';
-            buttons.forEach(function (btn) {
-              btn.classList.toggle('is-active', btn.getAttribute('data-filter') === 'all');
-            });
-          }
-          activeCategory = category;
-          renderFiltered(1);
-        }
-
-        buttons.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            var category = btn.getAttribute('data-filter');
-            setCategory(category);
-            if (window.history && window.history.replaceState) {
-              var p = new URLSearchParams();
-              if (category !== 'all') p.set('category', category);
-              if (searchInput && searchInput.value.trim()) p.set('q', searchInput.value.trim());
-              var qs = p.toString();
-              window.history.replaceState(null, '', qs ? '/places/?' + qs : '{{ canonical_path }}');
-            }
-          });
-        });
-
-        if (searchInput) {
-          searchInput.addEventListener('input', function () { renderFiltered(1); });
-        }
-
-        var params = new URLSearchParams(window.location.search);
-        var initialQ = params.get('q');
-        var initialCat = params.get('category');
-        if (initialQ && searchInput) searchInput.value = initialQ;
-        if (initialCat) setCategory(initialCat);
-        else if (initialQ) renderFiltered(1);
-      })();
-    </script>
+    <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

@@ -2,145 +2,99 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>{{ branding.site_title }} — {{ branding.region_short }} Motorcycle Routes</title>
+    <title>Rides — {{ branding.site_title }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across {{ branding.region_description }}, with GPX downloads and interactive maps.">
+    <meta name="description" content="Browse {{ route_count }} curated motorcycle routes in {{ branding.region_description }} with maps, ride time, distance, and free GPX downloads.">
     <link rel="canonical" href="{{ canonical_url }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Ride Atlas">
-    <meta property="og:title" content="{{ branding.region_short }} Motorcycle Routes — {{ branding.site_title }}">
-    <meta property="og:description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across {{ branding.region_description }}, with GPX downloads and interactive maps.">
+    <meta property="og:site_name" content="{{ branding.site_title }}">
+    <meta property="og:title" content="Rides — {{ branding.site_title }}">
+    <meta property="og:description" content="Browse {{ route_count }} curated motorcycle routes in {{ branding.region_description }} with free GPX downloads.">
     <meta property="og:url" content="{{ canonical_url }}">
     {% if let Some(img) = &og_image_url %}
     <meta property="og:image" content="{{ img }}">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="{{ branding.region_short }} motorcycle routes preview on {{ branding.site_title }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="{{ img }}">
     {% else %}
     <meta name="twitter:card" content="summary">
     {% endif %}
-    <meta name="twitter:title" content="{{ branding.region_short }} Motorcycle Routes — {{ branding.site_title }}">
-    <meta name="twitter:description" content="Browse {{ route_count }} curated paved motorcycle loops and scenic corridors across {{ branding.region_description }}, with GPX downloads and interactive maps.">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#0f172a">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <link rel="alternate" type="application/rss+xml" title="Ride Atlas Blog" href="/blog/feed.xml">
     <style>{{ crate::pages::inline_site_css()|safe }}</style>
     <script type="application/ld+json">{{ json_ld|safe }}</script>
 </head>
 <body>
     <header class="site-header">
         <div class="site-header-inner">
-            <a href="/" class="brand-link">
-                <span class="brand-mark" aria-hidden="true">RA</span>
-                <span>Ride Atlas</span>
-            </a>
+            <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{ branding.site_title }}</span></a>
+            <div class="header-search-slot" data-site-search="header"></div>
             <nav class="site-nav" aria-label="Main navigation">
-                <a href="/" class="nav-link">Home</a>
-                <a href="/routes/" class="nav-link is-active" aria-current="page">Routes</a>
-                <a href="/places/" class="nav-link">Places</a>
-                <a href="/alerts/" class="nav-link">Alerts</a>
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/routes/" class="nav-link is-active" aria-current="page">Rides</a>
+                <a href="/places/" class="nav-link">Stops</a>
+                <a href="/alerts/" class="nav-link">Road Alerts</a>
                 <a href="/blog/" class="nav-link">Blog</a>
-                <a href="/about/" class="nav-link">About</a>
-                <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
             </nav>
+            <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
         </div>
+        <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+            <a href="/map/" class="mobile-nav-link">Map</a>
+            <a href="/routes/" class="mobile-nav-link is-active" aria-current="page">Rides</a>
+            <a href="/places/" class="mobile-nav-link">Stops</a>
+            <a href="/alerts/" class="mobile-nav-link">Road Alerts</a>
+            <a href="/blog/" class="mobile-nav-link">Blog</a>
+        </nav>
     </header>
 
     <main class="site-wrap page-main">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Rides</span>
+        </nav>
         <section>
-            <nav class="breadcrumb" aria-label="Breadcrumb">
-                <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Routes</span>
-            </nav>
-
             <div class="section-head">
                 <div>
-                    <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Motorcycle Routes</h1>
-                    <p class="hero-lead" style="margin-bottom: 0;">{{ route_count }} curated paved loops and scenic corridors across the Hill Country, each with ride notes, maps, and GPX downloads.</p>
+                    <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Motorcycle Rides</h1>
+                    <p class="hero-lead" style="margin-bottom: 0;">{{ route_count }} curated loops and scenic corridors, each with ride notes, maps, and free GPX downloads.</p>
                 </div>
-                <a href="/map/" class="btn btn-primary">Open on interactive map</a>
+                <a id="routes-open-map-cta" href="/map/?tab=routes" class="btn btn-primary">Open on map</a>
             </div>
 
-            <div class="blog-filter-bar">
-                <div class="directory-search-row">
-                    <label for="routes-search" class="sr-only">Filter routes by name, road, or category</label>
-                    <input id="routes-search" type="search" class="directory-search-input" placeholder="Search routes by name or road (e.g. RM 337, Willow City)..." autocomplete="off">
-                    <span id="routes-visible-count" class="directory-count" aria-live="polite">Showing {{ route_count }} of {{ route_count }}</span>
+            <div data-routes-directory>
+                {% if routes.is_empty() %}
+                <div class="empty-state">
+                    <p>No rides published yet. Check back soon or explore the <a href="/map/">interactive map</a>.</p>
                 </div>
-                <div class="directory-filter-controls">
-                    <div class="filter-tabs" role="group" aria-label="Filter routes by ride length">
-                        <button type="button" class="filter-tab is-active" data-duration="all">All lengths</button>
-                        <button type="button" class="filter-tab" data-duration="half-day">Half-day (&lt; 100 mi)</button>
-                        <button type="button" class="filter-tab" data-duration="full-day">Full-day (100+ mi)</button>
-                    </div>
-                    {% if !start_towns.is_empty() %}
-                    <div>
-                        <label for="routes-start-town" class="sr-only">Filter routes by starting town</label>
-                        <select id="routes-start-town" class="directory-select">
-                            <option value="all">All starting towns</option>
-                            {% for town in &start_towns %}
-                            <option value="{{ town.slug }}">{{ town.label }} ({{ town.count }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    {% endif %}
-                </div>
-                {% if !categories.is_empty() %}
-                <div class="filter-tabs" role="group" aria-label="Filter routes by category">
-                    <button type="button" class="filter-tab is-active" data-filter="all">All Routes ({{ route_count }})</button>
-                    {% for cat in &categories %}
-                    <button type="button" class="filter-tab" data-filter="{{ cat.slug }}">{{ cat.label }} ({{ cat.count }})</button>
+                {% else %}
+                <div class="featured-grid routes-directory-grid">
+                    {% for route in &routes %}
+                    <article class="route-card">
+                        <a href="{{ route.page_url }}" class="route-card-link">
+                            <div class="route-card-media">
+                                <img src="{{ route.card_image_url }}" srcset="{{ route.card_image_url }} 640w, {{ route.jpg_image_url }} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 1199px) 50vw, 33vw" alt="{{ route.title }} route map preview" class="route-card-img"{% if route.lazy_image %} loading="lazy"{% endif %}{% if route.eager_high_priority %} fetchpriority="high"{% endif %} decoding="async" width="640" height="336">
+                                <span class="route-card-badge">
+                                    <span class="route-color-dot" style="background-color: {{ route.color }};"></span>
+                                    {{ route.distance_label }}{% if let Some(rt) = &route.estimated_ride_time %} &middot; {{ rt }}{% endif %}
+                                </span>
+                            </div>
+                            <div class="route-card-body">
+                                <div class="route-card-meta"><span>{{ route.category }}</span></div>
+                                <h2 class="route-card-title">{{ route.title }}</h2>
+                                <p class="route-card-summary">{{ route.summary }}</p>
+                                {% if !route.start_label.is_empty() %}
+                                <p class="route-card-via">Starts at {{ route.start_label }}</p>
+                                {% endif %}
+                            </div>
+                        </a>
+                        <div class="route-card-actions">
+                            <a href="{{ route.map_url }}" class="btn btn-text">Open on map</a>
+                            <a href="{{ route.gpx_url }}" download class="btn btn-text">Download GPX</a>
+                        </div>
+                    </article>
                     {% endfor %}
                 </div>
                 {% endif %}
             </div>
-
-            {% if routes.is_empty() %}
-            <div class="empty-state">
-                <p>No routes published yet. Check back soon or explore the <a href="/map/">interactive map</a>.</p>
-            </div>
-            {% else %}
-            <div class="featured-grid routes-directory-grid" id="routes-grid">
-                {% for route in &routes %}
-                <a href="{{ route.page_url }}" class="route-card" data-category="{{ route.category_slug }}" data-duration="{{ route.duration_bucket }}" data-start="{{ route.start_town_slug }}" data-search="{{ route.title }} {{ route.via }} {{ route.start_town }} {{ route.category }} {{ route.summary }}">
-                    <div class="route-card-media">
-                        <img src="{{ route.card_image_url }}" srcset="{{ route.card_image_url }} 640w, {{ route.jpg_image_url }} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 1199px) 50vw, 33vw" alt="{{ route.title }} route map preview" class="route-card-img"{% if route.lazy_image %} loading="lazy"{% endif %}{% if route.eager_high_priority %} fetchpriority="high"{% endif %} decoding="async" width="640" height="336">
-                        <span class="route-card-badge">
-                            <span class="route-color-dot" style="background-color: {{ route.color }};"></span>
-                            {{ route.distance_label }} &middot; {{ route.route_type_label }}
-                        </span>
-                    </div>
-                    <div class="route-card-body">
-                        <div class="route-card-meta">
-                            <span>{{ route.category }}</span>
-                            {% if let Some(turns) = &route.turns_label %}
-                            <span class="route-card-turns">
-                                {% if let Some(level) = &route.curviness_label %}
-                                {% if let Some(slug) = &route.curviness_slug %}
-                                <span class="curviness-pill is-{{ slug }}">{{ level }}</span>
-                                {% endif %}
-                                {% endif %}
-                                <span>{{ turns }}</span>
-                            </span>
-                            {% endif %}
-                        </div>
-                        <h2 class="route-card-title">{{ route.title }}</h2>
-                        <p class="route-card-summary">{{ route.summary }}</p>
-                        {% if !route.via_short.is_empty() %}
-                        <p class="route-card-via">Via {{ route.via_short }}</p>
-                        {% endif %}
-                    </div>
-                </a>
-                {% endfor %}
-            </div>
-            <div class="empty-state" id="routes-filter-empty" style="display: none;">
-                <p>No routes match your current filter.</p>
-            </div>
-            {% endif %}
         </section>
     </main>
 
@@ -148,140 +102,17 @@
         <div class="site-footer-inner">
             <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
             <div class="footer-links">
-                <a href="/">Home</a>
-                <a href="/routes/">Routes</a>
-                <a href="/places/">Places</a>
-                <a href="/alerts/">Alerts</a>
-                <a href="/map/">Map</a>
-                <a href="/blog/">Blog</a>
-                <a href="/blog/feed.xml">RSS</a>
                 <a href="/about/">About</a>
+                <a href="/how-to-use-gpx/">How to use GPX</a>
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
+                <a href="/blog/feed.xml">RSS</a>
                 <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>
     </footer>
-
-    <script>
-      (function () {
-        var catButtons = document.querySelectorAll('.filter-tab[data-filter]');
-        var durButtons = document.querySelectorAll('.filter-tab[data-duration]');
-        var startSelect = document.getElementById('routes-start-town');
-        var searchInput = document.getElementById('routes-search');
-        var countEl = document.getElementById('routes-visible-count');
-        var cards = document.querySelectorAll('#routes-grid .route-card[data-category]');
-        var emptyEl = document.getElementById('routes-filter-empty');
-        var total = cards.length;
-        var activeCategory = 'all';
-        var activeDuration = 'all';
-        var activeStart = 'all';
-
-        function syncUrl() {
-          if (!window.history || !window.history.replaceState) return;
-          var p = new URLSearchParams();
-          if (activeCategory !== 'all') p.set('category', activeCategory);
-          if (activeDuration !== 'all') p.set('duration', activeDuration);
-          if (activeStart !== 'all') p.set('start', activeStart);
-          var qs = p.toString();
-          window.history.replaceState(null, '', qs ? '/routes/?' + qs : '/routes/');
-        }
-
-        function applyFilters() {
-          var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-          var visible = 0;
-          cards.forEach(function (card) {
-            var catOk = activeCategory === 'all' || card.getAttribute('data-category') === activeCategory;
-            var durOk = activeDuration === 'all' || card.getAttribute('data-duration') === activeDuration;
-            var startOk = activeStart === 'all' || card.getAttribute('data-start') === activeStart;
-            var haystack = (card.getAttribute('data-search') || '').toLowerCase();
-            var queryOk = !query || haystack.indexOf(query) !== -1;
-            var show = catOk && durOk && startOk && queryOk;
-            card.style.display = show ? '' : 'none';
-            if (show) visible++;
-          });
-          if (countEl) {
-            countEl.textContent = 'Showing ' + visible + ' of ' + total;
-          }
-          if (emptyEl) {
-            emptyEl.style.display = visible === 0 && total > 0 ? '' : 'none';
-          }
-        }
-
-        function setCategory(category) {
-          var matched = false;
-          catButtons.forEach(function (btn) {
-            var active = btn.getAttribute('data-filter') === category;
-            btn.classList.toggle('is-active', active);
-            if (active) matched = true;
-          });
-          if (!matched) {
-            category = 'all';
-            catButtons.forEach(function (btn) {
-              btn.classList.toggle('is-active', btn.getAttribute('data-filter') === 'all');
-            });
-          }
-          activeCategory = category;
-          applyFilters();
-        }
-
-        function setDuration(duration) {
-          var matched = false;
-          durButtons.forEach(function (btn) {
-            var active = btn.getAttribute('data-duration') === duration;
-            btn.classList.toggle('is-active', active);
-            if (active) matched = true;
-          });
-          if (!matched) {
-            duration = 'all';
-            durButtons.forEach(function (btn) {
-              btn.classList.toggle('is-active', btn.getAttribute('data-duration') === 'all');
-            });
-          }
-          activeDuration = duration;
-          applyFilters();
-        }
-
-        catButtons.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            setCategory(btn.getAttribute('data-filter'));
-            syncUrl();
-          });
-        });
-
-        durButtons.forEach(function (btn) {
-          btn.addEventListener('click', function () {
-            setDuration(btn.getAttribute('data-duration'));
-            syncUrl();
-          });
-        });
-
-        if (startSelect) {
-          startSelect.addEventListener('change', function () {
-            activeStart = startSelect.value || 'all';
-            applyFilters();
-            syncUrl();
-          });
-        }
-
-        if (searchInput) {
-          searchInput.addEventListener('input', applyFilters);
-        }
-
-        var params = new URLSearchParams(window.location.search);
-        if (params.get('category')) setCategory(params.get('category'));
-        if (params.get('duration')) setDuration(params.get('duration'));
-        if (params.get('start') && startSelect) {
-          var initialStart = params.get('start');
-          var hasOpt = Array.prototype.some.call(startSelect.options, function (o) { return o.value === initialStart; });
-          if (hasOpt) {
-            startSelect.value = initialStart;
-            activeStart = initialStart;
-            applyFilters();
-          }
-        }
-      })();
-    </script>
+    <script id="routes-directory-data" type="application/json">{{ directory_json|safe }}</script>
+    <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

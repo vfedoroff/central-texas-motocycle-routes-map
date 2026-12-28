@@ -19,6 +19,25 @@ pub fn seed_map_cache(root: &Path) -> Result<()> {
     let slices: Vec<&[[f64; 2]]> = all_coords.iter().map(|c| c.as_slice()).collect();
     let alerts_vp = catalog_build::social::alerts_viewport(&slices)?;
     seed_viewport(&dir, &alerts_vp)?;
+    let zips_dir = root.join(".cache/census-zips");
+    fs::create_dir_all(&zips_dir)?;
+    fs::write(
+        zips_dir.join(catalog_build::zips::CACHED_JSON_FILENAME),
+        r#"{"78701":[-97.7426,30.2706],"78641":[-97.9137,30.5579]}"#,
+    )?;
+    fs::write(
+        zips_dir.join(catalog_build::zips::CACHED_META_FILENAME),
+        r#"{"dataset_year":"2023","fetched_on":"2026-01-01","source_url":"https://www2.census.gov/"}"#,
+    )?;
+    let fcc_dir = root.join(".cache/fcc-coverage");
+    fs::create_dir_all(&fcc_dir)?;
+    if let Ok(catalog) = catalog_model::load_catalog(root) {
+        let fcc_name = catalog_build::fcc_zones::cache_filename_for_objects(&catalog.objects);
+        fs::write(
+            fcc_dir.join(fcc_name),
+            r#"{"type":"FeatureCollection","metadata":{"fetched_on":"2026-01-01","source_edited_on":null,"resolution":7},"features":[]}"#,
+        )?;
+    }
     Ok(())
 }
 

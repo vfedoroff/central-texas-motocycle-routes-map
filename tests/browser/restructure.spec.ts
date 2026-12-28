@@ -1,0 +1,135 @@
+import { test, expect } from './fixtures';
+
+test.describe('map-first UX restructure verification', () => {
+  test('home renders live hero map, locked 5-item header, no banner or jump pills, and carries URL state', async ({ page, isMobile }) => {
+    await page.goto('/');
+
+    // Verbatim headline, no welcome banner, no jump pills
+    await expect(page.locator('h1')).toHaveText('An Atlas of Central Texas Motorcycle Roads');
+    await expect(page.locator('.welcome-banner')).toHaveCount(0);
+    await expect(page.locator('.jump-links, .jump-pills')).toHaveCount(0);
+
+    // Locked 5-item header (desktop or 1:1 mobile drawer, zero ⋯)
+    const expected = ['Map', 'Rides', 'Stops', 'Road Alerts', 'Blog'];
+    if (isMobile) {
+      await expect(page.locator('.site-header')).not.toContainText('⋯');
+      await page.locator('#btn-mobile-menu').click();
+      const drawerLinks = page.locator('#mobile-nav-drawer a');
+      await expect(drawerLinks).toHaveCount(5);
+      for (let i = 0; i < expected.length; i++) {
+        await expect(drawerLinks.nth(i)).toHaveText(expected[i]);
+      }
+      await page.locator('#btn-mobile-menu').click();
+    } else {
+      const navLinks = page.locator('.site-nav a');
+      await expect(navLinks).toHaveCount(5);
+      for (let i = 0; i < expected.length; i++) {
+        await expect(navLinks.nth(i)).toHaveText(expected[i]);
+      }
+    }
+
+    // Live interactive hero map mounted with "Open the full map" link carrying URL state
+    await expect(page.locator('#hero-map-root #map-canvas')).toBeVisible();
+    const fullMapLink = page.locator('.btn-open-full-map');
+    await expect(fullMapLink).toBeVisible();
+    await expect(fullMapLink).toContainText('Open the full map');
+    const href = await fullMapLink.getAttribute('href');
+    expect(href).toMatch(/^\/map\/\?/);
+    expect(href).toContain('lat=');
+    expect(href).toContain('lng=');
+  });
+
+  test('unified search matches road numbers (1431), towns (Fredericksburg), and ZIP handoff (78701)', async ({ page, isMobile }) => {
+    await page.goto('/');
+    const searchInput = page.locator('[data-site-search="hero"] input[type="search"], [data-site-search="hero"] input').first();
+    await expect(searchInput).toBeVisible();
+
+    // Road number search
+    await searchInput.fill('1431');
+    const dropdown = page.locator('[data-site-search="hero"] [role="listbox"], [data-site-search="hero"] .search-results').first();
+    await expect(dropdown).toBeVisible();
+    await expect(dropdown).toContainText(/Rides|Routes/i);
+    await expect(dropdown).toContainText(/Balcones Escarpment|Austin to Llano/i);
+
+    // Town search
+    await searchInput.fill('Fredericksburg');
+    await expect(dropdown).toContainText(/Stops|Places/i);
+    await expect(dropdown).toContainText(/Fredericksburg/i);
+
+    // 5-digit ZIP handoff
+    await searchInput.fill('78701');
+    await searchInput.press('Enter');
+    if (!isMobile) {
+      await expect(page).toHaveURL(/zip=78701|near=/);
+    }
+  });
+
+  test('offline TX ZIP 78701 sorts routes and out-of-Texas ZIP 90210 shows Central Texas coverage message', async ({ page, isMobile }) => {
+    await page.goto('/map/');
+    const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
+    await expect(panel.locator('.results-list')).toBeVisible();
+
+    await panel.locator('.btn-toggle-filters').click();
+    const zipInput = panel.locator('.input-zip');
+    await expect(zipInput).toBeVisible();
+
+    // Out-of-Texas ZIP shows human message
+    await zipInput.fill('90210');
+    await panel.locator('.btn-zip-go').click();
+    await expect(panel.locator('.inline-error')).toContainText(/Central Texas|Texas/i);
+
+    // Valid TX ZIP 78701 filters and shows distance badges without external geocoding
+    await zipInput.fill('78701');
+    await panel.locator('.btn-zip-go').click();
+    await expect(panel.locator('.chip-active-category', { hasText: 'ZIP 78701' })).toBeVisible();
+    await expect(panel.locator('.badge-proximity').first()).toContainText('mi away');
+
+    // URL carries zip state and restores identically on reload
+    await expect(page).toHaveURL(/zip=78701/);
+    await page.reload();
+    const reloadedPanel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
+    await expect(reloadedPanel.locator('.chip-active-category', { hasText: 'ZIP 78701' })).toBeVisible();
+  });
+
+  test('/how-to-use-gpx/ and /alerts/ load cleanly with expected content', async ({ page }) => {
+    const gpxResp = await page.goto('/how-to-use-gpx/');
+    expect(gpxResp?.status()).toBe(200);
+    await expect(page.locator('h1')).toContainText(/GPX/i);
+    await expect(page.locator('body')).toContainText(/Garmin|Kurviger|Rever|Calimoto/i);
+
+    const alertsResp = await page.goto('/alerts/');
+    expect(alertsResp?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/alerts\/$/);
+    await expect(page.locator('#live-txdot-heading')).toBeVisible();
+    await expect(page.locator('body')).toContainText(/TxDOT/i);
+    await expect(page.locator('body')).toContainText(/Curated/i);
+  });
+
+  test('rendered HTML pages pass copy hygiene (no raw (* markdown or path eyebrows)', async ({ request }) => {
+    for (const path of ['/', '/routes/', '/places/', '/blog/']) {
+      const resp = await request.get(path);
+      expect(resp.status(), path).toBe(200);
+      const html = await resp.text();
+      expect(html, `${path} should not contain raw (* markdown`).not.toContain('(*');
+      expect(html, `${path} should not contain (/map/) eyebrow`).not.toContain('(/map/)');
+      expect(html, `${path} should not contain (/blog/) eyebrow`).not.toContain('(/blog/)');
+    }
+  });
+
+  test('No Cell quick-toggle pill activates dead zones layer, updates URL, and shows legend pill', async ({ page, isMobile }) => {
+    await page.goto('/map/');
+    const toggle = page.locator('.btn-map-nocell');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(/nocell/);
+
+    if (!isMobile) {
+      const legend = page.locator('.nocell-legend-pill');
+      await expect(legend).toBeVisible();
+      await expect(legend.getByRole('button', { name: 'Show zones' })).toBeVisible();
+    }
+  });
+});

@@ -10,6 +10,13 @@ import {
   matchingAlertsForRoute,
 } from '../conditions';
 import { placeGoogleMapsUrl } from '../search';
+import {
+  JARGON_DEFINITIONS,
+  formatRideTime,
+  placeCategoryDescription,
+  placeCategoryLabel,
+  stripMarkdownInline,
+} from '../text';
 import type { ObjectDetail, ObjectKey, RoadCondition } from '../types';
 
 function capitalizeFirst(s: string): string {
@@ -43,6 +50,8 @@ interface DetailsProps {
   saved: boolean;
   hasReturnRoute: boolean;
   conditionsAlerts: RoadCondition[];
+  deadZonesVisible?: boolean;
+  onToggleDeadZones?: (next?: boolean) => void;
   onBack: () => void;
   onBackToRoute: () => void;
   onSelectPlace: (key: ObjectKey) => void;
@@ -177,7 +186,7 @@ export function Details(props: DetailsProps) {
       {!loading && !error && detail && (
         <div class="detail-content">
           <div class="detail-header-info">
-            <h2 class="detail-title">{detail.title}</h2>
+            <h2 class="detail-title">{stripMarkdownInline(detail.title)}</h2>
             {detail.category && (
               <span
                 class="detail-category-badge"
@@ -187,8 +196,11 @@ export function Details(props: DetailsProps) {
               </span>
             )}
             {detail.place_category && (
-              <span class="detail-place-category-badge">
-                {capitalizeFirst(detail.place_category)}
+              <span
+                class="detail-place-category-badge"
+                title={placeCategoryDescription(detail.place_category) ?? undefined}
+              >
+                {placeCategoryLabel(detail.place_category)}
               </span>
             )}
             <p class="detail-summary">{detail.summary}</p>
@@ -198,41 +210,69 @@ export function Details(props: DetailsProps) {
                 {detail.address}
               </p>
             )}
+            {detail.hours?.trim() && (
+              <p class="detail-address">
+                <strong>Hours: </strong>
+                {detail.hours}
+              </p>
+            )}
+            {detail.phone?.trim() && (
+              <p class="detail-address">
+                <strong>Phone: </strong>
+                <a href={`tel:${detail.phone.trim()}`}>{detail.phone.trim()}</a>
+              </p>
+            )}
+            {detail.website?.trim() && (
+              <p class="detail-address">
+                <strong>Website: </strong>
+                <a href={detail.website.trim()} target="_blank" rel="noopener noreferrer">
+                  {detail.website.trim()}
+                </a>
+              </p>
+            )}
 
             <div class="detail-share-actions">
               {detail.key.kind === 'route' && (
-                <div class="detail-primary-actions">
-                  {detail.navigation_links[0] && (
-                    <a
-                      href={detail.navigation_links[0].url}
-                      target="_blank"
-                      rel="noopener"
-                      class="detail-link detail-primary-maps"
-                      onClick={() => trackMapsClick('route', detail.key.id)}
+                <>
+                  <div class="detail-primary-actions">
+                    {detail.gpx_url && (
+                      <a
+                        href={detail.gpx_url}
+                        download=""
+                        class="detail-link detail-gpx-download detail-primary-gpx"
+                        onClick={() => trackGpxDownload(detail.key.id)}
+                      >
+                        ⬇ Download GPX
+                      </a>
+                    )}
+                    {detail.navigation_links[0] && (
+                      <a
+                        href={detail.navigation_links[0].url}
+                        target="_blank"
+                        rel="noopener"
+                        class="detail-link detail-primary-maps"
+                        onClick={() => trackMapsClick('route', detail.key.id)}
+                      >
+                        {detail.navigation_links[0].mode === 'start'
+                          ? 'Directions to start ↗'
+                          : 'Open in Google Maps ↗'}
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      class="detail-link btn-copy-route-link"
+                      onClick={handleShare}
                     >
-                      {detail.navigation_links[0].mode === 'start'
-                        ? 'Directions to start ↗'
-                        : 'Open in Google Maps ↗'}
-                    </a>
-                  )}
+                      Share ride
+                    </button>
+                  </div>
                   {detail.gpx_url && (
-                    <a
-                      href={detail.gpx_url}
-                      download=""
-                      class="detail-link detail-gpx-download detail-primary-gpx"
-                      onClick={() => trackGpxDownload(detail.key.id)}
-                    >
-                      ⬇ Download GPX
-                    </a>
+                    <p class="gpx-format-cue">
+                      Works with Garmin, Kurviger, Rever, Calimoto ·{' '}
+                      <a href="/how-to-use-gpx/">How to use GPX</a>
+                    </p>
                   )}
-                  <button
-                    type="button"
-                    class="detail-link btn-copy-route-link"
-                    onClick={handleShare}
-                  >
-                    Share ride
-                  </button>
-                </div>
+                </>
               )}
 
               <div class="share-status" role="status" aria-live="polite">
@@ -258,12 +298,25 @@ export function Details(props: DetailsProps) {
             </div>
           </div>
 
-          {(detail.distance_mi != null || detail.route_type || detail.start_label) && (
+          {detail.key.kind === 'place' && detail.body_html.trim() && (
+            <div class="detail-body" dangerouslySetInnerHTML={{ __html: detail.body_html }} />
+          )}
+
+          {(detail.distance_mi != null ||
+            detail.estimated_ride_time_min != null ||
+            detail.route_type ||
+            detail.start_label) && (
             <div class="detail-stats-grid">
               {detail.distance_mi != null && (
                 <div class="detail-stat detail-distance">
                   <strong>Distance: </strong>
                   <span>{detail.distance_mi.toFixed(1)} mi</span>
+                </div>
+              )}
+              {formatRideTime(detail.estimated_ride_time_min) && (
+                <div class="detail-stat detail-ride-time">
+                  <strong>Ride time: </strong>
+                  <span>{formatRideTime(detail.estimated_ride_time_min)}</span>
                 </div>
               )}
               {detail.route_type && (
@@ -638,6 +691,20 @@ export function Details(props: DetailsProps) {
                         : `Modeled outdoor-only or single-carrier signal: ${detail.coverage.weak_signal_mi.toFixed(1)} mi. Canyon terrain may reduce signal further.`}
                     </p>
                     <div class="fuel-stop-links">
+                      {props.onToggleDeadZones && (
+                        <>
+                          <button
+                            type="button"
+                            class="btn-inline-map-layer"
+                            onClick={() => props.onToggleDeadZones?.(!props.deadZonesVisible)}
+                          >
+                            {props.deadZonesVisible
+                              ? 'Hide No Cell zones on map'
+                              : 'Show No Cell zones on map'}
+                          </button>
+                          <span> · </span>
+                        </>
+                      )}
                       <a
                         href={detail.coverage.source_url}
                         target="_blank"
@@ -748,7 +815,7 @@ export function Details(props: DetailsProps) {
                 <>
                   {detail.coordinates && (
                     <a
-                      href={placeGoogleMapsUrl(detail.title, detail.address)}
+                      href={placeGoogleMapsUrl(detail.title, detail.address, detail.coordinates)}
                       target="_blank"
                       rel="noopener noreferrer"
                       class="detail-link detail-place-maps-link"
@@ -840,13 +907,20 @@ export function Details(props: DetailsProps) {
           )}
 
           <div class="detail-action-links">
-            {detail.geometry_url && (
+            {detail.key.kind === 'route' && (
               <a
-                href={detail.geometry_url}
-                download=""
-                class="detail-link detail-geojson-download detail-link-secondary"
+                href={`/routes/${detail.key.id}/`}
+                class="detail-link detail-page-link detail-link-secondary"
               >
-                Download GeoJSON
+                Full route page ↗
+              </a>
+            )}
+            {detail.key.kind === 'place' && (
+              <a
+                href={`/places/${detail.key.id}/`}
+                class="detail-link detail-page-link detail-link-secondary"
+              >
+                Full place page ↗
               </a>
             )}
             {detail.key.kind === 'road' && (
@@ -861,7 +935,59 @@ export function Details(props: DetailsProps) {
             )}
           </div>
 
-          {detail.body_html.trim() && (
+          {detail.geometry_url && (
+            <details class="detail-advanced-exports">
+              <summary>Raw map data (GeoJSON)</summary>
+              <p class="gpx-format-cue">
+                Developer format for GIS tools and web maps. Most GPS devices and phone apps use
+                GPX above.
+              </p>
+              <a
+                href={detail.geometry_url}
+                download=""
+                class="detail-link detail-geojson-download detail-link-secondary"
+              >
+                Download GeoJSON
+              </a>
+            </details>
+          )}
+
+          {detail.key.kind === 'route' && (
+            <details class="jargon-glossary">
+              <summary>What these terms mean</summary>
+              <dl>
+                {Object.entries(JARGON_DEFINITIONS).map(([term, def]) => (
+                  <div key={term} class="glossary-row">
+                    <dt>{term}</dt>
+                    <dd>{def}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
+
+          {detail.key.kind === 'place' &&
+            detail.nearby_routes &&
+            detail.nearby_routes.length > 0 && (
+              <section class="detail-nearby">
+                <h3 class="section-title">Routes passing this stop</h3>
+                <ul class="nearby-list">
+                  {detail.nearby_routes.map((rt) => (
+                    <li key={`${rt.key.kind}:${rt.key.id}`} class="nearby-item">
+                      <a href={`/map/?kind=route&id=${rt.key.id}`} class="nearby-select-btn">
+                        <strong class="nearby-title">{stripMarkdownInline(rt.title)}</strong>
+                        <span class="nearby-dist">
+                          {' '}
+                          ({rt.relation_label} · {rt.distance_label})
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+          {detail.key.kind !== 'place' && detail.body_html.trim() && (
             <div class="detail-body" dangerouslySetInnerHTML={{ __html: detail.body_html }} />
           )}
 

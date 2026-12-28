@@ -86,6 +86,22 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-social-maps-
 
+      - name: Cache Census ZIP centroids
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/census-zips
+          key: ${{ runner.os }}-census-zips-2023-${{ hashFiles('crates/catalog-build/src/export/zips.rs') }}
+          restore-keys: |
+            ${{ runner.os }}-census-zips-2023-
+
+      - name: Cache FCC H3 coverage zones
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/fcc-coverage
+          key: ${{ runner.os }}-fcc-h3-v1-${{ hashFiles('content/routes/**', 'content/geometry/routes/**', 'crates/catalog-build/src/export/fcc_zones.rs') }}
+          restore-keys: |
+            ${{ runner.os }}-fcc-h3-v1-
+
       - name: Validate catalog and build production site
         run: |
           chmod +x .cache/bin/catalog-build

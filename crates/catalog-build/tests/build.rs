@@ -107,7 +107,7 @@ fn test_successful_dev_build() -> Result<()> {
         "expected fingerprinted card jpg in {social_entries:?}"
     );
     assert!(!html.contains("window.location.replace"));
-    assert!(html.contains("Open on interactive map"));
+    assert!(html.contains("Open on map"));
     assert!(html.contains("btn-download-gpx"));
     assert!(html.contains("btn-share-route"));
     assert!(html.contains("fetchpriority=\"high\""));
@@ -133,7 +133,7 @@ fn test_successful_dev_build() -> Result<()> {
     assert!(alerts_html.contains("/social/alerts.png"));
     assert!(!alerts_html.contains("window.location.replace"));
     assert!(alerts_html.contains("href=\"/map/?tab=alerts\""));
-    assert!(alerts_html.contains("Open on interactive map"));
+    assert!(alerts_html.contains("Open on map"));
     let alerts_preview = image::open(out.join("social/alerts.png"))?;
     assert_eq!(
         (alerts_preview.width(), alerts_preview.height()),
@@ -264,6 +264,10 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
 
     // Create the referenced files in ui_dir
     fs::write(ui_dir.join("catalog-ui-mock123.js"), "console.log('wasm');")?;
+    fs::write(
+        ui_dir.join("site-widgets-mock123.js"),
+        "console.log('widgets');",
+    )?;
     fs::write(ui_dir.join("style-mock123.css"), "body { margin: 0; }")?;
     fs::write(
         ui_dir.join("catalog-ui-mock123_bg.wasm"),
@@ -284,15 +288,21 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     // Home Hub rendered at index.html; interactive map rendered at map/index.html
     assert!(out.join("index.html").exists());
     let home_html = fs::read_to_string(out.join("index.html"))?;
-    assert!(home_html.contains("Curated Paved Motorcycle Routes in Central Texas"));
+    assert!(home_html.contains("An Atlas of Central Texas Motorcycle Roads"));
+    assert!(home_html.contains("id=\"hero-map-root\""));
+    assert!(home_html.contains("Browse Rides"));
+    assert!(home_html.contains("Open Interactive Map"));
     assert!(home_html.contains("window.location.replace('/map/'"));
-    assert!(!home_html.contains("Featured Starter Rides"));
-    assert!(home_html.contains("Browse all routes"));
     assert!(home_html.contains("href=\"/routes/\""));
     assert!(home_html.contains("href=\"/places/\""));
     assert!(home_html.contains("href=\"/alerts/\""));
     assert!(home_html.contains("/blog/"));
     assert!(home_html.contains("/about/"));
+    assert!(out.join("how-to-use-gpx/index.html").exists());
+    assert!(out.join("search-index.json").exists());
+    assert!(out.join("data/tx-zips.json").exists());
+    assert!(out.join("build-info.json").exists());
+    assert!(out.join("app/site-widgets.js").exists());
 
     assert!(out.join("routes/index.html").exists());
     assert!(out.join("places/index.html").exists());

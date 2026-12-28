@@ -464,6 +464,19 @@ pub struct AuthoredPlace {
     pub google_place_id: Option<String>,
     #[serde(default)]
     pub photos_url: Option<String>,
+    #[serde(default)]
+    pub hours: Option<String>,
+    #[serde(default)]
+    pub phone: Option<String>,
+    #[serde(default)]
+    pub website: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RouteSurfaceKind {
+    Paved,
+    Dirt,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -524,6 +537,8 @@ pub struct AuthoredRoute {
     pub geometry_path: String,
     pub route_type: RouteType,
     #[serde(default)]
+    pub surface: Option<RouteSurfaceKind>,
+    #[serde(default)]
     pub navigation_junctions: Vec<NavigationJunction>,
     #[serde(default)]
     pub stops: Vec<AuthoredStop>,
@@ -565,6 +580,7 @@ pub enum CatalogPayload {
         via: String,
         geometry_path: String,
         route_type: RouteType,
+        surface: Option<RouteSurfaceKind>,
         navigation_junctions: Vec<NavigationJunction>,
         stops: Vec<AuthoredStop>,
     },
@@ -579,6 +595,9 @@ pub enum CatalogPayload {
         address: Option<String>,
         google_place_id: Option<String>,
         photos_url: Option<String>,
+        hours: Option<String>,
+        phone: Option<String>,
+        website: Option<String>,
     },
 }
 
@@ -607,6 +626,9 @@ impl From<AuthoredPlace> for CatalogObject {
                 address: value.address,
                 google_place_id: value.google_place_id,
                 photos_url: value.photos_url,
+                hours: value.hours,
+                phone: value.phone,
+                website: value.website,
             },
             geometry: None,
         }
@@ -669,6 +691,7 @@ impl From<AuthoredRoute> for CatalogObject {
                 via: value.via,
                 geometry_path: value.geometry_path,
                 route_type: value.route_type,
+                surface: value.surface,
                 navigation_junctions: value.navigation_junctions,
                 stops: value.stops,
             },
@@ -711,11 +734,15 @@ pub struct CatalogSummary {
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub address: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub town: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub surface_kind: Option<RouteSurfaceKind>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub estimated_ride_time_min: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none", default)]
     pub route_type: Option<RouteType>,
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub start_label: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub start_town: Option<String>,
     pub page_url: String,
     pub detail_url: String,
     #[serde(skip_serializing_if = "Option::is_none", default)]
@@ -780,6 +807,16 @@ pub struct NavigationLink {
     pub mode: NavigationMode,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PlaceRouteBacklink {
+    pub key: ObjectKey,
+    pub title: String,
+    pub page_url: String,
+    pub color: String,
+    pub distance_label: String,
+    pub relation_label: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ObjectDetail {
     pub schema_version: u32,
@@ -831,9 +868,23 @@ pub struct ObjectDetail {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_kind: Option<RouteSurfaceKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub estimated_ride_time_min: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place_category: Option<PlaceCategory>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub town: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hours: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub website: Option<String>,
+    #[serde(default)]
+    pub nearby_routes: Vec<PlaceRouteBacklink>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub photos_url: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -879,6 +930,8 @@ pub struct BlogPost {
     pub kind: PostKind,
     pub title: String,
     pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
     pub published_on: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_on: Option<String>,
@@ -905,6 +958,8 @@ pub struct BlogPostSummary {
     pub kind: PostKind,
     pub title: String,
     pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
     pub published_on: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_on: Option<String>,
@@ -928,6 +983,8 @@ pub struct BlogPostDetail {
     pub kind: PostKind,
     pub title: String,
     pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
     pub published_on: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updated_on: Option<String>,

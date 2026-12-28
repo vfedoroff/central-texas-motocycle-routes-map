@@ -56,8 +56,13 @@ export default defineConfig({
     emptyOutDir: true,
     assetsDir: '',
     rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        widgets: path.resolve(__dirname, 'src/site-widgets.tsx'),
+      },
       output: {
-        entryFileNames: 'ride-atlas-map-[hash].js',
+        entryFileNames: (chunk) =>
+          chunk.name === 'widgets' ? 'site-widgets-[hash].js' : 'ride-atlas-map-[hash].js',
         chunkFileNames: 'chunk-[hash].js',
         assetFileNames: 'asset-[hash][extname]',
       },

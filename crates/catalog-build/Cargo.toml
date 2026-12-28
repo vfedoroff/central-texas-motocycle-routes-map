@@ -17,7 +17,10 @@ sha2.workspace = true
 thiserror.workspace = true
 url.workspace = true
 fontdue = "0.9.3"
+geo = "=0.34.0"
+h3o = { version = "0.12.0", features = ["geo"] }
 ureq = "=3.4.2"
+flate2 = "=1.1.10"
 
 [dev-dependencies]
 tempfile = "=3.27.0"

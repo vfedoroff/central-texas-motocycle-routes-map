@@ -31,6 +31,9 @@ fn sample_place(id: &str) -> CatalogObject {
             address: None,
             google_place_id: None,
             photos_url: None,
+            hours: None,
+            phone: None,
+            website: None,
         },
         geometry: None,
     }
@@ -65,6 +68,7 @@ fn sample_route(id: &str, route_type: RouteType, coords: Vec<Coordinate>) -> Cat
             via: "RM 1431".into(),
             geometry_path: format!("content/geometry/routes/{id}.geojson"),
             route_type,
+            surface: None,
             navigation_junctions: Vec::new(),
             stops: Vec::new(),
         },

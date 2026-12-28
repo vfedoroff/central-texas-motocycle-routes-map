@@ -1,6 +1,7 @@
 import type { Bounds, CatalogConfig, ObjectKey, PackStatus } from './types';
 
 export type ConsentStatus = 'allowed' | 'declined' | 'unset';
+export type LazyLayerId = 'fuel' | 'repair' | 'dead_zones';
 
 export interface MapAdapterConfig {
   onSelect?: (key: ObjectKey) => void;
@@ -10,6 +11,8 @@ export interface MapAdapterConfig {
   onLocationError?: (message: string) => void;
   onConditionsUpdate?: (update: unknown) => void;
   onConditionSelect?: (id: string | null) => void;
+  onLayerError?: (layer: LazyLayerId, message: string) => void;
+  onLayerLoaded?: (layer: LazyLayerId) => void;
 }
 
 export interface JsMapAdapter {
@@ -21,7 +24,12 @@ export interface JsMapAdapter {
   setHillCountry: (visible: boolean) => void;
   setFuelLayer: (visible: boolean) => void;
   setDeadZonesLayer: (visible: boolean) => void;
+  fitDeadZones?: () => void;
   setRepairLayer: (visible: boolean) => void;
+  retryLayer?: (layer: LazyLayerId) => void;
+  getCenterZoom?: () => { lat: number; lng: number; zoom: number } | null;
+  setCenterZoom?: (lat: number, lng: number, zoom: number) => void;
+  setHoveredKey?: (key: ObjectKey | null) => void;
   setRouteIndex: (routes: unknown[]) => void;
   focusCondition: (lat: number, lon: number, id?: string | null) => void;
   focusFuel: (lat: number, lon: number) => void;

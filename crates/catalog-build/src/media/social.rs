@@ -57,6 +57,39 @@ pub fn alerts_viewport(route_coords: &[&[[f64; 2]]]) -> Result<MapViewport> {
     }
 }
 
+/// Compute the map viewport tightly fitted to active alert pins (padded to at least 0.6° span).
+pub fn alerts_viewport_for_pins(alert_pins: &[([f64; 2], bool)]) -> Result<MapViewport> {
+    let mut min_lon = f64::INFINITY;
+    let mut min_lat = f64::INFINITY;
+    let mut max_lon = f64::NEG_INFINITY;
+    let mut max_lat = f64::NEG_INFINITY;
+    let mut count = 0usize;
+
+    for &([lon, lat], _) in alert_pins {
+        if !lon.is_finite() || !lat.is_finite() {
+            continue;
+        }
+        min_lon = min_lon.min(lon);
+        min_lat = min_lat.min(lat);
+        max_lon = max_lon.max(lon);
+        max_lat = max_lat.max(lat);
+        count += 1;
+    }
+
+    if count == 0 {
+        return MapViewport::for_route(DEFAULT_ALERTS_VIEWPORT_POINTS);
+    }
+
+    let cx = (min_lon + max_lon) / 2.0;
+    let cy = (min_lat + max_lat) / 2.0;
+    let half_lon = ((max_lon - min_lon) / 2.0).max(0.35) + 0.12;
+    let half_lat = ((max_lat - min_lat) / 2.0).max(0.25) + 0.10;
+    MapViewport::for_route(&[
+        [cx - half_lon, cy - half_lat],
+        [cx + half_lon, cy + half_lat],
+    ])
+}
+
 fn fill_triangle(image: &mut RgbImage, p0: [f64; 2], p1: [f64; 2], p2: [f64; 2], color: Rgb<u8>) {
     let min_x = p0[0].min(p1[0]).min(p2[0]).floor().max(0.0) as u32;
     let max_x = p0[0]
@@ -130,7 +163,7 @@ fn draw_warning_triangle(image: &mut RgbImage, cx: f64, cy: f64, size: f64, fill
 
 /// Bump this constant whenever rendered preview layout, fonts, or styling changes
 /// so `.cache/social-renders/` invalidates stale images automatically.
-pub const RENDERER_VERSION: u32 = 2;
+pub const RENDERER_VERSION: u32 = 3;
 
 const PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
 const JPEG_MAGIC: &[u8] = b"\xFF\xD8";
@@ -494,8 +527,12 @@ pub fn render_alerts_image(
     let render_cache_dir = render_cache_dir_for(cache_dir);
     render_or_reuse_cached(&render_cache_dir, &key, path, || {
         let mut image = RgbImage::from_pixel(2400, 1260, Rgb([246, 248, 245]));
-        let route_slices: Vec<&[[f64; 2]]> = routes.iter().map(|(c, _)| *c).collect();
-        let requested = alerts_viewport(&route_slices)?;
+        let requested = if !alert_pins.is_empty() {
+            alerts_viewport_for_pins(alert_pins)?
+        } else {
+            let route_slices: Vec<&[[f64; 2]]> = routes.iter().map(|(c, _)| *c).collect();
+            alerts_viewport(&route_slices)?
+        };
         let (background, viewport) = load_background(&requested, cache_dir)?;
         let background = image::imageops::resize(
             &background,

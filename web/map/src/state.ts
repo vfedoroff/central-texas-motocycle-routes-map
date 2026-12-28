@@ -16,8 +16,18 @@ import {
   type ObjectKind,
   objectKeyStr,
 } from './types';
+import type { DistanceBucket, RadiusMi, RideCharacter, SurfaceFilter } from './urlState';
 
 export const PAGE_SIZE = 30;
+
+export const DEFAULT_LAYER_STATE = {
+  routes: true,
+  places: true,
+  conditions: true,
+  fuel: false,
+  repair: false,
+  deadZones: false,
+} as const;
 
 export type PanelSection = 'catalog' | 'conditions' | 'fuel' | 'repair';
 export type ConditionsFilter = 'all' | 'routes' | 'closed' | 'seal';
@@ -33,6 +43,7 @@ function cloneFilter(f: CatalogFilter): CatalogFilter {
   return {
     ...f,
     categories: [...f.categories],
+    characters: [...f.characters],
     appliedBounds: f.appliedBounds ? [...f.appliedBounds] : null,
   };
 }
@@ -57,27 +68,32 @@ export class CatalogState {
   filterGeneration = 0;
   priorResultsContext: PriorResultsContext | null = null;
   returnRouteKey: ObjectKey | null = null;
-  placesOverlayVisible = false;
+  placesOverlayVisible: boolean = DEFAULT_LAYER_STATE.places;
   panel: PanelSection = 'catalog';
-  conditionsOverlayVisible = false;
+  conditionsOverlayVisible: boolean = DEFAULT_LAYER_STATE.conditions;
   conditionsFilter: ConditionsFilter = 'all';
-  routesOverlayVisible = true;
+  routesOverlayVisible: boolean = DEFAULT_LAYER_STATE.routes;
   hillCountryVisible = false;
-  fuelLayerVisible = false;
-  deadZonesLayerVisible = false;
-  repairLayerVisible = false;
+  fuelLayerVisible: boolean = DEFAULT_LAYER_STATE.fuel;
+  deadZonesLayerVisible: boolean = DEFAULT_LAYER_STATE.deadZones;
+  repairLayerVisible: boolean = DEFAULT_LAYER_STATE.repair;
   nearbyRoutesVisible = false;
   savedKeys = new Set<string>();
   rememberedRouteCategories: string[] = [];
   rememberedPlaceCategories: string[] = [];
   rememberedMinDistanceMi: number | null = null;
   rememberedMaxDistanceMi: number | null = null;
-  rememberedStartTown: string | null = null;
+  rememberedDistBucket: DistanceBucket | null = null;
+  rememberedCharacters: RideCharacter[] = [];
+  rememberedSurface: SurfaceFilter | null = null;
+  rememberedTown: string | null = null;
   priorViewportBounds: Bounds | null = null;
   userLocation: Coordinate | null = null;
+  activeZip: string | null = null;
   sortByNearMe = false;
   sort: CatalogSort = 'title';
   rememberedRouteSort: CatalogSort = 'title';
+  syncToViewport = true;
 
   setQuery(query: string): void {
     if (this.filter.query !== query) {
@@ -87,34 +103,54 @@ export class CatalogState {
     }
   }
 
+  closeDrawer(): void {
+    this.selectedKey = null;
+    this.priorResultsContext = null;
+    this.returnRouteKey = null;
+    this.priorViewportBounds = null;
+    this.selectionGeneration += 1;
+  }
+
   setKind(kind: ObjectKind): void {
     if (this.filter.kind === kind) return;
     if (this.filter.kind === 'route') {
       this.rememberedRouteCategories = [...this.filter.categories];
       this.rememberedMinDistanceMi = this.filter.minDistanceMi;
       this.rememberedMaxDistanceMi = this.filter.maxDistanceMi;
-      this.rememberedStartTown = this.filter.startTown;
+      this.rememberedDistBucket = this.filter.distBucket;
+      this.rememberedCharacters = [...this.filter.characters];
+      this.rememberedSurface = this.filter.surface;
       this.rememberedRouteSort = this.sort;
     } else if (this.filter.kind === 'place') {
       this.rememberedPlaceCategories = [...this.filter.categories];
+      this.rememberedTown = this.filter.town;
     }
 
     this.filter.kind = kind;
     if (kind === 'route') {
+      this.routesOverlayVisible = true;
       this.filter.categories = [...this.rememberedRouteCategories];
       this.filter.minDistanceMi = this.rememberedMinDistanceMi;
       this.filter.maxDistanceMi = this.rememberedMaxDistanceMi;
-      this.filter.startTown = this.rememberedStartTown;
+      this.filter.distBucket = this.rememberedDistBucket;
+      this.filter.characters = [...this.rememberedCharacters];
+      this.filter.surface = this.rememberedSurface;
+      this.filter.town = null;
       this.sort = this.rememberedRouteSort;
     } else {
+      if (kind === 'place') this.placesOverlayVisible = true;
       this.filter.categories = [...this.rememberedPlaceCategories];
       this.filter.minDistanceMi = null;
       this.filter.maxDistanceMi = null;
-      this.filter.startTown = null;
+      this.filter.distBucket = null;
+      this.filter.characters = [];
+      this.filter.surface = null;
+      this.filter.town = kind === 'place' ? this.rememberedTown : null;
       this.sort = 'title';
     }
     this.page = 0;
     this.filterGeneration += 1;
+    this.closeDrawer();
   }
 
   setCategories(categories: string[]): void {
@@ -146,16 +182,58 @@ export class CatalogState {
     return null;
   }
 
-  setStartTown(town: string | null): void {
-    const normalized = town && town.trim() ? town.trim() : null;
-    if (this.filter.startTown !== normalized) {
-      this.filter.startTown = normalized;
-      if (this.filter.kind === 'route') {
-        this.rememberedStartTown = normalized;
-      }
+  setDistBucket(bucket: DistanceBucket | null): void {
+    if (this.filter.distBucket !== bucket) {
+      this.filter.distBucket = bucket;
+      if (this.filter.kind === 'route') this.rememberedDistBucket = bucket;
       this.page = 0;
       this.filterGeneration += 1;
     }
+  }
+
+  setCharacters(chars: RideCharacter[]): void {
+    if (!arraysEqual(this.filter.characters, chars)) {
+      this.filter.characters = [...chars];
+      if (this.filter.kind === 'route') this.rememberedCharacters = [...chars];
+      this.page = 0;
+      this.filterGeneration += 1;
+    }
+  }
+
+  setSurface(surface: SurfaceFilter | null): void {
+    if (this.filter.surface !== surface) {
+      this.filter.surface = surface;
+      if (this.filter.kind === 'route') this.rememberedSurface = surface;
+      this.page = 0;
+      this.filterGeneration += 1;
+    }
+  }
+
+  setTown(town: string | null): void {
+    const norm = town && town.trim() ? town.trim() : null;
+    if (this.filter.town !== norm) {
+      this.filter.town = norm;
+      if (this.filter.kind === 'place') this.rememberedTown = norm;
+      this.page = 0;
+      this.filterGeneration += 1;
+    }
+  }
+
+  setRadius(radius: RadiusMi | null): void {
+    if (this.filter.radiusMi !== radius) {
+      this.filter.radiusMi = radius;
+      this.page = 0;
+      this.filterGeneration += 1;
+    }
+  }
+
+  setOrigin(loc: Coordinate | null, zip: string | null, radius: RadiusMi | null = 50): void {
+    this.userLocation = loc ? [...loc] : null;
+    this.activeZip = loc ? zip : null;
+    this.filter.radiusMi = loc ? radius : null;
+    this.sortByNearMe = Boolean(loc);
+    this.page = 0;
+    this.filterGeneration += 1;
   }
 
   setSavedOnly(savedOnly: boolean): void {
@@ -239,16 +317,25 @@ export class CatalogState {
     }
     this.filter.minDistanceMi = null;
     this.filter.maxDistanceMi = null;
-    this.filter.startTown = null;
+    this.filter.distBucket = null;
+    this.filter.characters = [];
+    this.filter.surface = null;
+    this.filter.town = null;
+    this.filter.radiusMi = null;
+    this.activeZip = null;
     this.rememberedMinDistanceMi = null;
     this.rememberedMaxDistanceMi = null;
-    this.rememberedStartTown = null;
+    this.rememberedDistBucket = null;
+    this.rememberedCharacters = [];
+    this.rememberedSurface = null;
+    this.rememberedTown = null;
     this.filter.savedOnly = false;
     this.sortByNearMe = false;
     this.sort = 'title';
     this.rememberedRouteSort = 'title';
     this.filter.appliedBounds = null;
     this.pendingBounds = null;
+    this.syncToViewport = true;
     this.page = 0;
     this.filterGeneration += 1;
   }
@@ -315,30 +402,46 @@ export class CatalogState {
   }
 
   visiblePlaceKeys(index: CatalogIndex): ObjectKey[] {
-    if (this.placesOverlayVisible || this.filter.kind === 'place') {
-      const cats = this.filter.kind === 'place' ? this.filter.categories : [];
-      const keys = filterPlacesOverlay(index, this.filter.query, this.filter.appliedBounds, cats);
+    if (!this.placesOverlayVisible) {
       if (this.selectedKey && this.selectedKey.kind === 'place') {
-        const selId = objectKeyStr(this.selectedKey);
-        if (!keys.some((k) => objectKeyStr(k) === selId)) {
-          keys.push(this.selectedKey);
-        }
+        return [this.selectedKey];
       }
-      return keys;
+      return [];
     }
+    const cats = this.filter.kind === 'place' ? this.filter.categories : [];
+    const activeBounds = this.filter.appliedBounds;
+    const keys = filterPlacesOverlay(index, this.filter.query, activeBounds, cats).filter((k) => {
+      const s = index.objects.find((o) => o.key.kind === 'place' && o.key.id === k.id);
+      if (!s) return false;
+      if (this.filter.kind === 'place' && this.filter.town) {
+        if ((s.town ?? '').toLowerCase() !== this.filter.town.toLowerCase()) return false;
+      }
+      if (this.filter.kind === 'place' && this.userLocation && this.filter.radiusMi !== null) {
+        const dx = (s.bounds[0] - this.userLocation[0]) * Math.cos((this.userLocation[1] * Math.PI) / 180) * 69.0;
+        const dy = (s.bounds[1] - this.userLocation[1]) * 69.0;
+        if (Math.hypot(dx, dy) > this.filter.radiusMi) return false;
+      }
+      return true;
+    });
     if (this.selectedKey && this.selectedKey.kind === 'place') {
-      return [this.selectedKey];
+      const selId = objectKeyStr(this.selectedKey);
+      if (!keys.some((k) => objectKeyStr(k) === selId)) {
+        keys.push(this.selectedKey);
+      }
     }
-    return [];
+    return keys;
   }
 
   currentResults(index: CatalogIndex): ObjectKey[] {
+    if (this.filter.kind === 'place' && !this.placesOverlayVisible) return [];
+    if (this.filter.kind === 'route' && !this.routesOverlayVisible) return [];
+    const loc = this.sortByNearMe || this.filter.radiusMi !== null ? this.userLocation : null;
     if (this.sortByNearMe) {
-      return filterSummariesWithLocation(index, this.filter, this.savedKeys, this.userLocation);
+      return filterSummariesWithLocation(index, this.filter, this.savedKeys, loc);
     }
     const effectiveSort: CatalogSort = this.filter.kind === 'place' ? 'title' : this.sort;
-    const keys = filterSummariesWithLocation(index, this.filter, this.savedKeys, null);
-    return sortResultKeys(index, keys, effectiveSort);
+    const keys = filterSummariesWithLocation(index, this.filter, this.savedKeys, loc);
+    return loc ? keys : sortResultKeys(index, keys, effectiveSort);
   }
 
   pageSlice(items: ObjectKey[]): ObjectKey[] {

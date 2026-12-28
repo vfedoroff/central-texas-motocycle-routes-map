@@ -99,6 +99,7 @@ struct FrontmatterBuilder {
     kind: Option<PostKind>,
     title: Option<String>,
     summary: Option<String>,
+    author: Option<String>,
     published_on: Option<String>,
     updated_on: Option<String>,
     pinned: bool,
@@ -265,6 +266,12 @@ fn parse_post_file(path: &Path, display: &str, errors: &mut Vec<Diagnostic>) -> 
             },
             "title" => builder.title = Some(unquote(val)),
             "summary" => builder.summary = Some(unquote(val)),
+            "author" => {
+                let u = unquote(val);
+                if !u.is_empty() && u != "null" && u != "~" {
+                    builder.author = Some(u);
+                }
+            }
             "published_on" => builder.published_on = Some(unquote(val)),
             "updated_on" => {
                 let u = unquote(val);
@@ -425,6 +432,7 @@ fn parse_post_file(path: &Path, display: &str, errors: &mut Vec<Diagnostic>) -> 
         kind,
         title,
         summary,
+        author: builder.author,
         published_on,
         updated_on: builder.updated_on,
         pinned: builder.pinned,

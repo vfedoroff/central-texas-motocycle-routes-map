@@ -9,7 +9,9 @@ pub mod render;
 // Re-export legacy module paths so internal callers, tests, and downstream code stay unchanged.
 pub use cli::scaffold;
 pub use enrich::{curviness, fcc as enrich_fcc, osm as enrich_osm};
-pub use export::{downloads, geometry, index, maps_links, places_along_route, pwa};
+pub use export::{
+    downloads, fcc_zones, geometry, index, maps_links, places_along_route, pwa, zips,
+};
 pub use media::{social, social_places};
 pub use pipeline::{builder, staging};
 pub use render::pages;

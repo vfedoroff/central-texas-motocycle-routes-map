@@ -27,6 +27,12 @@ fn make_place(id: &str, title: &str, coords: Coordinate) -> CatalogObject {
             address: None,
             google_place_id: None,
             photos_url: None,
+
+            hours: None,
+
+            phone: None,
+
+            website: None,
         },
         geometry: None,
     }
@@ -63,6 +69,7 @@ fn make_route(
             via: via.into(),
             geometry_path: format!("content/geometry/routes/{id}.geojson"),
             route_type: RouteType::Loop,
+            surface: None,
             navigation_junctions: Vec::new(),
             stops: Vec::new(),
         },
@@ -219,7 +226,7 @@ fn test_index_route_type_and_start_label_with_legacy_json_fallback() {
         .find(|o| o.key.id == "no-junction-route")
         .unwrap();
     assert_eq!(without_j.route_type, Some(RouteType::Loop));
-    assert_eq!(without_j.start_label, None);
+    assert_eq!(without_j.start_label.as_deref(), Some("W2"));
 
     // Legacy JSON deserialization without route_type and start_label
     let legacy_summary_json = r#"{

@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ride Atlas — Road Alerts &amp; Closures</title>
+  <title>Road Alerts — {{ branding.site_title }}</title>
   <meta name="description" content="{{ description }}">
   <link rel="canonical" href="{{ canonical_url }}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Ride Atlas">
+  <meta property="og:site_name" content="{{ branding.site_title }}">
   <meta property="og:title" content="{{ title }}">
   <meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ canonical_url }}">
@@ -15,36 +15,35 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="{{ image_alt }}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ title }}">
-  <meta name="twitter:description" content="{{ description }}">
   <meta name="twitter:image" content="{{ social_image_url }}">
-  <meta name="twitter:image:alt" content="{{ image_alt }}">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <style>{{ crate::pages::inline_site_css()|safe }}</style>
   <script type="application/ld+json">{{ json_ld|safe }}</script>
 </head>
 <body>
   <header class="site-header">
     <div class="site-header-inner">
-      <a href="/" class="brand-link">
-        <span class="brand-mark" aria-hidden="true">RA</span>
-        <span>Ride Atlas</span>
-      </a>
+      <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{ branding.site_title }}</span></a>
+      <div class="header-search-slot" data-site-search="header"></div>
       <nav class="site-nav" aria-label="Main navigation">
-        <a href="/" class="nav-link">Home</a>
-        <a href="/routes/" class="nav-link">Routes</a>
-        <a href="/places/" class="nav-link">Places</a>
-        <a href="/alerts/" class="nav-link is-active" aria-current="page">Alerts</a>
+        <a href="/map/" class="nav-link">Map</a>
+        <a href="/routes/" class="nav-link">Rides</a>
+        <a href="/places/" class="nav-link">Stops</a>
+        <a href="/alerts/" class="nav-link is-active" aria-current="page">Road Alerts</a>
         <a href="/blog/" class="nav-link">Blog</a>
-        <a href="/about/" class="nav-link">About</a>
-        <a href="/map/" class="nav-cta">Explore Map &rarr;</a>
       </nav>
+      <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
     </div>
+    <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+      <a href="/map/" class="mobile-nav-link">Map</a>
+      <a href="/routes/" class="mobile-nav-link">Rides</a>
+      <a href="/places/" class="mobile-nav-link">Stops</a>
+      <a href="/alerts/" class="mobile-nav-link is-active" aria-current="page">Road Alerts</a>
+      <a href="/blog/" class="mobile-nav-link">Blog</a>
+    </nav>
   </header>
 
   <main class="detail-wrap">
@@ -54,38 +53,40 @@
 
     <header class="detail-header">
       <div class="alerts-head">
-        <h1>Central Texas Road Alerts &amp; Closures</h1>
-        <a class="btn btn-primary cta-open-map" href="/map/?tab=alerts" rel="nofollow">Open on interactive map</a>
+        <h1>{{ branding.region_short }} Road Alerts &amp; Closures</h1>
+        <a class="btn btn-primary cta-open-map" href="/map/?tab=alerts" rel="nofollow">Open on map</a>
       </div>
       <p class="summary">{{ description }}</p>
-
-      <div class="alerts-source-summary" aria-label="Alert source types">
+      <div class="alerts-source-summary">
         <div class="alerts-source-card">
-          <span class="source-type-badge is-live" style="margin-left: 0;">Live TxDOT</span>
-          <h2>Live TxDOT Highway Alerts</h2>
-          <p>State roads (US, TX/SH, FM, RM, RR) update live every 15 minutes from <a href="https://drivetexas.org" target="_blank" rel="noopener noreferrer">DriveTexas</a> on the <a href="/map/?tab=alerts" rel="nofollow">interactive map</a>.</p>
+          <span class="source-type-badge is-live">Live <abbr title="Texas Department of Transportation">TxDOT</abbr></span>
+          <p>State highway closures, construction, and <abbr title="Sprayed asphalt topped with loose gravel; expect reduced traction until swept">chip seal</abbr> notices pulled live from DriveTexas.</p>
         </div>
         <div class="alerts-source-card">
-          <span class="source-type-badge is-curated" style="margin-left: 0;">Curated local</span>
-          <h2>Curated Local Advisories</h2>
-          <p>County and local road closures not covered by TxDOT, verified manually and listed below with source and expiry dates.</p>
+          <span class="source-type-badge is-curated">Curated local</span>
+          <p>Verified county road closures and washouts not always covered by state highway feeds.</p>
         </div>
       </div>
-
-      <a href="/map/?tab=alerts" aria-label="Open Central Texas Road Alerts on interactive map" rel="nofollow">
+      <a href="/map/?tab=alerts" aria-label="Open Road Alerts on interactive map" rel="nofollow">
         <img class="alerts-preview" src="{{ preview_image_url }}" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{ image_alt }}">
       </a>
-      <p class="map-credit-note"><a href="/sources/#usgs">Map: USGS</a></p>
     </header>
+
+    <section class="detail-section" aria-labelledby="live-txdot-heading">
+      <h2 id="live-txdot-heading">Live TxDOT Highway Alerts</h2>
+      <div id="live-txdot-alerts" class="advisory-list-wrap">
+        <p class="post-date">Loading live highway alerts from TxDOT&hellip;</p>
+      </div>
+    </section>
 
     {% if !advisories.is_empty() %}
       <section class="detail-section">
         <h2>Curated County &amp; Local Advisories</h2>
-        <p class="detail-muted">Manually verified local advisories (separate from live TxDOT DriveTexas highway alerts).</p>
         <ul class="advisory-list">
           {% for adv in advisories %}
             <li class="advisory-item">
               <div>
+                <span class="source-type-badge is-curated">Curated local</span>
                 {% if adv.kind == "Z" %}
                   <span class="advisory-badge advisory-badge-closed">CLOSED</span>
                 {% else if adv.seal %}
@@ -94,27 +95,13 @@
                   <span class="advisory-badge advisory-badge-work">WORK</span>
                 {% endif %}
                 <strong>{{ adv.road }}</strong>
-                <span class="source-type-badge is-curated">Curated local</span>
               </div>
               {% if !adv.from.is_empty() || !adv.to.is_empty() %}
-                <p class="advisory-range">
-                  {% if adv.to.is_empty() %}
-                    {{ adv.from }}
-                  {% else %}
-                    {{ adv.from }} &rarr; {{ adv.to }}
-                  {% endif %}
-                </p>
+                <p class="advisory-range">{% if adv.to.is_empty() %}{{ adv.from }}{% else %}{{ adv.from }} &rarr; {{ adv.to }}{% endif %}</p>
               {% endif %}
-              {% if !adv.desc.is_empty() %}
-                <p class="advisory-desc">{{ adv.desc }}</p>
-              {% endif %}
+              {% if !adv.desc.is_empty() %}<p class="advisory-desc">{{ adv.desc }}</p>{% endif %}
               <p class="advisory-meta">
-                Source:
-                {% if let Some(url) = &adv.source_url %}
-                  <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ adv.source_label }}</a>
-                {% else %}
-                  <span>{{ adv.source_label }}</span>
-                {% endif %}
+                Source: {% if let Some(url) = &adv.source_url %}<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ adv.source_label }}</a>{% else %}<span>{{ adv.source_label }}</span>{% endif %}
                 &middot; Verified {{ adv.verified_on }} &middot; valid thru {{ adv.valid_until }}
               </p>
             </li>
@@ -127,7 +114,6 @@
       <h2>Primary Road Status Feeds</h2>
       <ul>
         <li><a href="https://drivetexas.org" target="_blank" rel="noopener noreferrer">TxDOT DriveTexas</a> — Live state highway closures, construction, and chip seal notices</li>
-        <li><a href="https://www.txdot.gov/projects/project-tracker.html" target="_blank" rel="noopener noreferrer">TxDOT Project Tracker</a> — Planned and active state road projects</li>
         <li><a href="https://www.atxfloods.com" target="_blank" rel="noopener noreferrer">ATXFloods</a> — Central Texas low-water crossings and flood closures</li>
       </ul>
     </section>
@@ -137,20 +123,61 @@
     <div class="site-footer-inner">
       <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
       <div class="footer-links">
-        <a href="/">Home</a>
-        <a href="/routes/">Routes</a>
-        <a href="/places/">Places</a>
-        <a href="/alerts/">Alerts</a>
-        <a href="/map/">Map</a>
-        <a href="/blog/">Blog</a>
-        <a href="/blog/feed.xml">RSS</a>
         <a href="/about/">About</a>
+        <a href="/how-to-use-gpx/">How to use GPX</a>
         <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
+        <a href="/blog/feed.xml">RSS</a>
         <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
         <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      var box = document.getElementById('live-txdot-alerts');
+      if (!box) return;
+      function esc(s) {
+        return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+      fetch('/data/site-config.json')
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (cfg) {
+          var base = (cfg && cfg.api_base_url) ? cfg.api_base_url.replace(/\/$/, '') : '/api/v1';
+          return fetch(base + '/conditions');
+        })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          var alerts = (data && Array.isArray(data.alerts)) ? data.alerts : [];
+          if (alerts.length === 0) {
+            box.innerHTML = '<p class="post-date">No active live TxDOT alerts reported right now.</p>';
+            return;
+          }
+          var html = '<ul class="advisory-list">';
+          alerts.slice(0, 40).forEach(function (a) {
+            var badge = a.type === 'Z' || a.severity === 'closure'
+              ? '<span class="advisory-badge advisory-badge-closed">CLOSED</span>'
+              : (a.seal ? '<span class="advisory-badge advisory-badge-seal">CHIP SEAL</span>' : '<span class="advisory-badge advisory-badge-work">WORK</span>');
+            var mapHref = (typeof a.lat === 'number' && typeof a.lon === 'number')
+              ? '/map/?tab=alerts&lat=' + a.lat.toFixed(4) + '&lng=' + a.lon.toFixed(4) + '&z=12'
+              : '/map/?tab=alerts';
+            html += '<li class="advisory-item"><div><span class="source-type-badge is-live">Live TxDOT</span> ' + badge + ' <strong>' + esc(a.road || 'State highway') + '</strong></div>';
+            if (a.from || a.to) html += '<p class="advisory-range">' + esc(a.from || '') + (a.to ? ' &rarr; ' + esc(a.to) : '') + '</p>';
+            if (a.desc) html += '<p class="advisory-desc">' + esc(a.desc) + '</p>';
+            html += '<p class="advisory-meta"><a href="' + esc(mapHref) + '">View on map &rarr;</a></p></li>';
+          });
+          html += '</ul>';
+          box.innerHTML = html;
+        })
+        .catch(function () {
+          box.innerHTML = '<p class="post-date">Live TxDOT alerts are unavailable right now. Check <a href="https://drivetexas.org" target="_blank" rel="noopener noreferrer">DriveTexas</a> or <a href="/map/?tab=alerts">open the map</a>.</p>';
+        });
+    })();
+  </script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

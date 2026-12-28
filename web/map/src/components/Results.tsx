@@ -1,4 +1,5 @@
 import { distanceToUserMi, placeGoogleMapsUrl } from '../search';
+import { formatRideTime, placeCategoryLabel, stripMarkdownInline } from '../text';
 import {
   type CatalogSummary,
   type Coordinate,
@@ -52,10 +53,15 @@ interface ResultsProps {
   unavailableKeys: ObjectKey[];
   userLocation: Coordinate | null;
   savedOnly: boolean;
+  layerVisible?: boolean;
+  viewportSynced?: boolean;
   catalogPlacesCount: number;
   routeAlertCounts: ReadonlyMap<string, [number, boolean]>;
   onRetry: () => void;
   onSelect: (key: ObjectKey) => void;
+  onHover?: (key: ObjectKey | null) => void;
+  onEnableLayer?: () => void;
+  onDisableViewportSync?: () => void;
   onToggleSave: (key: ObjectKey) => void;
   onClearFilters: () => void;
   onClearBounds: () => void;
@@ -102,6 +108,23 @@ export function Results(props: ResultsProps) {
           <button type="button" class="btn-retry" onClick={props.onRetry}>
             Retry
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (props.layerVisible === false) {
+    const label = kind === 'place' ? 'Stops' : 'Rides';
+    return (
+      <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
+        <div class="state-message state-empty">
+          <p class="empty-title">{label} layer is turned off</p>
+          <p class="empty-hint">Turn the {label} layer back on to see them on the map and in this list.</p>
+          <div class="empty-actions">
+            <button type="button" class="btn-action btn-enable-layer" onClick={props.onEnableLayer}>
+              Turn on {label}
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -188,6 +211,15 @@ export function Results(props: ResultsProps) {
       <div class="results-content">
         <div class="results-header">
           <span class="results-count">{countLabel}</span>
+          {props.viewportSynced && (
+            <button
+              type="button"
+              class="btn-viewport-scope"
+              onClick={props.onDisableViewportSync}
+            >
+              In map area · Show all
+            </button>
+          )}
         </div>
 
         <ul class="results-list" role="list">
@@ -199,7 +231,7 @@ export function Results(props: ResultsProps) {
             const cardId = `${idPrefix}-card-${summary.key.id}`;
             const mapsUrl =
               summary.key.kind === 'place' && summary.point
-                ? placeGoogleMapsUrl(summary.title, summary.address)
+                ? placeGoogleMapsUrl(summary.title, summary.address, summary.point)
                 : null;
             const alertInfo =
               summary.key.kind === 'route' ? routeAlertCounts.get(summary.key.id) : undefined;
@@ -232,6 +264,8 @@ export function Results(props: ResultsProps) {
                   data-kind={summary.key.kind}
                   data-id={summary.key.id}
                   onClick={() => props.onSelect(summary.key)}
+                  onMouseEnter={() => props.onHover?.(summary.key)}
+                  onMouseLeave={() => props.onHover?.(null)}
                   onKeyDown={handleKeyDown}
                 >
                   {summary.key.kind === 'route' && (
@@ -242,7 +276,7 @@ export function Results(props: ResultsProps) {
                     />
                   )}
                   <div class="card-header">
-                    <h2 class="card-title">{summary.title}</h2>
+                    <h2 class="card-title">{stripMarkdownInline(summary.title)}</h2>
                     <button
                       type="button"
                       class={saved ? 'btn-card-save is-saved' : 'btn-card-save'}
@@ -261,7 +295,12 @@ export function Results(props: ResultsProps) {
                     {summary.key.kind === 'route' ? (
                       <>
                         {summary.distance_mi != null && (
-                          <span class="badge-distance">{summary.distance_mi.toFixed(1)} mi</span>
+                          <span class="badge-distance">
+                            {summary.distance_mi.toFixed(1)} mi
+                            {formatRideTime(summary.estimated_ride_time_min)
+                              ? ` · ${formatRideTime(summary.estimated_ride_time_min)}`
+                              : ''}
+                          </span>
                         )}
                         {summary.category && (
                           <span
@@ -342,14 +381,14 @@ export function Results(props: ResultsProps) {
                     ) : (
                       <>
                         {summary.place_category && (
-                          <span class="badge-place">{summary.place_category}</span>
+                          <span class="badge-place">{placeCategoryLabel(summary.place_category)}</span>
                         )}
                         {distMi !== null ? (
                           <span class="badge-proximity" title="Distance from your location">
                             📍 {distMi.toFixed(1)} mi away
                           </span>
-                        ) : summary.address?.trim() ? (
-                          <span class="badge-route-type">{summary.address}</span>
+                        ) : summary.town?.trim() || summary.address?.trim() ? (
+                          <span class="badge-route-type">{summary.town ?? summary.address}</span>
                         ) : null}
                       </>
                     )}

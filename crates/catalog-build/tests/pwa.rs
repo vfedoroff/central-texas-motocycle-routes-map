@@ -130,6 +130,7 @@ fn test_offline_manifest_and_route_packs_use_clean_urls() {
                 via: String::new(),
                 geometry_path: String::new(),
                 route_type: RouteType::Loop,
+                surface: None,
                 navigation_junctions: vec![],
                 stops: vec![],
             },

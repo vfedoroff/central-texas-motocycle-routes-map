@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import {
   type ConsentStatus,
   type JsMapAdapter,
+  type LazyLayerId,
   flatToNestedBounds,
   getConsent,
   initAnalytics,
@@ -19,13 +20,32 @@ import { type RepairDirectoryItem, RepairPanel, parseRepairGeoJson } from './com
 import { Results } from './components/Results';
 import { routeAlertSummaryMap } from './conditions';
 import {
+  type CountedOption,
+  countRouteOptions,
+  filterPlaces,
+  normalizePlaceTown,
+} from './filters';
+import {
   LoaderState,
   MAX_ATTACHED_LAYERS,
   distanceToViewportCenterSq,
   sortAndCapCandidates,
 } from './loader';
-import { filterSummariesForOverview, routeNearPlaces } from './search';
+import { loadTexasZipTable, lookupZipInTable } from './nearMe';
+import { boundsIntersect, filterSummariesForOverview, routeNearPlaces } from './search';
 import { CatalogState, type PanelSection } from './state';
+import { placeCategoryLabel } from './text';
+import { SearchBox, type SearchIndexItem } from './components/SearchBox';
+import {
+  type DistanceBucket,
+  type RadiusMi,
+  type RideCharacter,
+  type SurfaceFilter,
+  type UrlTab,
+  buildMapHref,
+  parseMapUrlState,
+  serializeMapUrlParams,
+} from './urlState';
 import {
   type CatalogIndex,
   type ObjectDetail,
@@ -34,22 +54,11 @@ import {
   objectKeyStr,
 } from './types';
 
-function parseUrlSelection(): ObjectKey | null {
-  const params = new URLSearchParams(window.location.search);
-  const kind = params.get('kind');
-  const id = params.get('id');
-  if ((kind === 'route' || kind === 'place' || kind === 'road') && id) {
-    return { kind, id };
-  }
-  return null;
-}
-
-function parseUrlPanel(): PanelSection | null {
-  const tab = new URLSearchParams(window.location.search).get('tab');
-  if (tab === 'alerts' || tab === 'conditions') return 'conditions';
-  if (tab === 'fuel') return 'fuel';
-  if (tab === 'repair') return 'repair';
-  return null;
+function urlTabFromState(st: CatalogState): UrlTab {
+  if (st.panel === 'conditions') return 'alerts';
+  if (st.panel === 'fuel') return 'fuel';
+  if (st.panel === 'repair') return 'repair';
+  return st.filter.kind === 'place' ? 'places' : 'routes';
 }
 
 function parseObjectKeyStr(keyStr: string): ObjectKey | null {
@@ -63,29 +72,84 @@ function parseObjectKeyStr(keyStr: string): ObjectKey | null {
   return null;
 }
 
-function syncUrl(selection: ObjectKey | null, panel: PanelSection): void {
-  const url = new URL(window.location.href);
-  if (selection) {
-    url.searchParams.set('kind', selection.kind);
-    url.searchParams.set('id', selection.id);
-    url.searchParams.delete('tab');
-  } else {
-    url.searchParams.delete('kind');
-    url.searchParams.delete('id');
-    if (panel === 'conditions') url.searchParams.set('tab', 'alerts');
-    else if (panel === 'fuel') url.searchParams.set('tab', 'fuel');
-    else if (panel === 'repair') url.searchParams.set('tab', 'repair');
-    else url.searchParams.delete('tab');
-  }
-  window.history.pushState(null, '', url.toString());
+function buildLayerFlags(st: CatalogState) {
+  return {
+    routes: st.routesOverlayVisible,
+    places: st.placesOverlayVisible,
+    conditions: st.conditionsOverlayVisible,
+    fuel: st.fuelLayerVisible,
+    repair: st.repairLayerVisible,
+    deadZones: st.deadZonesLayerVisible,
+  };
 }
 
-export function App() {
-  const stateRef = useRef(new CatalogState());
+function syncUrlFromState(
+  st: CatalogState,
+  viewport: { lat: number; lng: number; zoom: number } | null,
+  replace = false,
+): void {
+  const params = serializeMapUrlParams({
+    viewport,
+    tab: urlTabFromState(st),
+    layers: buildLayerFlags(st),
+    query: st.filter.query,
+    zip: st.activeZip,
+    near: !st.activeZip && st.sortByNearMe ? st.userLocation : null,
+    radiusMi: st.filter.radiusMi,
+    distBucket: st.filter.distBucket,
+    characters: st.filter.characters,
+    surface: st.filter.surface,
+    placeCategories: st.filter.kind === 'place' ? st.filter.categories : [],
+    town: st.filter.town,
+    selection: st.selectedKey,
+  });
+  const qs = params.toString();
+  const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+  if (replace) window.history.replaceState(null, '', nextUrl);
+  else window.history.pushState(null, '', nextUrl);
+}
+
+export interface AppProps {
+  mode?: 'full' | 'hero';
+}
+
+export function App({ mode = 'full' }: AppProps) {
+  const isHero = mode === 'hero';
+  const stateRef = useRef<CatalogState>(null as unknown as CatalogState);
+  if (stateRef.current === null) {
+    const initial = new CatalogState();
+    if (!isHero && typeof window !== 'undefined') {
+      const parsedInit = parseMapUrlState(window.location.search);
+      if (parsedInit.layers) {
+        initial.routesOverlayVisible = parsedInit.layers.routes;
+        initial.placesOverlayVisible = parsedInit.layers.places;
+        initial.conditionsOverlayVisible = parsedInit.layers.conditions;
+        initial.fuelLayerVisible = parsedInit.layers.fuel;
+        initial.repairLayerVisible = parsedInit.layers.repair;
+        initial.deadZonesLayerVisible = parsedInit.layers.deadZones;
+      }
+      if (parsedInit.tab === 'alerts') {
+        initial.panel = 'conditions';
+        initial.conditionsOverlayVisible = true;
+      } else if (parsedInit.tab === 'fuel') {
+        initial.panel = 'fuel';
+        initial.fuelLayerVisible = true;
+      } else if (parsedInit.tab === 'repair') {
+        initial.panel = 'repair';
+        initial.repairLayerVisible = true;
+      } else if (parsedInit.tab === 'places') {
+        initial.panel = 'catalog';
+        initial.setKind('place');
+        initial.placesOverlayVisible = true;
+      }
+    }
+    stateRef.current = initial;
+  }
   const loaderRef = useRef(new LoaderState());
   const mapRef = useRef<JsMapAdapter | null>(null);
   const detailReqIdRef = useRef(0);
   const lastSelectedKeyRef = useRef<ObjectKey | null>(null);
+  const urlMoveTimerRef = useRef<number | null>(null);
   const [, setTick] = useState(0);
   const bump = useCallback(() => setTick((t) => t + 1), []);
 
@@ -96,9 +160,11 @@ export function App() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [mobileSnap, setMobileSnap] = useState<'collapsed' | 'half' | 'expanded'>('half');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [consent, setConsent] = useState<ConsentStatus>('unset');
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
+  const [nearMeError, setNearMeError] = useState<string | null>(null);
   const [alertCount, setAlertCount] = useState(0);
   const [conditionsAlerts, setConditionsAlerts] = useState<RoadCondition[]>([]);
   const [conditionsStatus, setConditionsStatus] = useState<ConditionsStatusState>({ kind: 'idle' });
@@ -113,6 +179,7 @@ export function App() {
   const [repairError, setRepairError] = useState<string | null>(null);
   const [geometryWarning, setGeometryWarning] = useState(false);
   const [roadsLimitExceeded, setRoadsLimitExceeded] = useState(false);
+  const [layerErrors, setLayerErrors] = useState<Partial<Record<LazyLayerId, string>>>({});
 
   const indexRef = useRef<CatalogIndex | null>(null);
   indexRef.current = index;
@@ -168,6 +235,16 @@ export function App() {
             [lon - 0.02, lat - 0.02],
             [lon + 0.02, lat + 0.02],
           ]);
+          if (!isHero) {
+            const cz = mapRef.current.getCenterZoom?.();
+            const isNearPlace =
+              cz && Math.abs(cz.lat - lat) < 0.05 && Math.abs(cz.lng - lon) < 0.05;
+            syncUrlFromState(
+              stateRef.current,
+              isNearPlace ? cz : { lat, lng: lon, zoom: cz && cz.zoom > 10 ? cz.zoom : 13 },
+              true,
+            );
+          }
         }
         if (data.geometry_url && mapRef.current) {
           fetch(data.geometry_url)
@@ -178,6 +255,13 @@ export function App() {
                 mapRef.current.setSelection(key, feat);
                 if (data.bounds) mapRef.current.fitBounds(flatToNestedBounds(data.bounds));
                 else mapRef.current.reframeSelection();
+                if (!isHero) {
+                  syncUrlFromState(
+                    stateRef.current,
+                    mapRef.current.getCenterZoom?.() ?? null,
+                    true,
+                  );
+                }
               }
             })
             .catch(() => {});
@@ -189,19 +273,21 @@ export function App() {
         setDetailError(err instanceof Error ? err.message : String(err));
         setDetailLoading(false);
       });
-  }, []);
+  }, [isHero]);
 
   const handleSelect = useCallback(
     (key: ObjectKey) => {
       lastSelectedKeyRef.current = key;
       stateRef.current.selectWithPriorContext(key);
-      syncUrl(key, stateRef.current.panel);
+      if (!isHero) {
+        syncUrlFromState(stateRef.current, mapRef.current?.getCenterZoom?.() ?? null, false);
+      }
       trackObjectOpen(key.kind, key.id);
       setMobileSnap('half');
       bump();
       loadDetail(key);
     },
-    [bump, loadDetail],
+    [bump, loadDetail, isHero],
   );
 
   const handleSelectPlaceFromRoute = useCallback(
@@ -212,12 +298,14 @@ export function App() {
       } else {
         stateRef.current.selectWithPriorContext(placeKey);
       }
-      syncUrl(placeKey, stateRef.current.panel);
+      if (!isHero) {
+        syncUrlFromState(stateRef.current, mapRef.current?.getCenterZoom?.() ?? null, false);
+      }
       trackObjectOpen(placeKey.kind, placeKey.id);
       bump();
       loadDetail(placeKey);
     },
-    [bump, loadDetail],
+    [bump, loadDetail, isHero],
   );
 
   const handleSelectRef = useRef(handleSelect);
@@ -266,30 +354,71 @@ export function App() {
   }, [repairLoaded, repairLoading]);
 
   useEffect(() => {
-    initAnalytics();
-    setConsent(getConsent());
-    window.CatalogPWA?.initServiceWorker?.();
-    window.CatalogPWA?.getSavedKeys?.()
-      .then((keys) => {
-        if (!Array.isArray(keys)) return;
-        for (const k of keys) {
-          stateRef.current.savedKeys.add(typeof k === 'string' ? k : objectKeyStr(k));
-        }
-        bump();
-      })
-      .catch(() => {});
-
-    const initialPanel = parseUrlPanel();
-    if (initialPanel) {
-      stateRef.current.panel = initialPanel;
-      if (initialPanel === 'conditions') stateRef.current.conditionsOverlayVisible = true;
-      if (initialPanel === 'fuel') stateRef.current.fuelLayerVisible = true;
-      if (initialPanel === 'repair') stateRef.current.repairLayerVisible = true;
+    if (!isHero) {
+      initAnalytics();
+      setConsent(getConsent());
+      window.CatalogPWA?.initServiceWorker?.();
+      window.CatalogPWA?.getSavedKeys?.()
+        .then((keys) => {
+          if (!Array.isArray(keys)) return;
+          for (const k of keys) {
+            stateRef.current.savedKeys.add(typeof k === 'string' ? k : objectKeyStr(k));
+          }
+          bump();
+        })
+        .catch(() => {});
     }
-    const initialSel = parseUrlSelection();
-    if (initialSel) {
-      lastSelectedKeyRef.current = initialSel;
-      stateRef.current.selectKey(initialSel);
+
+    const parsed = isHero ? parseMapUrlState('') : parseMapUrlState(window.location.search);
+    if (parsed.layers) {
+      stateRef.current.routesOverlayVisible = parsed.layers.routes;
+      stateRef.current.placesOverlayVisible = parsed.layers.places;
+      stateRef.current.conditionsOverlayVisible = parsed.layers.conditions;
+      stateRef.current.fuelLayerVisible = parsed.layers.fuel;
+      stateRef.current.repairLayerVisible = parsed.layers.repair;
+      stateRef.current.deadZonesLayerVisible = parsed.layers.deadZones;
+    }
+    if (parsed.tab === 'alerts') {
+      stateRef.current.panel = 'conditions';
+      stateRef.current.conditionsOverlayVisible = true;
+    } else if (parsed.tab === 'fuel') {
+      stateRef.current.panel = 'fuel';
+      stateRef.current.fuelLayerVisible = true;
+    } else if (parsed.tab === 'repair') {
+      stateRef.current.panel = 'repair';
+      stateRef.current.repairLayerVisible = true;
+    } else if (parsed.tab === 'places') {
+      stateRef.current.panel = 'catalog';
+      stateRef.current.setKind('place');
+      stateRef.current.placesOverlayVisible = true;
+    }
+    if (parsed.query) stateRef.current.setQuery(parsed.query);
+    if (parsed.distBucket) stateRef.current.setDistBucket(parsed.distBucket);
+    if (parsed.characters.length > 0) stateRef.current.setCharacters(parsed.characters);
+    if (parsed.surface) stateRef.current.setSurface(parsed.surface);
+    if (parsed.placeCategories.length > 0 && stateRef.current.filter.kind === 'place') {
+      stateRef.current.setCategories(parsed.placeCategories);
+    }
+    if (parsed.town) stateRef.current.setTown(parsed.town);
+    if (parsed.near) {
+      stateRef.current.setOrigin(parsed.near, null, parsed.radiusMi ?? 50);
+    } else if (parsed.zip) {
+      loadTexasZipTable()
+        .then((table) => {
+          const res = lookupZipInTable(parsed.zip!, table);
+          if (res.ok) {
+            stateRef.current.setOrigin(res.coords, res.zip, parsed.radiusMi ?? 50);
+            mapRef.current?.setUserLocation(res.coords[1], res.coords[0], 0);
+            bump();
+          } else {
+            setNearMeError(res.message);
+          }
+        })
+        .catch(() => {});
+    }
+    if (parsed.selection) {
+      lastSelectedKeyRef.current = parsed.selection;
+      stateRef.current.selectKey(parsed.selection);
     }
 
     loadIndex();
@@ -305,19 +434,33 @@ export function App() {
             bounds[1][1],
           ];
           stateRef.current.viewportBounds = flat;
-          if (!initial) stateRef.current.setPendingBounds(flat);
+          if (!initial) {
+            stateRef.current.setPendingBounds(flat);
+            if (!isHero) {
+              if (urlMoveTimerRef.current !== null) window.clearTimeout(urlMoveTimerRef.current);
+              urlMoveTimerRef.current = window.setTimeout(() => {
+                syncUrlFromState(
+                  stateRef.current,
+                  mapRef.current?.getCenterZoom?.() ?? null,
+                  true,
+                );
+              }, 250);
+            }
+          }
           bump();
         },
         onUserLocation: (lat, lon) => {
-          stateRef.current.setUserLocation([lon, lat]);
-          stateRef.current.setSortByNearMe(true);
+          setNearMeError(null);
+          stateRef.current.setOrigin([lon, lat], null, stateRef.current.filter.radiusMi ?? 50);
           bump();
         },
         onPassiveUserLocation: (lat, lon) => {
           stateRef.current.setUserLocation([lon, lat]);
           bump();
         },
-        onLocationError: () => {},
+        onLocationError: (msg) => {
+          setNearMeError(msg);
+        },
         onConditionsUpdate: (update) => {
           const u = update as {
             error?: string;
@@ -339,20 +482,43 @@ export function App() {
           }
         },
         onConditionSelect: (id) => setActiveAlertId(id),
+        onLayerError: (layer, message) => {
+          setLayerErrors((prev) => ({ ...prev, [layer]: message }));
+        },
+        onLayerLoaded: (layer) => {
+          setLayerErrors((prev) => {
+            if (!(layer in prev)) return prev;
+            const next = { ...prev };
+            delete next[layer];
+            return next;
+          });
+        },
       });
       mapRef.current = adapter;
-      if (stateRef.current.panel === 'conditions') {
+      if (parsed.viewport) {
+        adapter.setCenterZoom?.(parsed.viewport.lat, parsed.viewport.lng, parsed.viewport.zoom);
+      }
+      if (stateRef.current.conditionsOverlayVisible) {
         setConditionsStatus({ kind: 'loading' });
         adapter.setConditions(true, stateRef.current.conditionsFilter, false, true);
-        adapter.probeGrantedLocation();
-      } else if (stateRef.current.panel === 'fuel') {
+      }
+      adapter.probeGrantedLocation();
+      if (stateRef.current.fuelLayerVisible) {
         adapter.setFuelLayer(true);
         ensureFuelLoaded();
-      } else if (stateRef.current.panel === 'repair') {
+      }
+      if (stateRef.current.repairLayerVisible) {
         adapter.setRepairLayer(true);
         ensureRepairLoaded();
       }
+      if (stateRef.current.deadZonesLayerVisible) {
+        adapter.setDeadZonesLayer(true);
+      }
+      if (!stateRef.current.routesOverlayVisible) {
+        adapter.setRoutesVisible(false);
+      }
       return () => {
+        if (urlMoveTimerRef.current !== null) window.clearTimeout(urlMoveTimerRef.current);
         adapter.destroy?.();
         mapRef.current = null;
       };
@@ -372,8 +538,10 @@ export function App() {
   }, [mobileSnap]);
 
   useEffect(() => {
+    if (isHero) return;
     const onPopState = () => {
-      const sel = parseUrlSelection();
+      const parsed = parseMapUrlState(window.location.search);
+      const sel = parsed.selection;
       if (sel) {
         lastSelectedKeyRef.current = sel;
         stateRef.current.selectKey(sel);
@@ -390,7 +558,7 @@ export function App() {
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [bump]);
+  }, [bump, isHero]);
 
   useEffect(() => {
     if (!index) return;
@@ -646,10 +814,26 @@ export function App() {
     pumpLoader();
   }, [index, st, pumpLoader]);
 
-  const resultKeys = useMemo(
-    () => (index ? st.currentResults(index) : []),
-    [index, st.filterGeneration, st.savedKeys.size, st.sort, st.sortByNearMe],
-  );
+  const resultKeys = useMemo(() => {
+    if (!index) return [];
+    const base = st.currentResults(index);
+    if (!st.syncToViewport || !st.viewportBounds || st.filter.appliedBounds) return base;
+    const byKey = new Map(index.objects.map((o) => [objectKeyStr(o.key), o]));
+    return base.filter((k) => {
+      const s = byKey.get(objectKeyStr(k));
+      return s ? boundsIntersect(s.bounds, st.viewportBounds!) : false;
+    });
+  }, [
+    index,
+    st.filterGeneration,
+    st.savedKeys.size,
+    st.sort,
+    st.sortByNearMe,
+    st.syncToViewport,
+    st.viewportBounds,
+    st.routesOverlayVisible,
+    st.placesOverlayVisible,
+  ]);
 
   useEffect(() => {
     if (index && !indexLoading && resultKeys.length === 0 && st.filter.query.trim()) {
@@ -666,8 +850,18 @@ export function App() {
       .filter((s): s is NonNullable<typeof s> => Boolean(s));
   }, [index, pageKeys]);
 
+  const clearActiveSelection = useCallback(() => {
+    detailReqIdRef.current += 1;
+    st.closeDrawer();
+    setDetail(null);
+    setDetailError(null);
+    setDetailLoading(false);
+    mapRef.current?.clearSelection();
+  }, [st]);
+
   const handlePanelChange = (next: PanelSection) => {
     st.panel = next;
+    clearActiveSelection();
     if (next === 'conditions') {
       st.conditionsOverlayVisible = true;
       setConditionsStatus({ kind: 'loading' });
@@ -682,8 +876,32 @@ export function App() {
       mapRef.current?.setRepairLayer(true);
       ensureRepairLoaded();
     }
-    syncUrl(null, next);
+    syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
     bump();
+  };
+
+  const handleRetryLayer = (layer: LazyLayerId) => {
+    setLayerErrors((prev) => {
+      const next = { ...prev };
+      delete next[layer];
+      return next;
+    });
+    mapRef.current?.retryLayer?.(layer);
+    if (layer === 'fuel') {
+      setFuelLoaded(false);
+      setFuelError(null);
+      ensureFuelLoaded();
+    } else if (layer === 'repair') {
+      setRepairLoaded(false);
+      setRepairError(null);
+      ensureRepairLoaded();
+    }
+  };
+
+  const LAYER_LABELS: Record<LazyLayerId, string> = {
+    fuel: 'Fuel stops',
+    repair: 'Repair shops',
+    dead_zones: 'No Cell (FCC)',
   };
 
   const handleToggleSave = (key: ObjectKey) => {
@@ -701,7 +919,7 @@ export function App() {
     setDetailError(null);
     setDetailLoading(false);
     mapRef.current?.clearSelection();
-    syncUrl(null, st.panel);
+    syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
     bump();
     if (prevKey) {
       window.setTimeout(() => {
@@ -724,16 +942,108 @@ export function App() {
     setConsent(next);
   };
 
-  const startTownOptions = useMemo(() => {
-    if (!index) return [];
-    const towns = new Set<string>();
-    for (const o of index.objects) {
-      if (o.key.kind === 'route' && o.start_town?.trim()) {
-        towns.add(o.start_town.trim());
+  const handleZipSubmit = useCallback(
+    async (rawZip: string, radius: RadiusMi) => {
+      const trimmed = rawZip.trim();
+      if (!/^\d{5}$/.test(trimmed)) {
+        setNearMeError('Enter a 5-digit Texas ZIP code (for example, 78701).');
+        return;
       }
+      try {
+        const table = await loadTexasZipTable();
+        const res = lookupZipInTable(trimmed, table);
+        if (!res.ok) {
+          setNearMeError(res.message);
+          return;
+        }
+        setNearMeError(null);
+        st.setOrigin(res.coords, res.zip, radius);
+        mapRef.current?.setUserLocation(res.coords[1], res.coords[0], 0);
+        if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+        bump();
+      } catch {
+        setNearMeError('Could not load the offline ZIP table right now.');
+      }
+    },
+    [st, isHero, bump],
+  );
+
+  const handleSearchSelectItem = useCallback(
+    (item: SearchIndexItem) => {
+      if (item.kind === 'route' || item.kind === 'place') {
+        st.panel = 'catalog';
+        st.setKind(item.kind);
+        handleSelect({ kind: item.kind, id: item.id });
+      } else if (item.kind === 'alert') {
+        handlePanelChange('conditions');
+      } else {
+        window.location.href = item.url;
+      }
+    },
+    [st, handleSelect],
+  );
+
+  const routeCatalog = useMemo(
+    () => (index ? index.objects.filter((o) => o.key.kind === 'route') : []),
+    [index],
+  );
+  const placeCatalog = useMemo(
+    () => (index ? index.objects.filter((o) => o.key.kind === 'place') : []),
+    [index],
+  );
+
+  const routeOptionCounts = useMemo(
+    () =>
+      countRouteOptions(routeCatalog, {
+        query: st.filter.query,
+        distBucket: st.filter.distBucket,
+        characters: st.filter.characters,
+        surface: st.filter.surface,
+        origin: st.sortByNearMe ? st.userLocation : null,
+        radiusMi: st.filter.radiusMi,
+      }),
+    [routeCatalog, st.filterGeneration, st.sortByNearMe, st.userLocation],
+  );
+
+  const placeCatOptions: CountedOption<string>[] = useMemo(() => {
+    const cats = Array.from(
+      new Set(
+        placeCatalog
+          .map((p) => p.place_category?.toLowerCase())
+          .filter((c): c is string => Boolean(c)),
+      ),
+    ).sort();
+    return cats.map((cat) => {
+      const count = filterPlaces(placeCatalog, {
+        query: st.filter.query,
+        placeCategories: [cat],
+        town: st.filter.town,
+        origin: st.sortByNearMe ? st.userLocation : null,
+        radiusMi: st.filter.radiusMi,
+      }).length;
+      return { value: cat, label: placeCategoryLabel(cat), count, disabled: count === 0 };
+    });
+  }, [placeCatalog, st.filterGeneration, st.sortByNearMe, st.userLocation]);
+
+  const townOptions: CountedOption<string>[] = useMemo(() => {
+    const towns = new Set<string>();
+    for (const p of placeCatalog) {
+      const t = p.town ?? normalizePlaceTown(p.address);
+      if (t) towns.add(t);
     }
-    return Array.from(towns).sort((a, b) => a.localeCompare(b));
-  }, [index]);
+    return Array.from(towns)
+      .sort((a, b) => a.localeCompare(b))
+      .map((town) => {
+        const count = filterPlaces(placeCatalog, {
+          query: st.filter.query,
+          placeCategories: st.filter.kind === 'place' ? st.filter.categories : [],
+          town,
+          origin: st.sortByNearMe ? st.userLocation : null,
+          radiusMi: st.filter.radiusMi,
+        }).length;
+        return { value: town, label: town, count, disabled: count === 0 };
+      });
+  }, [placeCatalog, st.filterGeneration, st.sortByNearMe, st.userLocation]);
 
   const sharedControlsProps = {
     panel: st.panel,
@@ -742,22 +1052,36 @@ export function App() {
     categories: st.filter.categories,
     minDistance: st.filter.minDistanceMi,
     maxDistance: st.filter.maxDistanceMi,
-    startTown: st.filter.startTown,
-    startTownOptions,
+    distBucket: st.filter.distBucket,
+    characters: st.filter.characters,
+    surface: st.filter.surface,
+    town: st.filter.town,
+    townOptions,
+    distOptions: routeOptionCounts.distOptions,
+    charOptions: routeOptionCounts.charOptions,
+    surfaceOptions: routeOptionCounts.surfaceOptions,
+    placeCatOptions,
     savedOnly: st.filter.savedOnly,
     nearbyRoutes: st.nearbyRoutesVisible,
     hasPendingBounds: st.pendingBounds !== null,
     hasAppliedBounds: st.filter.appliedBounds !== null,
+    syncToViewport: st.syncToViewport,
     isNearMe: st.sortByNearMe,
     hasUserLocation: st.userLocation !== null,
+    activeZip: st.activeZip,
+    radiusMi: st.filter.radiusMi,
+    nearMeError,
     sort: st.sort,
     onPanelChange: handlePanelChange,
     onKindChange: (kind: 'route' | 'place' | 'road') => {
       st.setKind(kind);
+      clearActiveSelection();
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
       bump();
     },
     onQueryChange: (q: string) => {
       st.setQuery(q);
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, true);
       bump();
     },
     onCategoryToggle: (cat: string) => {
@@ -767,14 +1091,35 @@ export function App() {
         : [...st.filter.categories, cat];
       st.setCategories(next);
       trackFilterApply(cat);
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
       bump();
     },
     onMileageChange: (min: number | null, max: number | null) => {
       st.setMileage(min, max);
       bump();
     },
-    onStartTownChange: (town: string | null) => {
-      st.setStartTown(town);
+    onDistBucketChange: (bucket: DistanceBucket | null) => {
+      st.setDistBucket(bucket);
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+      bump();
+    },
+    onCharacterToggle: (char: RideCharacter) => {
+      const exists = st.filter.characters.includes(char);
+      const next = exists
+        ? st.filter.characters.filter((c) => c !== char)
+        : [...st.filter.characters, char];
+      st.setCharacters(next);
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+      bump();
+    },
+    onSurfaceChange: (surface: SurfaceFilter | null) => {
+      st.setSurface(surface);
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+      bump();
+    },
+    onTownChange: (town: string | null) => {
+      st.setTown(town);
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
       bump();
     },
     onSavedToggle: (savedOnly: boolean) => {
@@ -793,11 +1138,30 @@ export function App() {
       st.clearBounds();
       bump();
     },
+    onToggleViewportSync: () => {
+      st.syncToViewport = !st.syncToViewport;
+      bump();
+    },
     onClearFilters: () => {
+      setNearMeError(null);
       st.clearFilters();
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
       bump();
     },
     onLocateMe: () => mapRef.current?.locateUser(),
+    onZipSubmit: handleZipSubmit,
+    onRadiusChange: (radius: RadiusMi) => {
+      st.setRadius(radius);
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+      bump();
+    },
+    onClearOrigin: () => {
+      setNearMeError(null);
+      st.setOrigin(null, null, null);
+      mapRef.current?.clearUserLocation();
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+      bump();
+    },
     onToggleNearMe: () => {
       st.setSortByNearMe(!st.sortByNearMe);
       bump();
@@ -808,6 +1172,17 @@ export function App() {
     },
   };
 
+  const handleToggleDeadZones = useCallback(
+    (next?: boolean) => {
+      const target = typeof next === 'boolean' ? next : !st.deadZonesLayerVisible;
+      st.deadZonesLayerVisible = target;
+      mapRef.current?.setDeadZonesLayer(target);
+      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+      bump();
+    },
+    [bump, isHero, st],
+  );
+
   const renderPanelContent = (prefix: 'desktop' | 'mobile') => {
     if (st.selectedKey) {
       return (
@@ -817,11 +1192,13 @@ export function App() {
           error={detailError}
           saved={st.savedKeys.has(objectKeyStr(st.selectedKey))}
           hasReturnRoute={st.returnRouteKey !== null}
+          deadZonesVisible={st.deadZonesLayerVisible}
+          onToggleDeadZones={handleToggleDeadZones}
           conditionsAlerts={conditionsAlerts}
           onBack={handleBack}
           onBackToRoute={() => {
             st.restoreBackToRoute();
-            syncUrl(st.selectedKey, st.panel);
+            syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
             if (st.selectedKey) loadDetail(st.selectedKey);
             bump();
           }}
@@ -910,10 +1287,29 @@ export function App() {
         unavailableKeys={unavailableKeys}
         userLocation={st.userLocation}
         savedOnly={st.filter.savedOnly}
+        layerVisible={
+          st.filter.kind === 'place' ? st.placesOverlayVisible : st.routesOverlayVisible
+        }
+        viewportSynced={st.syncToViewport && st.viewportBounds !== null && !st.filter.appliedBounds}
         catalogPlacesCount={catalogPlacesCount}
         routeAlertCounts={routeAlertCounts}
         onRetry={loadIndex}
         onSelect={handleSelect}
+        onHover={(key) => mapRef.current?.setHoveredKey?.(key)}
+        onEnableLayer={() => {
+          if (st.filter.kind === 'place') {
+            st.placesOverlayVisible = true;
+          } else {
+            st.routesOverlayVisible = true;
+            mapRef.current?.setRoutesVisible(true);
+          }
+          if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+          bump();
+        }}
+        onDisableViewportSync={() => {
+          st.syncToViewport = false;
+          bump();
+        }}
         onToggleSave={handleToggleSave}
         onClearFilters={() => {
           st.clearFilters();
@@ -958,8 +1354,240 @@ export function App() {
     st.repairLayerVisible,
   ].filter(Boolean).length;
 
+  const fullMapHref = buildMapHref({
+    viewport: mapRef.current?.getCenterZoom?.() ?? null,
+    tab: urlTabFromState(st),
+    layers: buildLayerFlags(st),
+    query: st.filter.query,
+    zip: st.activeZip,
+    near: !st.activeZip && st.sortByNearMe ? st.userLocation : null,
+    radiusMi: st.filter.radiusMi,
+    distBucket: st.filter.distBucket,
+    characters: st.filter.characters,
+    surface: st.filter.surface,
+    placeCategories: st.filter.kind === 'place' ? st.filter.categories : [],
+    town: st.filter.town,
+    selection: st.selectedKey,
+  });
+
+  const layersControlJsx = (
+    <div class="map-layers-control">
+      <div class="map-layers-trigger-row">
+        <button
+          type="button"
+          class={layersOpen ? 'btn-map-layers is-open' : 'btn-map-layers'}
+          aria-expanded={layersOpen ? 'true' : 'false'}
+          aria-controls="map-layers-popover"
+          onClick={() => setLayersOpen((v) => !v)}
+        >
+          Layers ({activeLayerCount})
+        </button>
+        {!isHero && (
+          <button
+            type="button"
+            class={st.deadZonesLayerVisible ? 'btn-map-nocell is-active' : 'btn-map-nocell'}
+            aria-pressed={st.deadZonesLayerVisible ? 'true' : 'false'}
+            title="Show FCC cellular dead zones along catalog routes"
+            onClick={() => handleToggleDeadZones()}
+          >
+            <span aria-hidden="true">📵</span> No Cell
+          </button>
+        )}
+        {isHero && (
+          <a class="btn-open-full-map" href={fullMapHref}>
+            Open the full map <span aria-hidden="true">↗</span>
+          </a>
+        )}
+        {!isHero && st.viewportBounds && (
+          <button
+            type="button"
+            class="btn-map-reset"
+            onClick={() => mapRef.current?.fitBounds(flatToNestedBounds(st.viewportBounds!))}
+          >
+            Reset view
+          </button>
+        )}
+      </div>
+      {layersOpen && (
+        <div
+          id="map-layers-popover"
+          class="map-layers-popover"
+          role="group"
+          aria-label="Map layers"
+        >
+          <label class="layer-check-row">
+            <input
+              type="checkbox"
+              checked={st.routesOverlayVisible}
+              onChange={() => {
+                st.routesOverlayVisible = !st.routesOverlayVisible;
+                mapRef.current?.setRoutesVisible(st.routesOverlayVisible);
+                if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+                bump();
+              }}
+            />
+            <span>Rides</span>
+          </label>
+          <label class="layer-check-row">
+            <input
+              type="checkbox"
+              checked={st.placesOverlayVisible}
+              onChange={() => {
+                st.placesOverlayVisible = !st.placesOverlayVisible;
+                if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+                bump();
+              }}
+            />
+            <span>Stops</span>
+          </label>
+          <label class="layer-check-row">
+            <input
+              type="checkbox"
+              checked={st.conditionsOverlayVisible}
+              onChange={() => {
+                st.conditionsOverlayVisible = !st.conditionsOverlayVisible;
+                mapRef.current?.setConditions(
+                  st.conditionsOverlayVisible,
+                  st.conditionsFilter,
+                  false,
+                  st.conditionsOverlayVisible,
+                );
+                if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+                bump();
+              }}
+            />
+            <span>{alertCount > 0 ? `Road Alerts (${alertCount})` : 'Road Alerts'}</span>
+          </label>
+          <label class="layer-check-row">
+            <input
+              type="checkbox"
+              checked={st.hillCountryVisible}
+              onChange={() => {
+                st.hillCountryVisible = !st.hillCountryVisible;
+                mapRef.current?.setHillCountry(st.hillCountryVisible);
+                bump();
+              }}
+            />
+            <span>Hill Country</span>
+          </label>
+          <label class="layer-check-row">
+            <input
+              type="checkbox"
+              checked={st.fuelLayerVisible}
+              onChange={() => {
+                st.fuelLayerVisible = !st.fuelLayerVisible;
+                mapRef.current?.setFuelLayer(st.fuelLayerVisible);
+                if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+                bump();
+              }}
+            />
+            <span>Fuel{layerErrors.fuel ? ' (failed)' : ''}</span>
+          </label>
+          <label class="layer-check-row">
+            <input
+              type="checkbox"
+              checked={st.deadZonesLayerVisible}
+              onChange={() => handleToggleDeadZones()}
+            />
+            <span>No Cell (FCC){layerErrors.dead_zones ? ' (failed)' : ''}</span>
+          </label>
+          <label class="layer-check-row">
+            <input
+              type="checkbox"
+              checked={st.repairLayerVisible}
+              onChange={() => {
+                st.repairLayerVisible = !st.repairLayerVisible;
+                mapRef.current?.setRepairLayer(st.repairLayerVisible);
+                if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+                bump();
+              }}
+            />
+            <span>Repair{layerErrors.repair ? ' (failed)' : ''}</span>
+          </label>
+        </div>
+      )}
+    </div>
+  );
+
+  if (isHero) {
+    return (
+      <div class="hero-map-app" id="hero-map-app">
+        <div id="map-canvas" class="map-canvas" />
+        {layersControlJsx}
+        {st.deadZonesLayerVisible && (
+          <div class="nocell-legend-pill" role="region" aria-label="Cellular dead zones legend">
+            <span class="nocell-legend-item">
+              <span class="nocell-swatch is-noservice" aria-hidden="true" />
+              No 4G/5G zone
+            </span>
+            <span class="nocell-legend-item">
+              <span class="nocell-swatch is-weak" aria-hidden="true" />
+              Weak / 1 carrier
+            </span>
+            <button
+              type="button"
+              class="btn-nocell-fit"
+              onClick={() => mapRef.current?.fitDeadZones?.()}
+            >
+              Show zones
+            </button>
+            <a
+              class="nocell-legend-src"
+              href="https://broadbandmap.fcc.gov/location-summary/mobile"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              FCC BDC ↗
+            </a>
+          </div>
+        )}
+        {Object.entries(layerErrors).length > 0 && (
+          <div class="layer-error-stack" role="alert" aria-live="assertive">
+            {(Object.entries(layerErrors) as [LazyLayerId, string][]).map(([layer, msg]) => (
+              <div key={layer} class="layer-error-banner">
+                <span class="warning-text">
+                  Could not load {LAYER_LABELS[layer]} layer ({msg}).
+                </span>
+                <button type="button" class="btn-retry-layer" onClick={() => handleRetryLayer(layer)}>
+                  Retry
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {st.selectedKey && (
+          <aside class="hero-map-drawer" aria-label="Selected item details">
+            <Details
+              detail={detail}
+              loading={detailLoading}
+              error={detailError}
+              saved={st.savedKeys.has(objectKeyStr(st.selectedKey))}
+              hasReturnRoute={st.returnRouteKey !== null}
+              deadZonesVisible={st.deadZonesLayerVisible}
+              onToggleDeadZones={handleToggleDeadZones}
+              conditionsAlerts={conditionsAlerts}
+              onBack={handleBack}
+              onBackToRoute={() => {
+                st.restoreBackToRoute();
+                if (st.selectedKey) loadDetail(st.selectedKey);
+                bump();
+              }}
+              onRetry={() => st.selectedKey && loadDetail(st.selectedKey)}
+              onToggleSave={() => st.selectedKey && handleToggleSave(st.selectedKey)}
+              onSelectPlace={handleSelectPlaceFromRoute}
+              onFocusAlert={(lat, lon, id) => {
+                setActiveAlertId(id);
+                mapRef.current?.focusCondition(lat, lon, id);
+              }}
+            />
+          </aside>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div class="app-layout" id="app">
+    <div class="app-layout is-full" id="app">
       <header class="site-header map-site-header">
         <div class="site-header-inner map-site-header-inner">
           <a href="/" class="brand-link">
@@ -968,30 +1596,66 @@ export function App() {
             </span>
             <span>Ride Atlas</span>
           </a>
+          <div class="header-search-slot map-header-search">
+            <SearchBox
+              id="map-header-search"
+              variant="header"
+              placeholder="Search rides, 1431, towns, alerts…"
+              onZipSubmit={(zip) => handleZipSubmit(zip, st.filter.radiusMi ?? 50)}
+              onSelectItem={handleSearchSelectItem}
+            />
+          </div>
           <nav class="site-nav map-site-nav" aria-label="Main navigation">
-            <a href="/" class="nav-link">
-              Home
+            <a href="/map/" class="nav-link is-active" aria-current="page">
+              Map
             </a>
             <a href="/routes/" class="nav-link">
-              Routes
+              Rides
             </a>
             <a href="/places/" class="nav-link">
-              Places
+              Stops
             </a>
             <a href="/alerts/" class="nav-link">
-              Alerts
+              Road Alerts
             </a>
             <a href="/blog/" class="nav-link">
               Blog
             </a>
-            <a href="/about/" class="nav-link">
-              About
+          </nav>
+          <button
+            type="button"
+            class="btn-mobile-menu"
+            aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileNavOpen ? 'true' : 'false'}
+            aria-controls="map-mobile-nav-drawer"
+            onClick={() => setMobileNavOpen((v) => !v)}
+          >
+            Menu
+          </button>
+        </div>
+        {mobileNavOpen && (
+          <nav
+            id="map-mobile-nav-drawer"
+            class="mobile-nav-drawer"
+            aria-label="Mobile navigation"
+          >
+            <a href="/map/" class="mobile-nav-link is-active" aria-current="page">
+              Map
             </a>
-            <a href="/map/" class="nav-cta is-active" aria-current="page">
-              Explore Map
+            <a href="/routes/" class="mobile-nav-link">
+              Rides
+            </a>
+            <a href="/places/" class="mobile-nav-link">
+              Stops
+            </a>
+            <a href="/alerts/" class="mobile-nav-link">
+              Road Alerts
+            </a>
+            <a href="/blog/" class="mobile-nav-link">
+              Blog
             </a>
           </nav>
-        </div>
+        )}
       </header>
       <div class="app-body">
         <aside class="sidebar" aria-label="Catalog Navigation">
@@ -999,6 +1663,9 @@ export function App() {
           {renderPanelContent('desktop')}
           <footer class="sidebar-footer">
             <div class="sidebar-footer-links">
+              <a href="/about/">About</a>
+              <a href="/how-to-use-gpx/">How to use GPX</a>
+              <a href="/sources/">Data Sources</a>
               <a
                 class="project-report-bug-link"
                 href="https://github.com/vfedoroff/central-texas-motocycle-routes-map/issues/new"
@@ -1029,126 +1696,69 @@ export function App() {
 
         <main class="map-container" id="map-root">
           <div id="map-canvas" class="map-canvas" />
-          <div class="map-layers-control">
-            <div class="map-layers-trigger-row">
+          {layersControlJsx}
+          {st.deadZonesLayerVisible && (
+            <div class="nocell-legend-pill" role="region" aria-label="Cellular dead zones legend">
+              <span class="nocell-legend-item">
+                <span class="nocell-swatch is-noservice" aria-hidden="true" />
+                No 4G/5G zone
+              </span>
+              <span class="nocell-legend-item">
+                <span class="nocell-swatch is-weak" aria-hidden="true" />
+                Weak / 1 carrier
+              </span>
               <button
                 type="button"
-                class={layersOpen ? 'btn-map-layers is-open' : 'btn-map-layers'}
-                aria-expanded={layersOpen ? 'true' : 'false'}
-                aria-controls="map-layers-popover"
-                onClick={() => setLayersOpen((v) => !v)}
+                class="btn-nocell-fit"
+                onClick={() => mapRef.current?.fitDeadZones?.()}
               >
-                Layers ({activeLayerCount})
+                Show zones
               </button>
-              {st.viewportBounds && (
-                <button
-                  type="button"
-                  class="btn-map-reset"
-                  onClick={() => mapRef.current?.fitBounds(flatToNestedBounds(st.viewportBounds!))}
-                >
-                  Reset view
-                </button>
-              )}
-            </div>
-            {layersOpen && (
-              <div
-                id="map-layers-popover"
-                class="map-layers-popover"
-                role="group"
-                aria-label="Map layers"
+              <a
+                class="nocell-legend-src"
+                href="https://broadbandmap.fcc.gov/location-summary/mobile"
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                <label class="layer-check-row">
-                  <input
-                    type="checkbox"
-                    checked={st.routesOverlayVisible}
-                    onChange={() => {
-                      st.routesOverlayVisible = !st.routesOverlayVisible;
-                      mapRef.current?.setRoutesVisible(st.routesOverlayVisible);
-                      bump();
-                    }}
-                  />
-                  <span>Routes</span>
-                </label>
-                <label class="layer-check-row">
-                  <input
-                    type="checkbox"
-                    checked={st.placesOverlayVisible || st.filter.kind === 'place'}
-                    disabled={st.filter.kind === 'place'}
-                    onChange={() => {
-                      st.placesOverlayVisible = !st.placesOverlayVisible;
-                      bump();
-                    }}
-                  />
-                  <span>Stops &amp; Places</span>
-                </label>
-                <label class="layer-check-row">
-                  <input
-                    type="checkbox"
-                    checked={st.conditionsOverlayVisible}
-                    onChange={() => {
-                      st.conditionsOverlayVisible = !st.conditionsOverlayVisible;
-                      mapRef.current?.setConditions(
-                        st.conditionsOverlayVisible,
-                        st.conditionsFilter,
-                        false,
-                        st.conditionsOverlayVisible,
-                      );
-                      bump();
-                    }}
-                  />
-                  <span>{alertCount > 0 ? `Road Alerts (${alertCount})` : 'Road Alerts'}</span>
-                </label>
-                <label class="layer-check-row">
-                  <input
-                    type="checkbox"
-                    checked={st.hillCountryVisible}
-                    onChange={() => {
-                      st.hillCountryVisible = !st.hillCountryVisible;
-                      mapRef.current?.setHillCountry(st.hillCountryVisible);
-                      bump();
-                    }}
-                  />
-                  <span>Hill Country</span>
-                </label>
-                <label class="layer-check-row">
-                  <input
-                    type="checkbox"
-                    checked={st.fuelLayerVisible}
-                    onChange={() => {
-                      st.fuelLayerVisible = !st.fuelLayerVisible;
-                      mapRef.current?.setFuelLayer(st.fuelLayerVisible);
-                      bump();
-                    }}
-                  />
-                  <span>Fuel</span>
-                </label>
-                <label class="layer-check-row">
-                  <input
-                    type="checkbox"
-                    checked={st.deadZonesLayerVisible}
-                    onChange={() => {
-                      st.deadZonesLayerVisible = !st.deadZonesLayerVisible;
-                      mapRef.current?.setDeadZonesLayer(st.deadZonesLayerVisible);
-                      bump();
-                    }}
-                  />
-                  <span>No Cell (FCC)</span>
-                </label>
-                <label class="layer-check-row">
-                  <input
-                    type="checkbox"
-                    checked={st.repairLayerVisible}
-                    onChange={() => {
-                      st.repairLayerVisible = !st.repairLayerVisible;
-                      mapRef.current?.setRepairLayer(st.repairLayerVisible);
-                      bump();
-                    }}
-                  />
-                  <span>Repair</span>
-                </label>
-              </div>
-            )}
-          </div>
+                FCC BDC ↗
+              </a>
+            </div>
+          )}
+
+          {Object.entries(layerErrors).length > 0 && (
+            <div class="layer-error-stack" role="alert" aria-live="assertive">
+              {(Object.entries(layerErrors) as [LazyLayerId, string][]).map(([layer, msg]) => (
+                <div key={layer} class="layer-error-banner">
+                  <span class="warning-text">
+                    Could not load {LAYER_LABELS[layer]} layer ({msg}).
+                  </span>
+                  <div class="layer-error-actions">
+                    <button
+                      type="button"
+                      class="btn-retry-layer"
+                      onClick={() => handleRetryLayer(layer)}
+                    >
+                      Retry
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-dismiss-layer-error"
+                      aria-label={`Dismiss ${LAYER_LABELS[layer]} error`}
+                      onClick={() =>
+                        setLayerErrors((prev) => {
+                          const next = { ...prev };
+                          delete next[layer];
+                          return next;
+                        })
+                      }
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {geometryWarning && (
             <div class="geometry-warning-banner" role="alert">

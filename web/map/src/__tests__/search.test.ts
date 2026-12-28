@@ -4,6 +4,7 @@ import {
   defaultCatalogFilter,
   filterPlacesOverlay,
   filterSummariesWithLocation,
+  placeGoogleMapsUrl,
   sortResultKeys,
   validateMileage,
 } from '../search';
@@ -105,5 +106,29 @@ describe('search', () => {
       { kind: 'place', id: 'overlook' },
     ]);
     expect(filterPlacesOverlay(sampleIndex, '', null, ['food'])).toEqual([]);
+  });
+
+  it('builds Google Maps URLs using exact coordinates for vague or rural addresses', () => {
+    expect(
+      placeGoogleMapsUrl('Regency Bridge ("Swinging Bridge")', 'CR 433 & CR 137, Mullin, TX 76864', [
+        -98.845833, 31.410278,
+      ]),
+    ).toBe('https://www.google.com/maps/search/?api=1&query=31.410278,-98.845833');
+
+    expect(
+      placeGoogleMapsUrl('Onion Creek Indian Fight', 'Near Brady, TX', [-99.21, 31.14]),
+    ).toBe('https://www.google.com/maps/search/?api=1&query=31.140000,-99.210000');
+
+    expect(
+      placeGoogleMapsUrl('Sam Houston (*Statue*)', '7600 TX-75, Huntsville, TX 77340', [
+        -95.512, 30.661,
+      ]),
+    ).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Sam Houston (Statue), 7600 TX-75, Huntsville, TX 77340')}`,
+    );
+
+    expect(placeGoogleMapsUrl('Test Lakeside Stop')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=Test%20Lakeside%20Stop%2C%20Texas',
+    );
   });
 });

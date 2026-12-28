@@ -28,6 +28,12 @@ fn make_place(id: &str, title: &str, coords: [f64; 2], place_id: Option<&str>) -
             address: None,
             google_place_id: place_id.map(String::from),
             photos_url: None,
+
+            hours: None,
+
+            phone: None,
+
+            website: None,
         },
         geometry: None,
     }
@@ -98,6 +104,7 @@ fn make_route_with_junctions(
             via: "Test Via".to_string(),
             geometry_path: format!("content/geometry/routes/{id}.geojson"),
             route_type: RouteType::Loop,
+            surface: None,
             navigation_junctions,
             stops: vec![],
         },

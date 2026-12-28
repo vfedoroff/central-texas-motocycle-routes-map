@@ -56,6 +56,8 @@ pub struct SiteConfig {
     #[serde(default)]
     pub featured_routes: Vec<String>,
     #[serde(default)]
+    pub default_author: Option<String>,
+    #[serde(default)]
     pub api_base_url: Option<String>,
 }
 
@@ -623,6 +625,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 waypoints,
                 via,
                 route_type,
+                surface,
                 navigation_junctions,
                 ..
             } => {
@@ -684,6 +687,23 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     .filter(|j| j.coordinates.is_some() && !j.label.trim().is_empty())
                     .map(|j| j.label.clone());
 
+                let route_curviness = crate::curviness::compute_route_curviness(coords);
+                let route_metrics_entry = route_metrics.routes.get(&obj.key.id);
+                let route_surface_kind = crate::index::derive_surface_kind(
+                    *surface,
+                    category,
+                    *distance_mi,
+                    route_metrics_entry
+                        .and_then(|m| m.surface.as_ref())
+                        .map(|s| s.unpaved_mi),
+                );
+                let route_est_min = crate::index::estimate_ride_time_min(
+                    *distance_mi,
+                    route_curviness.as_ref().map(|c| c.level),
+                    route_surface_kind,
+                );
+                let start_label_fallback = start_label
+                    .or_else(|| waypoints.first().filter(|w| !w.trim().is_empty()).cloned());
                 let detail = ObjectDetail {
                     schema_version: 1,
                     key: obj.key.clone(),
@@ -702,33 +722,25 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     category: Some(category.clone()),
                     color: Some(color.clone()),
                     distance_mi: Some(*distance_mi),
-                    curviness: crate::curviness::compute_route_curviness(coords),
-                    elevation: route_metrics
-                        .routes
-                        .get(&obj.key.id)
-                        .and_then(|m| m.elevation.clone()),
-                    fuel: route_metrics
-                        .routes
-                        .get(&obj.key.id)
-                        .and_then(|m| m.fuel.clone()),
-                    surface: route_metrics
-                        .routes
-                        .get(&obj.key.id)
-                        .and_then(|m| m.surface.clone()),
-                    water_crossings: route_metrics
-                        .routes
-                        .get(&obj.key.id)
-                        .and_then(|m| m.water_crossings.clone()),
-                    coverage: route_metrics
-                        .routes
-                        .get(&obj.key.id)
-                        .and_then(|m| m.coverage.clone()),
+                    curviness: route_curviness,
+                    elevation: route_metrics_entry.and_then(|m| m.elevation.clone()),
+                    fuel: route_metrics_entry.and_then(|m| m.fuel.clone()),
+                    surface: route_metrics_entry.and_then(|m| m.surface.clone()),
+                    water_crossings: route_metrics_entry.and_then(|m| m.water_crossings.clone()),
+                    coverage: route_metrics_entry.and_then(|m| m.coverage.clone()),
                     waypoints: Some(waypoints.clone()),
                     via: Some(via.clone()),
                     route_type: Some(*route_type),
-                    start_label,
+                    start_label: start_label_fallback,
+                    surface_kind: Some(route_surface_kind),
+                    estimated_ride_time_min: route_est_min,
                     place_category: None,
                     address: None,
+                    town: None,
+                    hours: None,
+                    phone: None,
+                    website: None,
+                    nearby_routes: Vec::new(),
                     photos_url: None,
                     author_note: obj.author_note.clone(),
                     navigation_links: crate::maps_links::google_maps_links(obj),
@@ -834,8 +846,15 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     via: None,
                     route_type: None,
                     start_label: None,
+                    surface_kind: None,
+                    estimated_ride_time_min: None,
                     place_category: None,
                     address: None,
+                    town: None,
+                    hours: None,
+                    phone: None,
+                    website: None,
+                    nearby_routes: Vec::new(),
                     photos_url: None,
                     author_note: obj.author_note.clone(),
                     navigation_links: crate::maps_links::google_maps_links(obj),
@@ -863,6 +882,9 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 coordinates,
                 address,
                 photos_url,
+                hours,
+                phone,
+                website,
                 ..
             } => {
                 let bounds = [
@@ -873,6 +895,29 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 ];
                 let related = resolve_related(&obj.related, &catalog);
                 let photos = process_photos(&obj.photos, &canonical_root, staging_root)?;
+                let nearby_routes = routes_by_place.remove(&obj.key.id).unwrap_or_default();
+                let nearby_route_backlinks: Vec<catalog_model::PlaceRouteBacklink> = nearby_routes
+                    .iter()
+                    .filter_map(|r| {
+                        let id = r
+                            .page_url
+                            .trim_matches('/')
+                            .strip_prefix("routes/")
+                            .unwrap_or("")
+                            .to_string();
+                        (!id.is_empty()).then(|| catalog_model::PlaceRouteBacklink {
+                            key: catalog_model::ObjectKey {
+                                kind: ObjectKind::Route,
+                                id,
+                            },
+                            title: r.title.clone(),
+                            page_url: r.page_url.clone(),
+                            color: r.color.clone(),
+                            distance_label: r.distance_label.clone(),
+                            relation_label: r.relation_label.clone(),
+                        })
+                    })
+                    .collect();
 
                 let detail = ObjectDetail {
                     schema_version: 1,
@@ -902,8 +947,15 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     via: None,
                     route_type: None,
                     start_label: None,
+                    surface_kind: None,
+                    estimated_ride_time_min: None,
                     place_category: Some(*place_category),
                     address: address.clone(),
+                    town: crate::index::normalize_place_town(address.as_deref()),
+                    hours: hours.clone(),
+                    phone: phone.clone(),
+                    website: website.clone(),
+                    nearby_routes: nearby_route_backlinks,
                     photos_url: photos_url.clone(),
                     author_note: obj.author_note.clone(),
                     navigation_links: crate::maps_links::google_maps_links(obj),
@@ -919,7 +971,6 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 // Static HTML page
                 let page_dir = staging_root.join(format!("places/{}", obj.key.id));
                 fs::create_dir_all(&page_dir)?;
-                let nearby_routes = routes_by_place.remove(&obj.key.id).unwrap_or_default();
                 let nearby_places = crate::pages::nearby_places_for_place(
                     &obj.key.id,
                     *coordinates,
@@ -974,15 +1025,21 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
 
     let overview_image_url = format!("/social/{}", overview_preview.jpg_filename);
     let home_og_image_url = Some(format!("{production_url}/social/overview.png"));
-    let home_html = crate::pages::render_home_page_with_overview(
-        production_url,
-        &catalog.objects,
-        &visible_posts,
-        &overview_image_url,
-        home_og_image_url,
-        &branding,
-    )?;
-    fs::write(staging_root.join("index.html"), home_html)?;
+    let default_author = site_config
+        .default_author
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("Ride Atlas");
+
+    let place_thumbs: std::collections::BTreeMap<String, String> = place_previews
+        .iter()
+        .map(|(id, p)| {
+            (
+                id.clone(),
+                format!("/social/places/{}", p.card_jpg_filename),
+            )
+        })
+        .collect();
 
     let routes_dir = staging_root.join("routes");
     fs::create_dir_all(&routes_dir)?;
@@ -996,15 +1053,6 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
 
     let places_dir = staging_root.join("places");
     fs::create_dir_all(&places_dir)?;
-    let place_thumbs: std::collections::BTreeMap<String, String> = place_previews
-        .iter()
-        .map(|(id, p)| {
-            (
-                id.clone(),
-                format!("/social/places/{}", p.card_jpg_filename),
-            )
-        })
-        .collect();
     let places_pages = crate::pages::render_places_index_pages(
         production_url,
         &catalog.objects,
@@ -1057,6 +1105,10 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
             kind: post.kind,
             title: post.title.clone(),
             summary: post.summary.clone(),
+            author: post
+                .author
+                .clone()
+                .or_else(|| Some(default_author.to_string())),
             published_on: post.published_on.clone(),
             updated_on: post.updated_on.clone(),
             pinned: post.pinned,
@@ -1080,6 +1132,10 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
             kind: post.kind,
             title: post.title.clone(),
             summary: post.summary.clone(),
+            author: post
+                .author
+                .clone()
+                .or_else(|| Some(default_author.to_string())),
             published_on: post.published_on.clone(),
             updated_on: post.updated_on.clone(),
             pinned: post.pinned,
@@ -1122,7 +1178,6 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         updated_on: String,
     }
     let mut agg_fuel: Vec<AggregatedFuel> = Vec::new();
-    let mut dead_zone_features = Vec::new();
 
     for obj in &catalog.objects {
         if obj.key.kind != ObjectKind::Route {
@@ -1170,30 +1225,6 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 }
             }
         }
-        if let Some(ref cov) = metrics.coverage {
-            for dz in &cov.dead_zones {
-                if dz.coordinates.len() >= 2 {
-                    dead_zone_features.push(json!({
-                        "type": "Feature",
-                        "geometry": {
-                            "type": "LineString",
-                            "coordinates": dz.coordinates
-                        },
-                        "properties": {
-                            "route_id": obj.key.id,
-                            "route_title": obj.title,
-                            "severity": dz.severity,
-                            "start_mi": dz.start_mi,
-                            "end_mi": dz.end_mi,
-                            "length_mi": dz.length_mi,
-                            "source": cov.source,
-                            "source_url": cov.source_url,
-                            "updated_on": cov.updated_on
-                        }
-                    }));
-                }
-            }
-        }
     }
 
     let fuel_features: Vec<_> = agg_fuel
@@ -1234,12 +1265,14 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
             "features": fuel_features
         }))?,
     )?;
-    fs::write(
+    let fcc_zones_path = crate::fcc_zones::ensure_fcc_zones_cache(
+        &canonical_root.join(".cache/fcc-coverage"),
+        &catalog.objects,
+    )
+    .context("Failed to prepare offline FCC H3 coverage zones cache")?;
+    fs::copy(
+        &fcc_zones_path,
         staging_root.join("data/cell-dead-zones.geojson"),
-        serde_json::to_string(&json!({
-            "type": "FeatureCollection",
-            "features": dead_zone_features
-        }))?,
     )?;
 
     // Copy & enrich curated motorcycle repair shops overlay (/data/repair-shops.geojson)
@@ -1387,7 +1420,95 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     let config_json = serde_json::to_string(&client_config)?;
     fs::write(staging_root.join("data/site-config.json"), &config_json)?;
 
-    // 10. Compose UI assets if ui_dir provided
+    // 9b. Copy offline Texas ZIP centroids from .cache/census-zips/ (downloading on cache miss)
+    let tx_zips_path =
+        crate::zips::ensure_tx_zips_cache(&canonical_root.join(".cache/census-zips"))
+            .context("Failed to prepare offline Texas ZIP centroid cache")?;
+    fs::copy(&tx_zips_path, staging_root.join("data/tx-zips.json"))?;
+
+    // 9c. Emit unified site-wide search index (/search-index.json)
+    let search_index =
+        crate::index::build_search_index(&index, &manual_conditions.advisories, &visible_posts);
+    fs::write(
+        staging_root.join("search-index.json"),
+        serde_json::to_string(&search_index)?,
+    )?;
+
+    // 9d. Emit /how-to-use-gpx/ static guide page
+    let gpx_guide_dir = staging_root.join("how-to-use-gpx");
+    fs::create_dir_all(&gpx_guide_dir)?;
+    let gpx_guide_html =
+        crate::pages::render_how_to_use_gpx_page_with_branding(production_url, &branding)?;
+    fs::write(gpx_guide_dir.join("index.html"), gpx_guide_html)?;
+
+    // 9e. Emit /build-info.json for production freshness verification
+    let route_count = catalog
+        .objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Route)
+        .count();
+    let place_count = catalog
+        .objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Place)
+        .count();
+    let git_sha = std::process::Command::new("git")
+        .args(["rev-parse", "--short", "HEAD"])
+        .current_dir(&canonical_root)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+    let fcc_meta = crate::fcc_zones::read_fcc_zones_metadata(
+        &canonical_root.join(".cache/fcc-coverage").join(
+            crate::fcc_zones::cache_filename_for_objects(&catalog.objects),
+        ),
+    );
+    let zips_meta = crate::zips::read_tx_zips_metadata(&canonical_root.join(".cache/census-zips"));
+    let route_metrics_updated_on = route_metrics
+        .routes
+        .values()
+        .flat_map(|m| {
+            [
+                m.elevation.as_ref().map(|x| x.updated_on.as_str()),
+                m.fuel.as_ref().map(|x| x.updated_on.as_str()),
+                m.surface.as_ref().map(|x| x.updated_on.as_str()),
+                m.water_crossings.as_ref().map(|x| x.updated_on.as_str()),
+                m.coverage.as_ref().map(|x| x.updated_on.as_str()),
+            ]
+        })
+        .flatten()
+        .filter(|s| !s.is_empty())
+        .max()
+        .map(ToOwned::to_owned);
+    let build_info = json!({
+        "route_count": route_count,
+        "place_count": place_count,
+        "post_count": visible_posts.len(),
+        "advisory_count": manual_conditions.advisories.len(),
+        "environment": build_config.environment,
+        "git_sha": git_sha,
+        "datasets": {
+            "fcc_h3_zones": {
+                "fetched_on": fcc_meta.as_ref().and_then(|m| m.fetched_on.clone()),
+                "source_edited_on": fcc_meta.as_ref().and_then(|m| m.source_edited_on.clone()),
+                "resolution": fcc_meta.as_ref().map(|m| m.resolution).unwrap_or(7),
+            },
+            "census_tx_zips": {
+                "dataset_year": zips_meta.dataset_year,
+                "fetched_on": zips_meta.fetched_on,
+            },
+            "route_metrics_updated_on": route_metrics_updated_on,
+        },
+    });
+    fs::write(
+        staging_root.join("build-info.json"),
+        serde_json::to_string_pretty(&build_info)?,
+    )?;
+
+    // 10. Compose UI assets if ui_dir provided, and capture map_head_assets for Home hero map
+    let mut map_head_assets = String::new();
+    let mut widgets_script_url = String::new();
     if let Some(ui_dir) = &build_config.ui_dir {
         if ui_dir.exists() {
             if ui_dir.is_symlink() || !ui_dir.canonicalize()?.starts_with(&canonical_root) {
@@ -1401,10 +1522,41 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 production_url,
                 &catalog.objects,
             )?;
+            let ui_index = fs::read_to_string(ui_dir.join("index.html"))?;
+            map_head_assets = extract_head_assets(&ui_index)?;
+            if let Ok(entries) = fs::read_dir(staging_root.join("app")) {
+                for entry in entries.flatten() {
+                    let fname = entry.file_name().to_string_lossy().to_string();
+                    if fname.starts_with("site-widgets-") && fname.ends_with(".js") {
+                        fs::copy(entry.path(), staging_root.join("app/site-widgets.js"))?;
+                        widgets_script_url = format!("/app/{fname}");
+                        break;
+                    }
+                }
+            }
         } else {
             bail!("Provided ui_dir does not exist: '{}'", ui_dir.display());
         }
     }
+
+    // 10b. Render Home page (/) with the live shared hero map & data-driven landing sections
+    let home_html = crate::pages::render_home_page_full(
+        production_url,
+        &catalog.objects,
+        &site_config.featured_routes,
+        &visible_posts,
+        &route_previews,
+        &place_thumbs,
+        &overview_image_url,
+        home_og_image_url,
+        manual_conditions.advisories.len(),
+        &map_head_assets,
+        &config_json,
+        &widgets_script_url,
+        default_author,
+        &branding,
+    )?;
+    fs::write(staging_root.join("index.html"), home_html)?;
 
     // 11. Generate PWA assets and offline route packs if PWA is enabled
     if site_config.pwa.enabled {

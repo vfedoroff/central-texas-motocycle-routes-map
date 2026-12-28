@@ -33,9 +33,10 @@ test.describe('object selection and details', () => {
     expect(sharePosition!.y).toBeGreaterThan(summaryPosition!.y + summaryPosition!.height);
     expect(sharePosition!.y + sharePosition!.height).toBeLessThanOrEqual(distancePosition!.y);
 
-    // Page link
+    // Page link to standalone SEO route page is visible
     const pageLink = panel.locator('.detail-page-link');
-    await expect(pageLink).toHaveCount(0);
+    await expect(pageLink).toBeVisible();
+    await expect(pageLink).toHaveAttribute('href', '/routes/the-three-twisted-sisters-circuit/');
     await expect(panel.getByRole('button', { name: 'Share ride', exact: true })).toBeVisible();
 
     // GPX download link is directly visible in primary actions
@@ -488,8 +489,11 @@ test.describe('object selection and details', () => {
     expect(routeUrl.searchParams.has('destination')).toBeTruthy();
     await expect(navSection.locator('.nav-start-explainer')).toHaveCount(0);
 
-    // GPX and GeoJSON downloads are visible without hidden disclosure
+    // GPX download is visible in primary actions; GeoJSON is demoted inside Raw map data disclosure
     await expect(panel.locator('.detail-gpx-download')).toBeVisible();
+    const rawDataDetails = panel.locator('.detail-advanced-exports');
+    await expect(rawDataDetails).toBeVisible();
+    await rawDataDetails.locator('summary').click();
     await expect(panel.locator('.detail-geojson-download')).toBeVisible();
 
     // GPX exports remain available without a separate offline-pack control.
@@ -535,7 +539,7 @@ test.describe('object selection and details', () => {
     await page.goto(copiedText);
     await expect(page).toHaveURL(/\/routes\/the-three-twisted-sisters-circuit\/$/);
     await expect(page.locator('h1')).toContainText('The Three Twisted Sisters');
-    await page.getByRole('link', { name: 'Open on interactive map' }).click();
+    await page.getByRole('link', { name: 'Open on map' }).click();
     await expect(page).toHaveURL(/\/map\/\?kind=route&id=the-three-twisted-sisters-circuit/);
     const newPanel = getPanel(page, isMobile);
     await expect(newPanel.locator('.detail-view')).toBeVisible();
