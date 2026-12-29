@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "dahlia-cafe",
+  "title": "Dahlia Cafe",
+  "summary": "Country cooking from scratch on RM 1869 in Liberty Hill — chicken-fried steak, weekend brunch and whole pies, with a big shaded patio.",
+  "body_markdown": "Dahlia Cafe sits on Ranch Road 1869 in Liberty Hill, just west of US 183 and the TX-29 junction. The cafe describes its cooking as dressed-up country cooking made from scratch; the menu runs to chicken-fried steak, shrimp and cheesy grits, burgers and whole pies — buttermilk, chocolate chess, bourbon pecan and peanut butter. Brunch has its own menu on Saturday (8 AM–2 PM) and Sunday (8 AM–4 PM), and the shaded patio hosts live music on Friday and Saturday evenings in season. Hours: Mon–Thu 11 AM–8 PM, Fri 11 AM–9 PM, Sat 8 AM–9 PM, Sun 8 AM–4 PM.\n\nNearest town: Liberty Hill.",
+  "tags": [
+    "food",
+    "liberty-hill"
+  ],
+  "sources": [
+    {
+      "title": "Dahlia Cafe — official site",
+      "url": "https://dahliacafe.com/",
+      "accessed_on": "2026-12-29"
+    },
+    {
+      "title": "Dahlia Cafe, Liberty Hill — Local Eats Northwest Austin",
+      "url": "https://www.localeats.news/p/dahlia-cafe",
+      "accessed_on": "2026-12-29"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "leander-rm-1174-rm-1431-loop"
+    }
+  ],
+  "updated_on": "2026-12-29",
+  "author_note": null,
+  "place_category": "food",
+  "coordinates": [
+    -97.9104,
+    30.6687
+  ],
+  "address": "2450 Ranch Road 1869, Liberty Hill, TX 78642",
+  "google_place_id": null,
+  "photos_url": "https://www.google.com/search?tbm=isch&q=Dahlia+Cafe+Liberty+Hill+Texas"
+}
