@@ -270,7 +270,7 @@ export function Details(props: DetailsProps) {
                   </div>
                   {detail.gpx_url && (
                     <p class="gpx-format-cue">
-                      Works with Garmin, Kurviger, Rever, Calimoto ·{' '}
+                      Works with Garmin, Kurviger, Rever, Calimoto, Scenic, OsmAnd, Gaia GPS and Harley-Davidson ·{' '}
                       <a href="/how-to-use-gpx/">How to use GPX</a>
                     </p>
                   )}
