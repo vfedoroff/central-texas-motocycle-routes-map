@@ -299,6 +299,7 @@ export interface ObjectDetail {
   navigation_links: NavigationLink[];
   geometry_url?: string | null;
   gpx_url?: string | null;
+  gpx_route_url?: string | null;
 }
 
 export interface CatalogConfig {

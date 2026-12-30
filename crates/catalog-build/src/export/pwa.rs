@@ -196,6 +196,7 @@ pub fn generate_offline_route_packs(
             resource_urls.push(format!("/data/routes/{}.json", id));
             resource_urls.push(format!("/data/geometry/routes/{}.geojson", id));
             resource_urls.push(format!("/downloads/routes/{}.gpx", id));
+            resource_urls.push(format!("/downloads/routes/{}-route.gpx", id));
 
             // 2. Photos on the route: 960px or largest smaller variant
             if !obj.photos.is_empty() {

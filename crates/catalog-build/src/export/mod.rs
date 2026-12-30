@@ -7,7 +7,10 @@ pub mod places_along_route;
 pub mod pwa;
 pub mod zips;
 
-pub use downloads::{generate_gpx, generate_route_geojson};
+pub use downloads::{
+    MAX_GPX_ROUTE_POINTS, MAX_GPX_TRACK_SEGMENT_M, densify_track_coords, generate_gpx,
+    generate_gpx_route, generate_gpx_track, generate_route_geojson, select_route_shaping_points,
+};
 pub use fcc_zones::ensure_fcc_zones_cache;
 pub use geometry::{DEFAULT_OVERVIEW_TOLERANCE_M, simplify_overview};
 pub use index::{

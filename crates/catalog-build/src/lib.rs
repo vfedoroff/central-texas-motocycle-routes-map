@@ -27,9 +27,11 @@ pub use enrich::{
 };
 pub use error::BuildError;
 pub use export::{
-    DEFAULT_OVERVIEW_TOLERANCE_M, RoutePlaces, build_index, build_index_with_metrics,
-    build_stage_links, build_summary, build_summary_with_metrics, compute_bounds, generate_gpx,
-    generate_route_geojson, google_maps_links, route_places, simplify_overview,
+    DEFAULT_OVERVIEW_TOLERANCE_M, MAX_GPX_ROUTE_POINTS, MAX_GPX_TRACK_SEGMENT_M, RoutePlaces,
+    build_index, build_index_with_metrics, build_stage_links, build_summary,
+    build_summary_with_metrics, compute_bounds, densify_track_coords, generate_gpx,
+    generate_gpx_route, generate_gpx_track, generate_route_geojson, google_maps_links,
+    route_places, select_route_shaping_points, simplify_overview,
 };
 pub use media::{MAX_INPUT_BYTES, MAX_PIXELS, ProcessedMedia, RenderedPreview, process_image};
 pub use pipeline::{BuildConfig, StagingDirectory, build_site, validate_build_paths};

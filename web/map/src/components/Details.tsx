@@ -270,8 +270,21 @@ export function Details(props: DetailsProps) {
                   </div>
                   {detail.gpx_url && (
                     <p class="gpx-format-cue">
-                      Works with Garmin, Kurviger, Rever, Calimoto ·{' '}
-                      <a href="/how-to-use-gpx/">How to use GPX</a>
+                      GPX track for Garmin, Kurviger, Rever, Calimoto, Scenic
+                      {detail.gpx_route_url && (
+                        <>
+                          {' · '}
+                          <a
+                            href={detail.gpx_route_url}
+                            download=""
+                            class="gpx-route-download"
+                            onClick={() => trackGpxDownload(detail.key.id)}
+                          >
+                            GPX Route (shaping points)
+                          </a>
+                        </>
+                      )}{' '}
+                      · <a href="/how-to-use-gpx/">How to use GPX</a>
                     </p>
                   )}
                 </>

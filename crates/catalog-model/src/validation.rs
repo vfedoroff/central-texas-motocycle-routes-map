@@ -26,6 +26,117 @@ fn diagnostic(
     }
 }
 
+fn warning_diagnostic(
+    code: &str,
+    file: &str,
+    key: Option<ObjectKey>,
+    coordinate_range: Option<[usize; 2]>,
+    message: impl Into<String>,
+) -> Diagnostic {
+    Diagnostic {
+        code: code.into(),
+        severity: Severity::Warning,
+        key,
+        file: file.into(),
+        json_pointer: None,
+        coordinate_range,
+        edge_id: None,
+        message: message.into(),
+    }
+}
+
+fn haversine_m(a: &Coordinate, b: &Coordinate) -> f64 {
+    let lon1 = a[0].to_radians();
+    let lat1 = a[1].to_radians();
+    let lon2 = b[0].to_radians();
+    let lat2 = b[1].to_radians();
+    let dlat = lat2 - lat1;
+    let dlon = lon2 - lon1;
+    let sin_lat = (dlat / 2.0).sin();
+    let sin_lon = (dlon / 2.0).sin();
+    let h = sin_lat * sin_lat + lat1.cos() * lat2.cos() * sin_lon * sin_lon;
+    2.0 * 6_371_000.0 * h.min(1.0).sqrt().asin()
+}
+
+fn initial_bearing_deg(a: &Coordinate, b: &Coordinate) -> f64 {
+    let lon1 = a[0].to_radians();
+    let lat1 = a[1].to_radians();
+    let lon2 = b[0].to_radians();
+    let lat2 = b[1].to_radians();
+    let dlon = lon2 - lon1;
+    let x = dlon.sin() * lat2.cos();
+    let y = lat1.cos() * lat2.sin() - lat1.sin() * lat2.cos() * dlon.cos();
+    x.atan2(y).to_degrees().rem_euclid(360.0)
+}
+
+fn turn_angle_deg(b1: f64, b2: f64) -> f64 {
+    let diff = (b1 - b2).abs().rem_euclid(360.0);
+    diff.min(360.0 - diff)
+}
+
+fn check_sparse_geometry(coords: &[Coordinate], file: &str, key: &ObjectKey) -> Option<Diagnostic> {
+    if coords.len() < 20 {
+        return None;
+    }
+    let seg_count = coords.len() - 1;
+    let mut dists = Vec::with_capacity(seg_count);
+    let mut bearings = Vec::with_capacity(seg_count);
+    let mut total_m = 0.0_f64;
+
+    for pair in coords.windows(2) {
+        let d = haversine_m(&pair[0], &pair[1]);
+        total_m += d;
+        dists.push(d);
+        bearings.push(if d > 0.5 {
+            Some(initial_bearing_deg(&pair[0], &pair[1]))
+        } else {
+            None
+        });
+    }
+
+    let mut sharp_long_500m = 0_usize;
+    for (i, &d) in dists.iter().enumerate() {
+        if d > 500.0 {
+            let turn_in = if i > 0
+                && let (Some(bp), Some(bc)) = (bearings[i - 1], bearings[i])
+            {
+                turn_angle_deg(bp, bc)
+            } else {
+                0.0
+            };
+            let turn_out = if i + 1 < bearings.len()
+                && let (Some(bc), Some(bn)) = (bearings[i], bearings[i + 1])
+            {
+                turn_angle_deg(bc, bn)
+            } else {
+                0.0
+            };
+            if turn_in > 10.0 || turn_out > 10.0 {
+                sharp_long_500m += 1;
+            }
+        }
+    }
+
+    let avg_m = total_m / seg_count as f64;
+    let sharp_ratio = sharp_long_500m as f64 / seg_count as f64;
+    if (sharp_long_500m >= 15 && sharp_ratio >= 0.05) || (total_m > 10_000.0 && avg_m > 250.0) {
+        Some(warning_diagnostic(
+            "sparse_geometry",
+            file,
+            Some(key.clone()),
+            None,
+            format!(
+                "route geometry appears simplified or sparse ({} points, avg {:.0} m spacing, {} segments >500 m with >10 deg turn); export full road-node geometry (e.g. OSRM overview=full)",
+                coords.len(),
+                avg_m,
+                sharp_long_500m
+            ),
+        ))
+    } else {
+        None
+    }
+}
+
 pub fn is_valid_http_url(raw: &str) -> bool {
     let raw = raw.trim();
     if !raw.starts_with("http://") && !raw.starts_with("https://") {
@@ -217,6 +328,13 @@ pub fn validate_catalog_with_options(catalog: &Catalog, audit_spurs: bool) -> Ve
                                     ),
                                 ));
                             }
+                        }
+
+                        // Sparse / simplified geometry warning
+                        if let Some(warn) =
+                            check_sparse_geometry(coords, &obj.source_path, &obj.key)
+                        {
+                            diagnostics.push(warn);
                         }
 
                         // Spur detection

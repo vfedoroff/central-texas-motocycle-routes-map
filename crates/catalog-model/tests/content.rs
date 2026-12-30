@@ -273,6 +273,53 @@ fn test_spur_detected_in_route() {
 }
 
 #[test]
+fn test_sparse_geometry_triggers_warning() {
+    use catalog_model::Severity;
+    // 30-point zigzag route with ~800 m legs and >10° turns
+    let mut coords = Vec::with_capacity(30);
+    for i in 0..30 {
+        let lon = -98.0 + (i as f64) * 0.008;
+        let lat = 30.0 + if i % 2 == 0 { 0.0 } else { 0.003 };
+        coords.push([lon, lat]);
+    }
+    let route = sample_route("sparse-zigzag", RouteType::Corridor, coords);
+    let catalog = Catalog {
+        objects: vec![route],
+    };
+    let diags = validate_catalog(&catalog);
+    let sparse: Vec<_> = diags
+        .iter()
+        .filter(|d| d.code == "sparse_geometry")
+        .collect();
+    assert_eq!(
+        sparse.len(),
+        1,
+        "expected sparse_geometry warning: {diags:?}"
+    );
+    assert_eq!(sparse[0].severity, Severity::Warning);
+}
+
+#[test]
+fn test_dense_geometry_no_sparse_warning() {
+    // 30-point dense route with ~40 m spacing
+    let mut coords = Vec::with_capacity(30);
+    for i in 0..30 {
+        let lon = -98.0 + (i as f64) * 0.0004;
+        let lat = 30.0 + ((i as f64) * 0.3).sin() * 0.0001;
+        coords.push([lon, lat]);
+    }
+    let route = sample_route("dense-curve", RouteType::Corridor, coords);
+    let catalog = Catalog {
+        objects: vec![route],
+    };
+    let diags = validate_catalog(&catalog);
+    assert!(
+        diags.is_empty(),
+        "expected no diagnostics for dense route, got: {diags:?}"
+    );
+}
+
+#[test]
 fn test_authored_places_have_clean_summaries_and_addresses() {
     let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = manifest_dir.parent().unwrap().parent().unwrap();

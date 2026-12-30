@@ -149,6 +149,7 @@ fn test_route_without_optional_content() {
         navigation_links: vec![],
         geometry_url: Some("/data/geometry/routes/minimal-route.geojson".into()),
         gpx_url: Some("/downloads/routes/minimal-route.gpx".into()),
+        gpx_route_url: Some("/downloads/routes/minimal-route-route.gpx".into()),
     };
 
     let html = render_route_page(&detail, "https://rideatlas.org").expect("render route");
@@ -273,6 +274,7 @@ fn test_route_with_optional_content_and_places() {
         navigation_links: vec![],
         geometry_url: Some("/data/geometry/routes/full-route.geojson".into()),
         gpx_url: Some("/downloads/routes/full-route.gpx".into()),
+        gpx_route_url: Some("/downloads/routes/full-route-route.gpx".into()),
     };
 
     let html = render_route_page(&detail, "https://rideatlas.org").expect("render route");
@@ -353,6 +355,7 @@ fn test_place_without_photos_rendered_cleanly() {
         navigation_links: vec![],
         geometry_url: None,
         gpx_url: None,
+        gpx_route_url: None,
     };
 
     let html = render_place_page(&detail, "https://rideatlas.org").expect("render place");
@@ -574,6 +577,7 @@ fn test_route_page_navigation_and_export_disclosure() {
         ],
         geometry_url: Some("/data/geometry/routes/nav-test-route.geojson".into()),
         gpx_url: Some("/downloads/routes/nav-test-route.gpx".into()),
+        gpx_route_url: Some("/downloads/routes/nav-test-route-route.gpx".into()),
     };
 
     let html = render_route_page(&detail, "https://rideatlas.org").expect("render route");
@@ -651,6 +655,7 @@ fn test_route_page_has_top_gpx_and_share_ride_controls() {
         navigation_links: vec![],
         geometry_url: Some("/data/geometry/routes/share-test-route.geojson".into()),
         gpx_url: Some("/downloads/routes/share-test-route.gpx".into()),
+        gpx_route_url: Some("/downloads/routes/share-test-route-route.gpx".into()),
     };
 
     let html = render_route_page(&detail, "https://rideatlas.org").expect("render route");
@@ -728,6 +733,7 @@ fn test_seo_metadata_favicons_and_cross_links() {
         navigation_links: vec![],
         geometry_url: Some("/data/geometry/routes/seo-route.geojson".into()),
         gpx_url: Some("/downloads/routes/seo-route.gpx".into()),
+        gpx_route_url: Some("/downloads/routes/seo-route-route.gpx".into()),
     };
     let more = vec![FeaturedRouteCard {
         id: "other-route".into(),
@@ -817,6 +823,7 @@ fn test_seo_metadata_favicons_and_cross_links() {
         navigation_links: vec![],
         geometry_url: None,
         gpx_url: None,
+        gpx_route_url: None,
     };
     let place_routes = vec![PlaceRouteLink {
         title: "SEO Route".into(),
@@ -1292,6 +1299,7 @@ fn test_nearby_places_for_place_and_render_context() {
         navigation_links: vec![],
         geometry_url: None,
         gpx_url: None,
+        gpx_route_url: None,
     };
 
     let html =
@@ -1385,6 +1393,7 @@ fn test_copy_hygiene_strips_markdown_and_omits_raw_path_eyebrows() {
         navigation_links: vec![],
         geometry_url: None,
         gpx_url: None,
+        gpx_route_url: None,
     };
     let page_html = render_place_page(&detail, "https://rideatlas.org").expect("place page");
     assert!(page_html.contains("Sam Houston Statue (A Tribute to Courage)"));

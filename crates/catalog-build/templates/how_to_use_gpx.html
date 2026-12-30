@@ -41,23 +41,43 @@
         </nav>
         <header class="article-header">
             <h1 class="article-title">How to Use GPX Files</h1>
-            <p class="article-summary">Every ride on Ride Atlas offers a free GPX track download with no login required. Unlike Google Maps links, GPX tracks keep the exact backroads we mapped.</p>
+            <p class="article-summary">Every ride on Ride Atlas offers two free GPX 1.1 downloads with no login required: a densified <strong>GPX Track</strong> (default) and a <strong>GPX Route (shaping points)</strong> tailored for motorcycle GPS units.</p>
         </header>
         <div class="article-body">
             <h2>Quick Start</h2>
             <ol>
                 <li>Open any ride on the <a href="/map/">map</a> or <a href="/routes/">Rides list</a>.</li>
-                <li>Tap <strong>Download GPX</strong> to save the <code>.gpx</code> file to your phone or computer.</li>
-                <li>Open or import that file in your GPS unit or motorcycle navigation app.</li>
+                <li>Tap <strong>Download GPX</strong> for the default <strong>GPX Track</strong> file (recommended for most phone apps and modern GPS units).</li>
+                <li>If your dedicated motorcycle GPS asks for a calculated route rather than a track, tap <strong>GPX Route (shaping points)</strong> right beneath the button.</li>
             </ol>
 
-            <h2>App-by-App Import Steps</h2>
+            <h2>Which File Should I Use?</h2>
             <ul>
-                <li><strong>Garmin zūmo / Explore:</strong> Copy the <code>.gpx</code> file into the <code>GPX/</code> folder over USB, or upload it through the Garmin Tread / Explore app and sync to your device.</li>
-                <li><strong>Kurviger:</strong> Tap <em>Menu &rarr; Import</em> and choose the downloaded <code>.gpx</code> file as a track or route overlay.</li>
-                <li><strong>Rever:</strong> In the mobile app or web planner, choose <em>Import GPX</em> and select the file from your downloads.</li>
-                <li><strong>Calimoto:</strong> Open <em>Trip Planner &rarr; Import GPX</em> and keep &ldquo;Exact Track&rdquo; enabled so the app follows the authored backroads.</li>
-                <li><strong>Scenic / Gaia GPS / OsmAnd:</strong> Share or open the downloaded <code>.gpx</code> file directly into the app from your phone&rsquo;s Files app.</li>
+                <li><strong>GPX Track (default, <code>.gpx</code>):</strong> Contains the exact road path with points spaced no more than 250 m (~800 ft) apart even on straight highways, plus authored route stops as waypoints. Best when your app follows the exact line you drew.</li>
+                <li><strong>GPX Route with shaping points (<code>-route.gpx</code>):</strong> Adds a compact route of up to 95 road-placed silent shaping points (with Start and Finish separated on closed loops so the GPS does not finish immediately), plus stop waypoints and the densified track as a backup. Built for route-first hardware with strict point caps.</li>
+            </ul>
+
+            <h2>Device &amp; App Import Guide</h2>
+            <ul>
+                <li><strong>Garmin zūmo XT / XT2 / 396 / 595 &amp; Tread:</strong> Copy either file into the <code>GPX/</code> folder or sync via the Garmin Tread app. With the default <strong>GPX Track</strong>, open <em>Tracks &rarr; Convert to Trip</em> and turn off automatic recalculation if you want to stay locked on backroads. With <strong>GPX Route</strong>, intermediate points load as silent shaping points so the unit does not announce every bend as a stop.</li>
+                <li><strong>Garmin Explore / BaseCamp:</strong> Import the <strong>GPX Track</strong> as a reference overlay or the <strong>GPX Route</strong> for turn-by-turn planning (using the included track to verify the calculated road match).</li>
+                <li><strong>BMW Motorrad Connected &amp; Navigator VI:</strong> On Navigator VI, use the <strong>GPX Track</strong> (convert to Trip with recalculation off) or the <strong>GPX Route</strong> (keep shaping points unannounced). In the BMW Motorrad Connected app, import the <strong>GPX Track</strong> for the most faithful path.</li>
+                <li><strong>TomTom Rider / MyDrive:</strong> Upload the default <strong>GPX Track</strong> to MyDrive and sync as a track; MyDrive matches the dense track onto exact roads. Use <strong>GPX Route</strong> if you prefer editable shaping points.</li>
+                <li><strong>Harley-Davidson Boom! Box GTS:</strong> Import the <strong>GPX Route (shaping points)</strong> file over USB. It stays at 95 points or fewer to respect the GTS 100-point route limit while separating Start and Finish on loops.</li>
+                <li><strong>Scenic:</strong> Import the default <strong>GPX Track</strong> directly from Files or share sheet; Scenic matches the dense line cleanly and preserves route stops.</li>
+                <li><strong>Kurviger:</strong> Tap <em>Menu &rarr; Import</em> and load the default <strong>GPX Track</strong> as a route or track overlay.</li>
+                <li><strong>Calimoto:</strong> Open <em>Trip Planner &rarr; Import GPX</em>, pick the default <strong>GPX Track</strong>, and keep &ldquo;Exact Track&rdquo; enabled so the app follows the authored backroads.</li>
+                <li><strong>Rever:</strong> In the mobile app or web planner, choose <em>Import GPX</em> and select the default <strong>GPX Track</strong>.</li>
+                <li><strong>MyRoute-app:</strong> Import the <strong>GPX Track</strong> (or the <strong>GPX Route</strong> to compare shaping points against the backup track before pushing to Garmin, BMW, or TomTom).</li>
+                <li><strong>OsmAnd / Gaia GPS / DMD2:</strong> Open or share the default <strong>GPX Track</strong> directly into the app from Files. On OsmAnd, you can also attach navigation turns to the imported track.</li>
+                <li><strong>Beeline Moto:</strong> Import the default <strong>GPX Track</strong> in the Beeline app; dense points keep turn arrows aligned to the mapped roads.</li>
+            </ul>
+
+            <h2>Tips for Staying on the Mapped Line</h2>
+            <ul>
+                <li>Disable automatic route recalculation on dedicated GPS units when riding scenic loops, or switch recalculation to &ldquo;Prompted.&rdquo;</li>
+                <li>On closed loops, our <strong>GPX Route</strong> places Finish slightly behind Start (~150 m) so your GPS does not announce arrival right after you pull out.</li>
+                <li>If a device ever routes strangely on one of our files, let us know on <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">GitHub Issues</a> with the route name and device model.</li>
             </ul>
 
             <h2>Google Maps vs. GPX</h2>

@@ -31,12 +31,19 @@ test.describe('composed UI and static pages', () => {
   });
 
   test('generated downloads are accessible with valid status', async ({ request }) => {
-    // GPX download
+    // GPX Track download
     const gpxResp = await request.get('/downloads/routes/the-three-twisted-sisters-circuit.gpx');
     expect(gpxResp.status()).toBe(200);
     const gpxText = await gpxResp.text();
     expect(gpxText).toContain('<gpx');
     expect(gpxText).toContain('The Three Twisted Sisters');
+
+    // GPX Route (shaping points) download
+    const gpxRouteResp = await request.get('/downloads/routes/the-three-twisted-sisters-circuit-route.gpx');
+    expect(gpxRouteResp.status()).toBe(200);
+    const gpxRouteText = await gpxRouteResp.text();
+    expect(gpxRouteText).toContain('<rte>');
+    expect(gpxRouteText).toContain('ShapingPoint');
 
     // GeoJSON download
     const geojsonResp = await request.get('/downloads/routes/the-three-twisted-sisters-circuit.geojson');

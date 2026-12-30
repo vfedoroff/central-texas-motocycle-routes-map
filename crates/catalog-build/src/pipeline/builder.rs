@@ -674,11 +674,21 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 }
                 overview_route_features.push(bundled_feat);
 
-                // Downloads: GPX 1.1 and standalone GeoJSON
-                let gpx_content = crate::downloads::generate_gpx(&obj.title, coords);
+                // Resolve stops & nearby places (reusing precomputed map)
+                let places = places_by_route.remove(&obj.key.id).unwrap_or_default();
+
+                // Downloads: GPX 1.1 Track, GPX 1.1 Route (shaping points), and standalone GeoJSON
+                let gpx_content =
+                    crate::downloads::generate_gpx_track(&obj.title, coords, &places.stops);
                 fs::write(
                     staging_root.join(format!("downloads/routes/{}.gpx", obj.key.id)),
                     gpx_content,
+                )?;
+                let gpx_route_content =
+                    crate::downloads::generate_gpx_route(&obj.title, coords, &places.stops);
+                fs::write(
+                    staging_root.join(format!("downloads/routes/{}-route.gpx", obj.key.id)),
+                    gpx_route_content,
                 )?;
                 let download_geojson = crate::downloads::generate_route_geojson(coords);
                 fs::write(
@@ -686,8 +696,6 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     serde_json::to_string(&download_geojson)?,
                 )?;
 
-                // Resolve stops & nearby places (reusing precomputed map)
-                let places = places_by_route.remove(&obj.key.id).unwrap_or_default();
                 let related = resolve_related(&obj.related, &catalog);
                 let photos = process_photos(&obj.photos, &canonical_root, staging_root)?;
 
@@ -755,6 +763,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     navigation_links: crate::maps_links::google_maps_links(obj),
                     geometry_url: Some(format!("/data/geometry/routes/{}.geojson", obj.key.id)),
                     gpx_url: Some(format!("/downloads/routes/{}.gpx", obj.key.id)),
+                    gpx_route_url: Some(format!("/downloads/routes/{}-route.gpx", obj.key.id)),
                 };
 
                 fs::write(
@@ -869,6 +878,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     navigation_links: crate::maps_links::google_maps_links(obj),
                     geometry_url: Some(format!("/data/geometry/roads/{}.geojson", obj.key.id)),
                     gpx_url: None,
+                    gpx_route_url: None,
                 };
 
                 fs::write(
@@ -970,6 +980,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     navigation_links: crate::maps_links::google_maps_links(obj),
                     geometry_url: None,
                     gpx_url: None,
+                    gpx_route_url: None,
                 };
 
                 fs::write(
