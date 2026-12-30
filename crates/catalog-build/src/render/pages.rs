@@ -2169,7 +2169,7 @@ pub fn render_how_to_use_gpx_page_with_branding(
             {
                 "@type": "HowTo",
                 "name": "How to Use GPX Files from Ride Atlas",
-                "description": "Import free Ride Atlas GPX motorcycle tracks into Garmin, Kurviger, Rever, Calimoto, Scenic, Gaia GPS, and OsmAnd.",
+                "description": "Import free Ride Atlas GPX motorcycle tracks and shaping-point routes into Garmin, BMW, TomTom, Harley-Davidson Ride Planner, Scenic, Kurviger, Calimoto, Rever, OsmAnd, and Gaia GPS.",
                 "url": &canonical_url
             },
             section_breadcrumb_json_ld(trimmed_base, "How to use GPX", &canonical_url)

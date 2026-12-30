@@ -104,7 +104,7 @@
         >Share ride</button>
       </div>
       {% if detail.gpx_url.is_some() %}
-        <p class="gpx-format-cue">GPX track for Garmin, Kurviger, Rever, Calimoto, Scenic{% if let Some(gpx_route) = &detail.gpx_route_url %} &middot; <a href="{{ gpx_route }}" download class="gpx-route-download">GPX Route (shaping points)</a>{% endif %} &middot; <a href="/how-to-use-gpx/">How to use GPX</a></p>
+        <p class="gpx-format-cue">GPX track for Garmin, Kurviger, Rever, Calimoto, Scenic, OsmAnd, Gaia GPS &amp; Harley-Davidson{% if let Some(gpx_route) = &detail.gpx_route_url %} &middot; <a href="{{ gpx_route }}" download class="gpx-route-download">GPX Route (shaping points)</a>{% endif %} &middot; <a href="/how-to-use-gpx/">How to use GPX</a></p>
       {% endif %}
       <div id="route-share-status" class="share-status" role="status" aria-live="polite"></div>
       <div id="route-manual-copy" class="manual-copy-container" hidden>

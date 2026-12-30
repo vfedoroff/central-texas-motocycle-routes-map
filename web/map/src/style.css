@@ -5277,3 +5277,15 @@ body:has(.app-layout) #startup-status { display: none; }
 :root[data-theme="dark"] .btn-inline-map-layer {
   color: #fda4af;
 }
+
+.gpx-format-cue {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.gpx-format-cue a {
+  color: var(--color-focus);
+  white-space: nowrap;
+}

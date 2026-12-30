@@ -270,7 +270,7 @@ export function Details(props: DetailsProps) {
                   </div>
                   {detail.gpx_url && (
                     <p class="gpx-format-cue">
-                      GPX track for Garmin, Kurviger, Rever, Calimoto, Scenic
+                      GPX track for Garmin, Kurviger, Rever, Calimoto, Scenic, OsmAnd, Gaia GPS &amp; Harley-Davidson
                       {detail.gpx_route_url && (
                         <>
                           {' · '}
