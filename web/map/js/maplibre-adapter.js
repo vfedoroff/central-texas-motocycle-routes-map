@@ -925,7 +925,7 @@
       return box;
     }
 
-    function publishConditions(alerts, errorMsg, updatedOverride) {
+    function publishConditions(alerts, errorMsg, updatedOverride, forceEmit) {
       if (typeof config.onConditionsUpdate !== 'function') return;
       const now = new Date();
       const updated = updatedOverride || (now.toLocaleTimeString('en-US', {
@@ -935,7 +935,7 @@
       }) + ' CT');
       const total = alerts ? alerts.length : 0;
       const sig = conditionsDataVersion + '|' + (errorMsg || '') + '|' + updated + '|' + total;
-      if (sig === lastPublishedConditionsSig) return;
+      if (!forceEmit && !errorMsg && sig === lastPublishedConditionsSig) return;
       lastPublishedConditionsSig = sig;
       queueMicrotask(function () {
         if (destroyed) return;
@@ -1436,9 +1436,13 @@
         return;
       }
       if (force && conditionsLastError === null && conditionsFeatures !== null && cacheAgeMs < CONDITIONS_RETRY_MIN_INTERVAL_MS) {
+        if (conditionsAlerts) {
+          publishConditions(conditionsAlerts, null, conditionsUpdatedLabel, true);
+        }
         return;
       }
 
+      lastPublishedConditionsSig = null;
       conditionsFetchInFlight = true;
       const apiBaseUrl = getApiBaseUrl();
       if (apiBaseUrl) {
@@ -1574,7 +1578,7 @@
         fetchConditions(!!force);
       } else {
         if (conditionsAlerts) {
-          publishConditions(conditionsAlerts, null, conditionsUpdatedLabel);
+          publishConditions(conditionsAlerts, null, conditionsUpdatedLabel, true);
         }
         syncConditionsToMap();
       }

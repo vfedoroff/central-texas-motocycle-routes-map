@@ -1190,3 +1190,43 @@ test('invalidates fresh localStorage conditions cache when advisories_version ch
   });
   expect(storedVersion).toBe('new-version-2222');
 });
+
+test('switching away from Alerts and back keeps live status instead of getting stuck loading', async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).__CATALOG_CONFIG__ = {
+      environment: 'development',
+      analytics: { enabled: false, measurement_id: null, production_host: 'ride.v79tx.com' },
+      api_base_url: '/api/v1',
+    };
+  });
+
+  await page.route('**/api/v1/conditions', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { ETag: '"cond-tab-switch-1"' },
+      body: JSON.stringify(SAMPLE_BACKEND_CONDITIONS),
+    });
+  });
+
+  await page.goto('/map/?tab=alerts');
+  const consentDecline = page.locator('.consent-btn-decline');
+  if (await consentDecline.isVisible()) {
+    await consentDecline.click();
+  }
+
+  const panel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
+  const condPanel = panel.locator('.conditions-panel');
+  await expect(condPanel).toContainText('Live · updated');
+  await expect(condPanel).not.toContainText('Loading live conditions…');
+
+  await panel.getByRole('tab', { name: 'Rides' }).click();
+  await expect(panel.locator('.results-list')).toBeVisible();
+
+  await panel.getByRole('tab', { name: 'Alerts' }).click();
+  await expect(condPanel).toContainText('Live · updated');
+  await expect(condPanel).not.toContainText('Loading live conditions…');
+});

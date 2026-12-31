@@ -510,7 +510,7 @@ export function App({ mode = 'full' }: AppProps) {
         adapter.setCenterZoom?.(parsed.viewport.lat, parsed.viewport.lng, parsed.viewport.zoom);
       }
       if (stateRef.current.conditionsOverlayVisible) {
-        setConditionsStatus({ kind: 'loading' });
+        setConditionsStatus((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
         adapter.setConditions(true, stateRef.current.conditionsFilter, false, true);
       }
       adapter.probeGrantedLocation();
@@ -926,7 +926,7 @@ export function App({ mode = 'full' }: AppProps) {
     clearActiveSelection();
     if (next === 'conditions') {
       st.conditionsOverlayVisible = true;
-      setConditionsStatus({ kind: 'loading' });
+      setConditionsStatus((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
       mapRef.current?.setConditions(true, st.conditionsFilter, false, true);
       if (!st.userLocation) mapRef.current?.probeGrantedLocation();
     } else if (next === 'fuel') {
@@ -1294,7 +1294,9 @@ export function App({ mode = 'full' }: AppProps) {
           }}
           onToggleMapLayer={(visible) => {
             st.conditionsOverlayVisible = visible;
-            if (visible) setConditionsStatus({ kind: 'loading' });
+            if (visible) {
+              setConditionsStatus((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
+            }
             mapRef.current?.setConditions(visible, st.conditionsFilter, false, visible);
             bump();
           }}
