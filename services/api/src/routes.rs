@@ -132,8 +132,10 @@ impl AppState {
         abuse_guard: Arc<AbuseGuard>,
     ) -> Self {
         let site_url = bootstrap.site_url.clone();
-        let bootstrap_etag = format!("\"boot-{}\"", bootstrap.catalog_version);
         let bootstrap_json = Bytes::from(serde_json::to_vec(&bootstrap).expect("bootstrap json"));
+        use sha2::Digest;
+        let digest = sha2::Sha256::digest(&bootstrap_json);
+        let bootstrap_etag = format!("\"boot-{}\"", crate::matcher::encode_hex_prefix(&digest, 8));
         Self {
             conditions,
             bootstrap_json,
@@ -381,7 +383,7 @@ async fn bootstrap_handler(
         );
     }
 
-    let cache_control = "public, max-age=300, s-maxage=600".to_string();
+    let cache_control = "public, max-age=60, s-maxage=60".to_string();
     if etag_matches(&headers, &state.bootstrap_etag) {
         return (
             StatusCode::NOT_MODIFIED,
@@ -1137,6 +1139,53 @@ mod tests {
         let sum_bytes = sum_resp.into_body().collect().await.unwrap().to_bytes();
         let sum_json: Value = serde_json::from_slice(&sum_bytes).unwrap();
         assert_eq!(sum_json["routes"], json!({}));
+    }
+
+    #[test]
+    fn bootstrap_etag_changes_when_features_or_auth_change() {
+        let matcher = Arc::new(RouteMatcher::from_routes(Vec::new()));
+        let conditions = Arc::new(ConditionsService::new(
+            matcher,
+            Arc::new(StaticFetcher),
+            Duration::from_secs(60),
+            100.0,
+            Duration::from_secs(10),
+        ));
+        let counts = BootstrapCounts {
+            routes: 1,
+            places: 1,
+            posts: 1,
+        };
+        let b1 = BootstrapData::new(
+            "https://example.com",
+            "same-ver".to_string(),
+            counts.clone(),
+        );
+        let b2 = BootstrapData::new("https://example.com", "same-ver".to_string(), counts)
+            .with_engagement(
+                true,
+                true,
+                Some(BootstrapAuthConfig {
+                    enabled: true,
+                    project_id: "proj".to_string(),
+                    api_key: "key".to_string(),
+                    auth_domain: "auth.example.com".to_string(),
+                    providers: vec!["apple".to_string(), "google".to_string()],
+                }),
+            );
+        let s1 = AppState::new(
+            conditions.clone(),
+            b1,
+            1,
+            Arc::new(AbuseGuard::new(AbuseGuardConfig::default())),
+        );
+        let s2 = AppState::new(
+            conditions,
+            b2,
+            1,
+            Arc::new(AbuseGuard::new(AbuseGuardConfig::default())),
+        );
+        assert_ne!(s1.bootstrap_etag, s2.bootstrap_etag);
     }
 
     #[tokio::test]

@@ -281,7 +281,7 @@ async function mockEngagementApi(page: Page, state: MockState, failSummary = fal
   });
 }
 
-test('route page shows public counts, persists local check-in, and syncs on sign-in', async ({
+test('route page shows public counts, requires sign-in for check-in and like, and updates profile', async ({
   page,
 }) => {
   const state = createInitialMockState();
@@ -295,24 +295,21 @@ test('route page shows public counts, persists local check-in, and syncs on sign
   await expect(likeBtn).toContainText('7');
   await expect(rideBtn).toContainText('19 rode');
 
-  // Toggle "I rode this" while signed out -> persists across reload
+  // Clicking "I rode this" while signed out opens native <dialog> Sign-in modal
   await rideBtn.click();
-  await expect(page.locator('.engagement-bar .engagement-btn.is-checked')).toContainText('Ridden');
-  await page.reload();
-  await expect(page.locator('.engagement-bar .engagement-btn.is-checked')).toContainText('Ridden');
-
-  // Clicking Like opens native <dialog> Sign-in modal with Apple & Google buttons
-  await page.locator('.engagement-bar .engagement-btn', { hasText: 'Like' }).first().click();
   const signInDialog = page.locator('#ra-signin-dialog');
   await expect(signInDialog).toBeVisible();
   await expect(signInDialog.getByRole('button', { name: 'Continue with Apple' })).toBeVisible();
   await expect(signInDialog.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
 
-  // Sign in via Google -> syncs local check-in and applies pending Like
+  // Sign in via Google -> applies pending "I rode this" check-in (19 -> 20)
   await signInDialog.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(signInDialog).toBeHidden();
+  await expect(page.locator('.engagement-bar .engagement-btn.is-checked')).toContainText('20 rode');
+
+  // Clicking Like while signed in updates counter immediately (7 -> 8)
+  await page.locator('.engagement-bar .engagement-btn', { hasText: 'Like' }).first().click();
   await expect(page.locator('.engagement-bar .engagement-btn.is-liked')).toContainText('8');
-  expect(state.syncCalls.length).toBeGreaterThan(0);
 
   // Edit profile and verify updated display name in header
   await page.locator('.btn-account-pill.is-signed-in').click();
@@ -349,7 +346,7 @@ test('in-app report flow submits issue from route page and footer link', async (
   expect(state.reports.length).toBe(1);
 });
 
-test('place page shows Been here count and graceful 503 degradation keeps local check-in working', async ({
+test('place page handles 503 degradation gracefully without page errors', async ({
   page,
 }) => {
   const state = createInitialMockState();
@@ -362,8 +359,6 @@ test('place page shows Been here count and graceful 503 degradation keeps local 
   await page.goto(`/places/${PLACE_ID}/`);
   const beenBtn = page.locator('.engagement-bar .engagement-btn', { hasText: 'Been here' });
   await expect(beenBtn).toBeVisible();
-  await beenBtn.click();
-  await expect(page.locator('.engagement-bar .engagement-btn.is-checked')).toContainText('Been here');
   expect(errors).toEqual([]);
 });
 

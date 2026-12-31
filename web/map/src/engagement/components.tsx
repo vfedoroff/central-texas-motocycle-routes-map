@@ -293,7 +293,7 @@ function SignInDialog() {
       </div>
       <p class="ra-dialog-lead">
         {snap.pendingCount > 0
-          ? 'Sign in with one tap to save your like and sync your rides across devices.'
+          ? 'Sign in with one tap to save your reaction and update the rider count.'
           : 'Like routes and stops, sync your ridden checklist across devices, and send road reports without a GitHub account.'}
       </p>
       <p class="ra-dialog-note">No passwords. Your email is never shown publicly.</p>

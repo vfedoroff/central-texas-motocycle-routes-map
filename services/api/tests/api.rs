@@ -209,7 +209,7 @@ async fn health_and_bootstrap_return_expected_metadata_and_security_headers() {
         .get(header::CACHE_CONTROL)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    assert!(cache_ctrl.contains("s-maxage=600"));
+    assert!(cache_ctrl.contains("s-maxage=60"));
     assert!(boot_resp.headers().contains_key(header::ETAG));
     let boot: BootstrapData = read_json(boot_resp).await;
     assert_eq!(boot.schema_version, 1);

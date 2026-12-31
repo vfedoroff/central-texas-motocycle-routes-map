@@ -29,15 +29,12 @@ import type {
 
 const LOCAL_CHECKINS_KEY = 'ride_atlas_local_checkins_v1';
 const AUTH_HINT_KEY = 'ride_atlas_auth_hint';
-const LOCAL_TIP_SESSION_KEY = 'ride_atlas_local_tip_seen';
 
 const API_BASE = '/api/v1';
 
-interface PendingAction {
-  type: 'like';
-  kind: EntityKind;
-  id: string;
-}
+type PendingAction =
+  | { type: 'like'; kind: EntityKind; id: string }
+  | { type: 'checkin'; kind: 'route' | 'place'; id: string };
 
 export interface EngagementState {
   initialized: boolean;
@@ -85,11 +82,11 @@ function readLocalCheckins(): LocalCheckins {
   }
 }
 
-function writeLocalCheckins(next: LocalCheckins): void {
+function clearLocalCheckins(): void {
   try {
-    window.localStorage.setItem(LOCAL_CHECKINS_KEY, JSON.stringify(next));
+    window.localStorage.removeItem(LOCAL_CHECKINS_KEY);
   } catch {
-    // Ignore storage quota / privacy mode errors
+    // Ignore storage errors
   }
 }
 
@@ -189,6 +186,8 @@ function loadUserStateAndSync(): Promise<void> {
             been_places: local.places,
           }),
         });
+        clearLocalCheckins();
+        emit({ localCheckins: { routes: [], places: [] } });
         // Refresh public counts after syncing local check-ins
         void refreshSummary();
       } else {
@@ -218,12 +217,20 @@ function loadUserStateAndSync(): Promise<void> {
 
       emit({ me });
 
-      // Execute any pending like action initiated before sign-in
-      if (pendingAction && pendingAction.type === 'like') {
+      // Execute any pending like or check-in action initiated before sign-in
+      if (pendingAction) {
         const act = pendingAction;
         pendingAction = null;
         emit({ pendingCount: 0 });
-        await executeVote(act.kind, act.id, { liked: true });
+        if (act.type === 'like') {
+          await executeVote(act.kind, act.id, { liked: true });
+        } else {
+          await executeVote(
+            act.kind,
+            act.id,
+            act.kind === 'route' ? { rode: true } : { been_here: true },
+          );
+        }
       }
     } catch {
       // Keep UI functional even if sync fails temporarily
@@ -260,6 +267,30 @@ async function ensureAuthListener(): Promise<void> {
   }
 }
 
+async function refreshBootstrap(bypassCache = false): Promise<BootstrapAuthConfig | null> {
+  const bootstrap = await fetchJson<BootstrapResponse>(
+    `${API_BASE}/bootstrap`,
+    bypassCache ? { cache: 'reload' } : undefined,
+  );
+  const engagementEnabled = Boolean(bootstrap.features?.engagement);
+  const reportsEnabled = Boolean(bootstrap.features?.reports);
+  const authConfig = bootstrap.auth ?? null;
+  const devAllowed = isDevAuthAllowed(authConfig);
+  const authEnabled = Boolean(
+    (authConfig?.enabled && (!authConfig.providers.includes('dev') || devAllowed)) ||
+      isAuthMockActive(),
+  );
+
+  emit({
+    initialized: true,
+    engagementEnabled,
+    reportsEnabled,
+    authEnabled,
+    authConfig,
+  });
+  return authConfig;
+}
+
 export function initEngagement(): Promise<void> {
   if (initOncePromise) return initOncePromise;
   initOncePromise = (async () => {
@@ -267,26 +298,9 @@ export function initEngagement(): Promise<void> {
     emit({ localCheckins });
 
     try {
-      const bootstrap = await fetchJson<BootstrapResponse>(`${API_BASE}/bootstrap`);
-      const engagementEnabled = Boolean(bootstrap.features?.engagement);
-      const reportsEnabled = Boolean(bootstrap.features?.reports);
-      const authConfig = bootstrap.auth ?? null;
-      const devAllowed = isDevAuthAllowed(authConfig);
-      const authEnabled = Boolean(
-        (authConfig?.enabled && (!authConfig.providers.includes('dev') || devAllowed)) ||
-          isAuthMockActive(),
-      );
-
-      emit({
-        initialized: true,
-        engagementEnabled,
-        reportsEnabled,
-        authEnabled,
-        authConfig,
-      });
-
+      const authConfig = await refreshBootstrap(false);
       const tasks: Promise<unknown>[] = [];
-      if (engagementEnabled) {
+      if (state.engagementEnabled) {
         tasks.push(refreshSummary());
       }
       const hasHint = (() => {
@@ -296,7 +310,10 @@ export function initEngagement(): Promise<void> {
           return false;
         }
       })();
-      if (authEnabled && (hasHint || isAuthMockActive() || hasStoredDevSession(authConfig))) {
+      if (
+        state.authEnabled &&
+        (hasHint || isAuthMockActive() || hasStoredDevSession(authConfig))
+      ) {
         tasks.push(ensureAuthListener());
       }
       await Promise.all(tasks);
@@ -327,6 +344,9 @@ export function useEngagement(): EngagementState {
 }
 
 export function openSignInDialog(pending?: PendingAction): void {
+  if (!state.authConfig && !isAuthMockActive()) {
+    void refreshBootstrap(true).catch(() => {});
+  }
   if (pending) {
     pendingAction = pending;
     emit({ pendingCount: 1, authError: null, activeDialog: 'signin' });
@@ -351,6 +371,9 @@ export function closeDialogs(): void {
 export async function signIn(provider: AuthProviderKind): Promise<boolean> {
   emit({ authBusy: true, authError: null });
   try {
+    if (!state.authConfig && !isAuthMockActive()) {
+      await refreshBootstrap(true);
+    }
     await ensureAuthListener();
     const user = await signInWithProvider(state.authConfig, provider);
     try {
@@ -463,14 +486,14 @@ export function getUserFlags(
     const server = snap.me?.routes[id];
     return {
       liked: Boolean(server?.liked),
-      checkedIn: Boolean(server?.rode || snap.localCheckins.routes.includes(id)),
+      checkedIn: Boolean(server?.rode),
     };
   }
   if (kind === 'place') {
     const server = snap.me?.places[id];
     return {
       liked: Boolean(server?.liked),
-      checkedIn: Boolean(server?.been_here || snap.localCheckins.places.includes(id)),
+      checkedIn: Boolean(server?.been_here),
     };
   }
   return {
@@ -582,34 +605,14 @@ export async function toggleLike(kind: EntityKind, id: string): Promise<void> {
 }
 
 export async function toggleCheckin(kind: 'route' | 'place', id: string): Promise<void> {
-  const current = getUserFlags(state, kind, id);
-  const nextChecked = !current.checkedIn;
-
-  // Always update localStorage immediately so personal checklist works offline / signed out
-  const local = readLocalCheckins();
-  const listKey = kind === 'route' ? 'routes' : 'places';
-  const filtered = local[listKey].filter((x) => x !== id);
-  const nextLocal: LocalCheckins = {
-    ...local,
-    [listKey]: nextChecked ? [...filtered, id] : filtered,
-  };
-  writeLocalCheckins(nextLocal);
-  emit({ localCheckins: nextLocal });
-
+  await initEngagement();
   if (!state.user) {
-    if (nextChecked && state.authEnabled) {
-      try {
-        if (!window.sessionStorage.getItem(LOCAL_TIP_SESSION_KEY)) {
-          window.sessionStorage.setItem(LOCAL_TIP_SESSION_KEY, '1');
-          showToast('Saved in this browser. Sign in anytime to sync & add to the rider count.');
-        }
-      } catch {
-        // ignore
-      }
-    }
+    openSignInDialog({ type: 'checkin', kind, id });
     return;
   }
 
+  const current = getUserFlags(state, kind, id);
+  const nextChecked = !current.checkedIn;
   const prevCounts = getPublicCounts(state, kind, id);
   const optimisticCheckins = Math.max(0, prevCounts.checkins + (nextChecked ? 1 : -1));
   patchSummaryAndMe({
