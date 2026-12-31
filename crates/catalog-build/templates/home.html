@@ -144,13 +144,12 @@
                             {% if !route.start_label.is_empty() %}
                             <p class="route-card-via">Starts at {{ route.start_label }}</p>
                             {% endif %}
-                            <div class="card-engagement-slot" data-engagement-badge data-hide-likes="1" data-kind="route" data-id="{{ route.id }}"></div>
                         </div>
                     </a>
                     <div class="route-card-actions">
                         <a href="{{ route.map_url }}" class="btn btn-text" aria-label="Open {{ route.title }} on map">Open on map</a>
                         <a href="{{ route.gpx_url }}" download class="btn btn-text" aria-label="Download GPX for {{ route.title }}">Download GPX</a>
-                        <span class="quick-like-slot" data-quick-like data-kind="route" data-id="{{ route.id }}" data-title="{{ route.title }}"></span>
+                        <span class="card-quick-actions" data-quick-actions data-kind="route" data-id="{{ route.id }}" data-title="{{ route.title }}"></span>
                     </div>
                 </article>
                 {% endfor %}

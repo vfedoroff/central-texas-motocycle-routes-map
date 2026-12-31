@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'preact/hooks';
+import { QuickCheckinButton, QuickLikeButton } from '../engagement/components';
 
 export interface FuelDirectoryItem {
+  id?: string | null;
   name: string;
   brand?: string | null;
   address?: string | null;
@@ -24,6 +26,7 @@ interface FuelGeoJson {
 
 export function parseFuelGeoJson(data: FuelGeoJson): FuelDirectoryItem[] {
   const items: FuelDirectoryItem[] = (data.features ?? []).map((f) => ({
+    id: f.properties.id ?? null,
     name: f.properties.name,
     brand: f.properties.brand,
     address: f.properties.address,
@@ -114,8 +117,16 @@ export function FuelPanel({ idPrefix, stops, loading, error, onFocusFuel }: Fuel
             return (
               <li key={`${s.name}-${lon}-${lat}`} class="fuel-panel-card">
                 <div class="fuel-panel-card-header">
-                  <h3 class="fuel-panel-card-title">⛽ {s.name}</h3>
-                  {isCurated && <span class="badge-curated-fuel">{badgeLabel}</span>}
+                  <div class="fuel-panel-card-heading">
+                    <h3 class="fuel-panel-card-title">⛽ {s.name}</h3>
+                    {isCurated && <span class="badge-curated-fuel">{badgeLabel}</span>}
+                  </div>
+                  {s.id && (
+                    <div class="card-header-actions">
+                      <QuickLikeButton kind="place" id={s.id} title={s.name} />
+                      <QuickCheckinButton kind="place" id={s.id} title={s.name} />
+                    </div>
+                  )}
                 </div>
                 {s.address && <p class="fuel-panel-card-sub">{s.address}</p>}
                 {s.description && <p class="fuel-panel-card-sub">{s.description}</p>}

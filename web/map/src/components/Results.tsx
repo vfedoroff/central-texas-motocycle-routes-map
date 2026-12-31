@@ -1,4 +1,4 @@
-import { EngagementCardBadge, QuickLikeButton } from '../engagement/components';
+import { QuickCheckinButton, QuickLikeButton } from '../engagement/components';
 import { distanceToUserMi, placeGoogleMapsUrl } from '../search';
 import { formatRideTime, placeCategoryLabel, stripMarkdownInline } from '../text';
 import {
@@ -282,11 +282,18 @@ export function Results(props: ResultsProps) {
                     <h2 class="card-title">{stripMarkdownInline(summary.title)}</h2>
                     <div class="card-header-actions">
                       {(summary.key.kind === 'route' || summary.key.kind === 'place') && (
-                        <QuickLikeButton
-                          kind={summary.key.kind}
-                          id={summary.key.id}
-                          title={stripMarkdownInline(summary.title)}
-                        />
+                        <>
+                          <QuickLikeButton
+                            kind={summary.key.kind}
+                            id={summary.key.id}
+                            title={stripMarkdownInline(summary.title)}
+                          />
+                          <QuickCheckinButton
+                            kind={summary.key.kind}
+                            id={summary.key.id}
+                            title={stripMarkdownInline(summary.title)}
+                          />
+                        </>
                       )}
                       <button
                         type="button"
@@ -406,13 +413,6 @@ export function Results(props: ResultsProps) {
                     )}
                   </div>
                   <p class="card-summary">{summary.summary}</p>
-                  {(summary.key.kind === 'route' || summary.key.kind === 'place') && (
-                    <EngagementCardBadge
-                      kind={summary.key.kind}
-                      id={summary.key.id}
-                      hideLikes
-                    />
-                  )}
                   {mapsUrl && (
                     <a
                       class="btn-card-maps"

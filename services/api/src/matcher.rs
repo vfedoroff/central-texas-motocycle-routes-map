@@ -276,6 +276,22 @@ impl CatalogSnapshot {
             posts: published_posts,
         };
 
+        let route_metrics = match catalog_model::load_route_metrics(root) {
+            Ok(m) => m,
+            Err(e) => bail!("failed to load route metrics: {e}"),
+        };
+        for entry in route_metrics.routes.values() {
+            if let Some(fuel) = &entry.fuel {
+                for stop in &fuel.stops {
+                    let id = catalog_model::fuel_stop_slug_id(stop);
+                    catalog_ids
+                        .places
+                        .entry(id)
+                        .or_insert_with(|| stop.name.clone());
+                }
+            }
+        }
+
         let advisories_file = match load_road_advisories(root) {
             Ok(f) => f,
             Err(diags) => {
@@ -475,6 +491,16 @@ mod tests {
                 .any(|id| id == "willow-city-loop-enchanted-rock-run"),
             "expected willow city route in matches, got {:?}",
             matched
+        );
+        assert!(
+            snapshot
+                .catalog_ids
+                .contains("place", "fuel-curated-foodie-s-corner")
+        );
+        assert!(
+            snapshot
+                .catalog_ids
+                .contains("place", "fuel-osm-way-131447019")
         );
     }
 }

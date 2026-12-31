@@ -4594,8 +4594,16 @@ body:has(.app-layout) #startup-status { display: none; }
 .fuel-panel-card-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+}
+
+.fuel-panel-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .fuel-panel-card-title {
@@ -5967,15 +5975,16 @@ dialog.ra-dialog[open] {
   color: #f8fafc;
 }
 
-/* === Quick-like buttons on cards === */
+/* === Quick-like and quick-checkin buttons on cards === */
 .card-header-actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
-.btn-card-like {
+.btn-card-like,
+.btn-card-checkin {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -6000,12 +6009,25 @@ dialog.ra-dialog[open] {
   flex-shrink: 0;
 }
 
+.btn-card-checkin .icon-checkin {
+  color: #059669;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 .btn-card-like:hover {
   background: #fff1f2;
   border-color: #fda4af;
 }
 
-.btn-card-like:focus-visible {
+.btn-card-checkin:hover {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+.btn-card-like:focus-visible,
+.btn-card-checkin:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -6014,6 +6036,12 @@ dialog.ra-dialog[open] {
   background: #ffe4e6;
   border-color: #e11d48;
   color: #9f1239;
+}
+
+.btn-card-checkin.is-checked {
+  background: #dcfce7;
+  border-color: #059669;
+  color: #166534;
 }
 
 .card-like-count {
@@ -6025,8 +6053,19 @@ dialog.ra-dialog[open] {
   border-color: #fb7185;
 }
 
+:root[data-theme="dark"] .btn-card-checkin:hover {
+  background: rgba(5, 150, 105, 0.22);
+  border-color: #4ade80;
+}
+
 :root[data-theme="dark"] .btn-card-like.is-liked {
   background: #4c0519;
   border-color: #fb7185;
   color: #ffe4e6;
+}
+
+:root[data-theme="dark"] .btn-card-checkin.is-checked {
+  background: #052e16;
+  border-color: #4ade80;
+  color: #dcfce7;
 }

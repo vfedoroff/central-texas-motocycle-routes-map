@@ -1198,6 +1198,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
 
     // 7a. Generate static map overlay GeoJSON layers (/data/fuel-stops.geojson & /data/cell-dead-zones.geojson)
     struct AggregatedFuel {
+        id: String,
         coordinates: [f64; 2],
         name: String,
         brand: Option<String>,
@@ -1243,6 +1244,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                         .as_deref()
                         .map(|id| format!("https://www.openstreetmap.org/{id}"));
                     agg_fuel.push(AggregatedFuel {
+                        id: catalog_model::fuel_stop_slug_id(stop),
                         coordinates: stop.coordinates,
                         name: stop.name.clone(),
                         brand: stop.brand.clone(),
@@ -1276,6 +1278,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     "coordinates": f.coordinates
                 },
                 "properties": {
+                    "id": f.id,
                     "name": f.name,
                     "brand": f.brand,
                     "address": f.address,

@@ -11,6 +11,7 @@ import {
   AccountHeaderControl,
   EngagementActionBar,
   EngagementCardBadge,
+  QuickCheckinButton,
   QuickLikeButton,
 } from './engagement/components';
 import { getEngagementSnapshot, initEngagement, openReportDialog } from './engagement/store';
@@ -579,7 +580,6 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                     {route.start_label && (
                       <p class="route-card-via">Starts at {route.start_label}</p>
                     )}
-                    <EngagementCardBadge kind="route" id={route.key.id} hideLikes />
                   </div>
                 </a>
                 <div class="route-card-actions">
@@ -600,11 +600,18 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                       Download GPX
                     </a>
                   )}
-                  <QuickLikeButton
-                    kind="route"
-                    id={route.key.id}
-                    title={stripMarkdownInline(route.title)}
-                  />
+                  <span class="card-quick-actions">
+                    <QuickLikeButton
+                      kind="route"
+                      id={route.key.id}
+                      title={stripMarkdownInline(route.title)}
+                    />
+                    <QuickCheckinButton
+                      kind="route"
+                      id={route.key.id}
+                      title={stripMarkdownInline(route.title)}
+                    />
+                  </span>
                 </div>
               </article>
             );
@@ -977,7 +984,6 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                     <h2 class="place-card-title">{stripMarkdownInline(place.title)}</h2>
                     {place.town && <p class="place-card-town">{place.town}</p>}
                     <p class="place-card-why">{place.summary}</p>
-                    <EngagementCardBadge kind="place" id={place.key.id} hideLikes />
                   </div>
                 </a>
                 <div class="route-card-actions">
@@ -988,11 +994,18 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                   >
                     Open on map
                   </a>
-                  <QuickLikeButton
-                    kind="place"
-                    id={place.key.id}
-                    title={stripMarkdownInline(place.title)}
-                  />
+                  <span class="card-quick-actions">
+                    <QuickLikeButton
+                      kind="place"
+                      id={place.key.id}
+                      title={stripMarkdownInline(place.title)}
+                    />
+                    <QuickCheckinButton
+                      kind="place"
+                      id={place.key.id}
+                      title={stripMarkdownInline(place.title)}
+                    />
+                  </span>
                 </div>
               </article>
             );
@@ -1125,6 +1138,23 @@ function mountAccountAndEngagement() {
     if (!kind || !id || !['route', 'place', 'post'].includes(kind)) return;
     el.dataset.mounted = '1';
     render(<QuickLikeButton kind={kind} id={id} title={el.dataset.title} />, el);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-quick-actions]').forEach((el) => {
+    if (el.dataset.mounted === '1') return;
+    const kind = el.dataset.kind as EntityKind | undefined;
+    const id = el.dataset.id;
+    if (!kind || !id || !['route', 'place', 'post'].includes(kind)) return;
+    el.dataset.mounted = '1';
+    render(
+      <>
+        <QuickLikeButton kind={kind} id={id} title={el.dataset.title} />
+        {(kind === 'route' || kind === 'place') && (
+          <QuickCheckinButton kind={kind} id={id} title={el.dataset.title} />
+        )}
+      </>,
+      el,
+    );
   });
 
   document.querySelectorAll<HTMLAnchorElement>('[data-report-trigger]').forEach((link) => {

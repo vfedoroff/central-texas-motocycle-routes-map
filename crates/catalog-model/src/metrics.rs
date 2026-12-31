@@ -156,6 +156,65 @@ pub fn load_route_metrics(root: &std::path::Path) -> Result<RouteMetricsFile, St
     Ok(parsed)
 }
 
+fn kebab_slug(raw: &str) -> String {
+    let mut out = String::new();
+    let mut prev_dash = false;
+    for ch in raw.bytes() {
+        let lower = ch.to_ascii_lowercase();
+        if lower.is_ascii_alphanumeric() {
+            out.push(lower as char);
+            prev_dash = false;
+        } else if !out.is_empty() && !prev_dash {
+            out.push('-');
+            prev_dash = true;
+        }
+        if out.len() >= 64 {
+            break;
+        }
+    }
+    while out.ends_with('-') {
+        out.pop();
+    }
+    out
+}
+
+fn is_valid_slug(slug: &str) -> bool {
+    !slug.is_empty()
+        && slug.len() <= 96
+        && slug
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+pub fn fuel_stop_slug_id(stop: &crate::FuelStop) -> String {
+    if stop.source == "curated"
+        && let Some(place_url) = stop.place_url.as_deref()
+        && let Some(rest) = place_url.strip_prefix("/places/")
+    {
+        let slug = rest.trim_end_matches('/');
+        if is_valid_slug(slug) {
+            return slug.to_string();
+        }
+    }
+    if let Some(osm) = stop.osm_id.as_deref() {
+        let slug = kebab_slug(osm);
+        if !slug.is_empty() {
+            return format!("fuel-osm-{slug}");
+        }
+    }
+    let name_slug = kebab_slug(&stop.name);
+    if !name_slug.is_empty() {
+        return format!("fuel-curated-{name_slug}");
+    }
+    let lat_e4 = (stop.coordinates[1] * 10_000.0).round() as i64;
+    let lon_e4 = (stop.coordinates[0] * 10_000.0).round() as i64;
+    format!(
+        "fuel-pt-{}-{}",
+        lat_e4.to_string().replace('-', "m"),
+        lon_e4.to_string().replace('-', "m")
+    )
+}
+
 #[cfg(feature = "native")]
 pub fn save_route_metrics(root: &std::path::Path, file: &RouteMetricsFile) -> Result<(), String> {
     let path = root.join(ROUTE_METRICS_REL_PATH);
@@ -165,4 +224,60 @@ pub fn save_route_metrics(root: &std::path::Path, file: &RouteMetricsFile) -> Re
     std::fs::write(&path, json)
         .map_err(|e| format!("Failed to write {}: {}", path.display(), e))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::FuelStop;
+
+    fn sample_stop(
+        source: &str,
+        name: &str,
+        osm_id: Option<&str>,
+        place_url: Option<&str>,
+    ) -> FuelStop {
+        FuelStop {
+            osm_id: osm_id.map(str::to_string),
+            name: name.to_string(),
+            brand: None,
+            address: None,
+            coordinates: [-97.880081, 30.6735252],
+            mile: 0.0,
+            off_route_mi: 0.0,
+            description: None,
+            note: None,
+            place_url: place_url.map(str::to_string),
+            maps_url: "https://example.com".to_string(),
+            source: source.to_string(),
+        }
+    }
+
+    #[test]
+    fn fuel_stop_slug_id_reuses_curated_place_slug() {
+        let stop = sample_stop(
+            "curated",
+            "Bluffton Store",
+            None,
+            Some("/places/bluffton-store/"),
+        );
+        assert_eq!(fuel_stop_slug_id(&stop), "bluffton-store");
+    }
+
+    #[test]
+    fn fuel_stop_slug_id_uses_osm_id_for_osm_station_with_nearby_place_url() {
+        let stop = sample_stop(
+            "osm",
+            "Valero",
+            Some("way/1004598203"),
+            Some("/places/blue-bonnet-cafe/"),
+        );
+        assert_eq!(fuel_stop_slug_id(&stop), "fuel-osm-way-1004598203");
+    }
+
+    #[test]
+    fn fuel_stop_slug_id_slugifies_curated_favorite_name() {
+        let stop = sample_stop("curated", "Foodie's Corner", None, None);
+        assert_eq!(fuel_stop_slug_id(&stop), "fuel-curated-foodie-s-corner");
+    }
 }

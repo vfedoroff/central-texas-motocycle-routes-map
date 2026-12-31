@@ -9,7 +9,7 @@ pub use advisories::{
 pub use metrics::{
     CuratedFuelStop, CuratedWaterCrossing, ROUTE_METRICS_REL_PATH, ROUTE_METRICS_SCHEMA_VERSION,
     ROUTE_OVERRIDES_REL_PATH, RouteMetricsEntry, RouteMetricsFile, RouteOverrideEntry,
-    RouteOverridesFile,
+    RouteOverridesFile, fuel_stop_slug_id,
 };
 pub use topology::{Spur, detect_spurs};
 pub use types::*;

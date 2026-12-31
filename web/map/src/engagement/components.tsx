@@ -809,6 +809,7 @@ export function QuickLikeButton(props: { kind: EntityKind; id: string; title?: s
       class={flags.liked ? 'btn-card-like is-liked' : 'btn-card-like'}
       aria-pressed={flags.liked ? 'true' : 'false'}
       aria-label={label}
+      title={flags.liked ? 'Liked' : 'Like'}
       onClick={(ev) => {
         ev.stopPropagation();
         ev.preventDefault();
@@ -820,6 +821,61 @@ export function QuickLikeButton(props: { kind: EntityKind; id: string; title?: s
     >
       <HeartIcon filled={flags.liked} />
       {counts.likes > 0 && <span class="card-like-count">{counts.likes}</span>}
+    </button>
+  );
+}
+
+export function QuickCheckinButton(props: {
+  kind: 'route' | 'place';
+  id: string;
+  title?: string;
+}) {
+  const { kind, id, title } = props;
+  const snap = useEngagement();
+  const counts = getPublicCounts(snap, kind, id);
+  const flags = getUserFlags(snap, kind, id);
+  const tooltip =
+    kind === 'route'
+      ? flags.checkedIn
+        ? 'Ridden'
+        : 'I rode this'
+      : flags.checkedIn
+        ? 'Been here'
+        : 'Mark as been here';
+  const label = title
+    ? kind === 'route'
+      ? flags.checkedIn
+        ? `Unmark ${title} as ridden`
+        : `Mark ${title} as ridden`
+      : flags.checkedIn
+        ? `Unmark ${title} as been here`
+        : `Mark ${title} as been here`
+    : tooltip;
+
+  return (
+    <button
+      type="button"
+      class={flags.checkedIn ? 'btn-card-checkin is-checked' : 'btn-card-checkin'}
+      aria-pressed={flags.checkedIn ? 'true' : 'false'}
+      aria-label={label}
+      title={tooltip}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        void toggleCheckin(kind, id);
+      }}
+      onKeyDown={(ev) => {
+        ev.stopPropagation();
+      }}
+    >
+      {kind === 'route' ? (
+        <RouteCheckIcon checked={flags.checkedIn} />
+      ) : flags.checkedIn ? (
+        <CheckIcon />
+      ) : (
+        <PinIcon />
+      )}
+      {counts.checkins > 0 && <span class="card-like-count">{counts.checkins}</span>}
     </button>
   );
 }

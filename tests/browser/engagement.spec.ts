@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const ROUTE_ID = 'austin-to-llano-hill-country-blast';
 const PLACE_ID = 'alamo-springs-cafe';
+const FUEL_ID = 'fuel-curated-foodie-s-corner';
 const POST_ID = '2026-12-22-five-new-routes-out-west';
 
 interface MockState {
@@ -26,6 +27,7 @@ function createInitialMockState(): MockState {
     },
     places: {
       [PLACE_ID]: { likes: 4, been_here: 11 },
+      [FUEL_ID]: { likes: 5, been_here: 12 },
     },
     posts: {
       [POST_ID]: { likes: 3 },
@@ -378,7 +380,7 @@ test('map header shows account pill and details panel displays engagement bar', 
   await expect(page.locator(scope)).toBeVisible();
 });
 
-test('map list card shows quick-like button and clicking opens sign-in without opening details', async ({
+test('map list card shows quick-like and quick-checkin buttons and clicking opens sign-in without opening details', async ({
   page,
 }, testInfo) => {
   const state = createInitialMockState();
@@ -387,9 +389,39 @@ test('map list card shows quick-like button and clicking opens sign-in without o
 
   await page.goto('/map/');
   const listScope = testInfo.project.name === 'mobile-chrome' ? '.panel-content' : '.sidebar';
-  const cardLike = page.locator(`${listScope} .result-card[data-id="${ROUTE_ID}"] .btn-card-like`);
+  const card = page.locator(`${listScope} .result-card[data-id="${ROUTE_ID}"]`);
+  const cardLike = card.locator('.btn-card-like');
+  const cardCheckin = card.locator('.btn-card-checkin');
   await expect(cardLike).toContainText('7');
+  await expect(cardCheckin).toContainText('19');
   await cardLike.click();
   await expect(page.locator('#ra-signin-dialog')).toBeVisible();
   await expect(page.locator(`${listScope} .detail-view`)).toHaveCount(0);
+
+  await page.locator('#ra-signin-dialog .ra-dialog-close').click();
+  await expect(page.locator('#ra-signin-dialog')).toBeHidden();
+  await cardCheckin.click();
+  await expect(page.locator('#ra-signin-dialog')).toBeVisible();
+  await expect(page.locator(`${listScope} .detail-view`)).toHaveCount(0);
+});
+
+test('fuel tab cards show quick-like and quick-checkin buttons and clicking opens sign-in', async ({
+  page,
+}, testInfo) => {
+  const state = createInitialMockState();
+  await installAuthMock(page, false);
+  await mockEngagementApi(page, state);
+
+  await page.goto('/map/');
+  const listScope = testInfo.project.name === 'mobile-chrome' ? '.panel-content' : '.sidebar';
+  await page.locator(`${listScope}`).getByRole('tab', { name: 'Fuel' }).click();
+
+  const fuelCard = page
+    .locator(`${listScope} .fuel-panel-card`)
+    .filter({ hasText: "Foodie's Corner" })
+    .first();
+  await expect(fuelCard.locator('.btn-card-like')).toContainText('5');
+  await expect(fuelCard.locator('.btn-card-checkin')).toContainText('12');
+  await fuelCard.locator('.btn-card-checkin').click();
+  await expect(page.locator('#ra-signin-dialog')).toBeVisible();
 });
