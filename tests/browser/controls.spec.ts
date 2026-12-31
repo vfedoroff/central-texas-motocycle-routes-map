@@ -488,7 +488,7 @@ test.describe('catalog controls', () => {
     const res = await page.request.get('/data/overview/routes/austin-to-llano-hill-country-blast.geojson');
     expect(res.ok()).toBe(true);
     const json = await res.json();
-    expect(json.properties.color).toBe('#e74c3c');
+    expect(json.properties.color).toBe('#9F1239');
   });
 
   test('UX-05: selected route is framed within map area visible above mobile bottom panel', async ({ page, isMobile }) => {

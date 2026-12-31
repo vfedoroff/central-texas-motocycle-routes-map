@@ -253,7 +253,15 @@ export function App({ mode = 'full' }: AppProps) {
             .then((feat) => {
               if (reqId !== detailReqIdRef.current) return;
               if (feat && mapRef.current) {
-                mapRef.current.setSelection(key, feat);
+                const props = (feat.properties ?? {}) as Record<string, unknown>;
+                const enrichedFeat = {
+                  ...feat,
+                  properties: {
+                    ...props,
+                    is_dirt: Boolean(props.is_dirt ?? (data.category === 'Dirt Roads')),
+                  },
+                };
+                mapRef.current.setSelection(key, enrichedFeat);
                 if (data.bounds) mapRef.current.fitBounds(flatToNestedBounds(data.bounds));
                 else mapRef.current.reframeSelection();
                 if (!isHero) {
@@ -703,7 +711,11 @@ export function App({ mode = 'full' }: AppProps) {
           }
           const coords = feat.geometry?.coordinates;
           if (!Array.isArray(coords) || !routeNearPlaces(coords, placePoints)) return null;
-          feat.properties = { ...(feat.properties ?? {}), color: r.color ?? '#2563eb' };
+          feat.properties = {
+            ...(feat.properties ?? {}),
+            color: r.color ?? '#2563eb',
+            is_dirt: Boolean(feat.properties?.is_dirt ?? (r.category === 'Dirt Roads')),
+          };
           return { route: r, feat };
         } catch {
           return null;

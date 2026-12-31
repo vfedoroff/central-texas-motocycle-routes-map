@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,7 @@ function copyAdaptersPlugin(): Plugin {
       copyDir(path.join(__dirname, 'vendor/maplibre'), path.join(outDir, 'maplibre'));
       stripSourceMappingUrl(path.join(outDir, 'maplibre/maplibre-gl.mjs'));
       stripSourceMappingUrl(path.join(outDir, 'maplibre/maplibre-gl-worker.mjs'));
+      const replacements = new Map<string, string>();
       for (const file of [
         'maplibre-adapter.js',
         'analytics-adapter.js',
@@ -48,7 +50,19 @@ function copyAdaptersPlugin(): Plugin {
           minify: true,
           target: 'es2020',
         });
-        fs.writeFileSync(path.join(outDir, file), result.code);
+        const hash = crypto.createHash('sha256').update(result.code).digest('hex').slice(0, 8);
+        const stem = file.replace(/\.js$/, '');
+        const hashedName = `${stem}-${hash}.js`;
+        fs.writeFileSync(path.join(outDir, hashedName), result.code);
+        replacements.set(`/app/${file}`, `/app/${hashedName}`);
+      }
+      const indexHtmlPath = path.join(outDir, 'index.html');
+      if (fs.existsSync(indexHtmlPath)) {
+        let html = fs.readFileSync(indexHtmlPath, 'utf8');
+        for (const [orig, hashed] of replacements) {
+          html = html.split(orig).join(hashed);
+        }
+        fs.writeFileSync(indexHtmlPath, html);
       }
       // Remove maplibre-gl.css duplicate if Vite already bundled it via import.
       const dupCss = path.join(outDir, 'maplibre/maplibre-gl.css');

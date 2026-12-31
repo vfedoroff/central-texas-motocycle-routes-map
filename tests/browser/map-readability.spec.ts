@@ -12,6 +12,27 @@ test('opening view stays in Central Texas and explains route colors', async ({ p
   expect(view.center.lat).toBeLessThan(32);
   await expect(page.locator('#map-canvas .map-key')).toContainText('Routes');
   await expect(page.locator('#map-canvas .maplibregl-ctrl-top-right .maplibregl-ctrl-attrib')).toBeVisible();
+  const layersCheck = await page.evaluate(() => {
+    const adapter = (document.querySelector('#map-canvas') as any)._rideAtlasAdapter;
+    const map = adapter.map;
+    const expected = [
+      'overview-casing',
+      'overview-lines',
+      'overview-lines-dirt',
+      'selection-casing',
+      'selection-line',
+      'selection-line-dirt',
+      'places-unclustered-ring',
+    ];
+    return {
+      missing: expected.filter((id) => !map.getLayer(id)),
+      atlasChecked: Array.from(document.querySelectorAll('.maplibre-layers-item')).some(
+        (el) => el.textContent?.includes('Atlas') && (el.querySelector('input') as HTMLInputElement | null)?.checked,
+      ),
+    };
+  });
+  expect(layersCheck.missing).toEqual([]);
+  expect(layersCheck.atlasChecked).toBe(true);
   const manualZoom = await page.evaluate(() => {
     const map = document.querySelector('#map-canvas')._rideAtlasAdapter.map;
     map.setZoom(6, { animate: false });
@@ -47,7 +68,7 @@ test('hover and selection identify a ride while other lines recede', async ({ pa
     adapter.destroy(); container.remove();
     return { normal, selectedOpacity, popupText, restored };
   });
-  expect(result.normal).toBeLessThan(0.7);
+  expect(result.normal).toBeGreaterThanOrEqual(0.8);
   expect(result.selectedOpacity).toBeLessThan(result.normal);
   expect(result.popupText).toBe('<b>Test ride</b>');
   expect(result.restored).toBe(result.normal);

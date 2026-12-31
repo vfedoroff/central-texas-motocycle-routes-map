@@ -636,6 +636,10 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                 let mut route_props = serde_json::Map::new();
                 route_props.insert("color".into(), json!(color));
                 route_props.insert("title".into(), json!(obj.title));
+                route_props.insert("category".into(), json!(category));
+                let is_dirt = category == "Dirt Roads"
+                    || matches!(surface, Some(catalog_model::RouteSurfaceKind::Dirt));
+                route_props.insert("is_dirt".into(), json!(is_dirt));
 
                 // Authoritative geometry Feature
                 let authoritative_feat = json!({

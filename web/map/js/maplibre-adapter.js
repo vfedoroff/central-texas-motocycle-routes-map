@@ -252,44 +252,161 @@
       });
   }
 
-  const DEFAULT_BASEMAP = 'Streets';
+  const OPENFREEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+  const OPENFREEMAP_ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  let openFreeMapStylePromise = null;
+  function getOpenFreeMapStyle() {
+    if (!openFreeMapStylePromise) {
+      openFreeMapStylePromise = fetchJsonWithTimeout(OPENFREEMAP_STYLE_URL, 6000);
+    }
+    return openFreeMapStylePromise;
+  }
+
+  const DEFAULT_BASEMAP = 'Atlas';
   const BASEMAPS = [
     {
-      id: 'Streets',
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
-      attribution: 'Esri | &copy; OpenStreetMap contributors',
-      maxzoom: 19
+      id: 'Atlas',
+      label: 'Atlas (Clean)',
+      vector: true
     },
     {
-      id: 'OpenStreetMap',
-      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxzoom: 19
+      id: 'Streets',
+      label: 'Streets',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'],
+      attribution: 'Esri | &copy; OpenStreetMap contributors',
+      maxzoom: 19,
+      paint: { 'raster-saturation': -0.55, 'raster-contrast': -0.08, 'raster-brightness-min': 0.05 }
     },
     {
       id: 'Topographic',
+      label: 'Topographic',
       tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'],
       attribution: 'Esri, USGS | &copy; OpenStreetMap contributors',
-      maxzoom: 19
+      maxzoom: 19,
+      paint: { 'raster-saturation': -0.45, 'raster-contrast': -0.05 }
     },
     {
       id: 'Dark',
+      label: 'Dark',
       tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],
+      referenceTiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'],
       attribution: 'Esri, HERE, Garmin | &copy; OpenStreetMap contributors',
       maxzoom: 16
     },
     {
       id: 'Satellite',
+      label: 'Satellite',
       tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
       attribution: 'Esri, Maxar, Earthstar Geographics',
-      maxzoom: 18
+      maxzoom: 18,
+      paint: { 'raster-saturation': -0.15, 'raster-brightness-max': 0.92 }
+    },
+    {
+      id: 'OpenStreetMap',
+      label: 'OpenStreetMap',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxzoom: 19,
+      paint: { 'raster-saturation': -0.55, 'raster-contrast': -0.08, 'raster-brightness-min': 0.05 }
     }
   ];
 
+  const OVERVIEW_WIDTH_NORMAL = [
+    'interpolate', ['linear'], ['zoom'],
+    6, ['case', ['boolean', ['feature-state', 'hover'], false], 5.2, 2.6],
+    11, ['case', ['boolean', ['feature-state', 'hover'], false], 7.0, 4.0]
+  ];
+  const OVERVIEW_CASING_WIDTH_NORMAL = [
+    'interpolate', ['linear'], ['zoom'],
+    6, ['case', ['boolean', ['feature-state', 'hover'], false], 8.2, 4.8],
+    11, ['case', ['boolean', ['feature-state', 'hover'], false], 10.5, 6.8]
+  ];
+
+  function buildOverviewWidthAlert(ids) {
+    return [
+      'interpolate', ['linear'], ['zoom'],
+      6, ['case', ['boolean', ['feature-state', 'hover'], false], 5.5, ['in', ['get', '_keyId'], ['literal', ids]], 4.5, 2.5],
+      11, ['case', ['boolean', ['feature-state', 'hover'], false], 7.5, ['in', ['get', '_keyId'], ['literal', ids]], 6.0, 3.8]
+    ];
+  }
+
+  function buildOverviewCasingWidthAlert(ids) {
+    return [
+      'interpolate', ['linear'], ['zoom'],
+      6, ['case', ['boolean', ['feature-state', 'hover'], false], 8.5, ['in', ['get', '_keyId'], ['literal', ids]], 7.2, 4.6],
+      11, ['case', ['boolean', ['feature-state', 'hover'], false], 11.0, ['in', ['get', '_keyId'], ['literal', ids]], 9.2, 6.4]
+    ];
+  }
+
+  function tuneOfmLayer(layer, visible) {
+    const out = JSON.parse(JSON.stringify(layer));
+    const origId = out.id;
+    out.id = 'ofm-' + origId;
+    if (out.source) {
+      out.source = 'ofm-' + out.source;
+    }
+    out.layout = Object.assign({}, out.layout || {}, {
+      visibility: visible ? 'visible' : 'none'
+    });
+    const paint = Object.assign({}, out.paint || {});
+    if (origId === 'background') {
+      paint['background-color'] = '#f3f4f1';
+    } else if (origId === 'park') {
+      paint['fill-color'] = '#e6eae4';
+    } else if (origId === 'landcover_wood') {
+      paint['fill-color'] = '#dfe5dd';
+    } else if (origId === 'landuse_residential') {
+      paint['fill-color'] = '#ebece8';
+    } else if (origId === 'water') {
+      paint['fill-color'] = '#d2dfe6';
+    } else if (origId === 'waterway') {
+      paint['line-color'] = '#c4d5df';
+    } else if (origId === 'building') {
+      paint['fill-color'] = '#e5e7eb';
+    } else if (
+      origId === 'highway_motorway_casing' ||
+      origId === 'highway_major_casing' ||
+      origId === 'highway_motorway_bridge_casing'
+    ) {
+      paint['line-color'] = '#cbd2d9';
+    } else if (
+      origId === 'highway_motorway_inner' ||
+      origId === 'highway_major_inner' ||
+      origId === 'highway_motorway_bridge_inner'
+    ) {
+      paint['line-color'] = '#ffffff';
+    } else if (origId === 'highway_major_subtle') {
+      paint['line-color'] = '#d0d5dd';
+    } else if (origId === 'highway_minor') {
+      paint['line-color'] = '#d8dde3';
+    }
+    if (out.type === 'symbol' && paint['text-color']) {
+      paint['text-halo-color'] = '#ffffff';
+      paint['text-halo-width'] = 1.6;
+      if (
+        origId === 'label_town' ||
+        origId === 'label_village' ||
+        origId === 'label_city' ||
+        origId === 'label_city_capital'
+      ) {
+        paint['text-color'] = '#1e293b';
+      }
+    }
+    out.paint = paint;
+    return out;
+  }
+
   function buildInitialStyle() {
     const sources = {};
-    const layers = [];
+    const layers = [
+      {
+        id: 'atlas-bg',
+        type: 'background',
+        paint: { 'background-color': '#f3f4f1' }
+      }
+    ];
     BASEMAPS.forEach(function (bm) {
+      if (bm.vector) return;
       sources['bm-' + bm.id] = {
         type: 'raster',
         tiles: bm.tiles,
@@ -297,14 +414,34 @@
         maxzoom: bm.maxzoom,
         attribution: bm.attribution
       };
-      layers.push({
+      const layerDef = {
         id: 'basemap-' + bm.id,
         type: 'raster',
         source: 'bm-' + bm.id,
         layout: {
           visibility: bm.id === DEFAULT_BASEMAP ? 'visible' : 'none'
         }
-      });
+      };
+      if (bm.paint) {
+        layerDef.paint = Object.assign({}, bm.paint);
+      }
+      layers.push(layerDef);
+      if (bm.referenceTiles) {
+        sources['bm-' + bm.id + '-ref'] = {
+          type: 'raster',
+          tiles: bm.referenceTiles,
+          tileSize: 256,
+          maxzoom: bm.maxzoom
+        };
+        layers.push({
+          id: 'basemap-' + bm.id + '-ref',
+          type: 'raster',
+          source: 'bm-' + bm.id + '-ref',
+          layout: {
+            visibility: bm.id === DEFAULT_BASEMAP ? 'visible' : 'none'
+          }
+        });
+      }
     });
     return {
       version: 8,
@@ -331,6 +468,10 @@
     let mapReady = false;
     let initializing = false;
     let activeBasemap = DEFAULT_BASEMAP;
+    let ofmUnderlayLayerIds = [];
+    let ofmLabelLayerIds = [];
+    let ofmLoaded = false;
+    let ofmFailed = false;
     let hillCountryVisible = false;
     let radarVisible = false;
     let radarTileUrl = null;
@@ -362,6 +503,7 @@
     let activePopup = null;
     let hoverPopup = null;
     let keyEl = null;
+    let keyTextEl = null;
     let pendingLegendText = 'Routes · Click a line or card to inspect';
 
     // Road conditions state
@@ -899,30 +1041,35 @@
     }
 
     function applyOverviewHighlight() {
-      if (!map || !mapReady || destroyed || !map.getLayer('overview-lines')) return;
-      if (!selectionState && activeAlertRouteIds.length > 0) {
-        map.setPaintProperty('overview-lines', 'line-opacity', [
-          'case',
-          ['in', ['get', '_keyId'], ['literal', activeAlertRouteIds]],
-          0.95,
-          0.2
-        ]);
-        map.setPaintProperty('overview-lines', 'line-width', [
-          'case',
-          ['boolean', ['feature-state', 'hover'], false],
-          5.5,
-          ['in', ['get', '_keyId'], ['literal', activeAlertRouteIds]],
-          4.5,
-          2.5
-        ]);
-      } else {
-        map.setPaintProperty('overview-lines', 'line-opacity', selectionState ? 0.18 : 0.6);
-        map.setPaintProperty('overview-lines', 'line-width', [
-          'case',
-          ['boolean', ['feature-state', 'hover'], false],
-          5,
-          2.5
-        ]);
+      if (!map || !mapReady || destroyed) return;
+      const hasAlertHighlight = !selectionState && activeAlertRouteIds.length > 0;
+      const lineOpacity = hasAlertHighlight
+        ? ['case', ['in', ['get', '_keyId'], ['literal', activeAlertRouteIds]], 0.95, 0.2]
+        : (selectionState ? 0.18 : 0.88);
+      const dirtOpacity = hasAlertHighlight
+        ? ['case', ['in', ['get', '_keyId'], ['literal', activeAlertRouteIds]], 0.95, 0.2]
+        : (selectionState ? 0.18 : 0.9);
+      const casingOpacity = hasAlertHighlight
+        ? ['case', ['in', ['get', '_keyId'], ['literal', activeAlertRouteIds]], 0.95, 0.25]
+        : (selectionState ? 0.22 : 0.88);
+      const lineWidth = hasAlertHighlight
+        ? buildOverviewWidthAlert(activeAlertRouteIds)
+        : OVERVIEW_WIDTH_NORMAL;
+      const casingWidth = hasAlertHighlight
+        ? buildOverviewCasingWidthAlert(activeAlertRouteIds)
+        : OVERVIEW_CASING_WIDTH_NORMAL;
+
+      if (map.getLayer('overview-casing')) {
+        map.setPaintProperty('overview-casing', 'line-opacity', casingOpacity);
+        map.setPaintProperty('overview-casing', 'line-width', casingWidth);
+      }
+      if (map.getLayer('overview-lines')) {
+        map.setPaintProperty('overview-lines', 'line-opacity', lineOpacity);
+        map.setPaintProperty('overview-lines', 'line-width', lineWidth);
+      }
+      if (map.getLayer('overview-lines-dirt')) {
+        map.setPaintProperty('overview-lines-dirt', 'line-opacity', dirtOpacity);
+        map.setPaintProperty('overview-lines-dirt', 'line-width', lineWidth);
       }
     }
 
@@ -1459,12 +1606,15 @@
       const features = [];
       let idx = 1;
       overviewMap.forEach(function (entry) {
+        const props = entry.feature.properties || {};
+        const isDirt = Boolean(props.is_dirt || props.category === 'Dirt Roads');
         const feat = Object.assign({}, entry.feature, {
           id: idx++,
-          properties: Object.assign({}, entry.feature.properties || {}, {
+          properties: Object.assign({}, props, {
             _keyKind: entry.key.kind,
             _keyId: entry.key.id,
-            color: entry.color
+            color: entry.color,
+            is_dirt: isDirt
           })
         });
         features.push(feat);
@@ -1520,9 +1670,11 @@
         if (ptSrc) ptSrc.setData(feat);
       } else {
         if (ptSrc) ptSrc.setData(emptyFC());
-        const color = (feat.properties && feat.properties.color) ? feat.properties.color : '#2563eb';
+        const props = feat.properties || {};
+        const color = props.color ? props.color : '#2563eb';
+        const isDirt = Boolean(props.is_dirt || props.category === 'Dirt Roads');
         const lineFeat = Object.assign({}, feat, {
-          properties: Object.assign({}, feat.properties || {}, { color: color })
+          properties: Object.assign({}, props, { color: color, is_dirt: isDirt })
         });
         if (lineSrc) lineSrc.setData(lineFeat);
 
@@ -1710,6 +1862,72 @@
       publishBounds(programmatic);
     }
 
+    function updateRouteCasingForBasemap(name) {
+      if (!map || !mapReady || destroyed) return;
+      const isDark = name === 'Dark';
+      if (map.getLayer('overview-casing')) {
+        map.setPaintProperty('overview-casing', 'line-color', isDark ? '#0f172a' : '#ffffff');
+      }
+      if (map.getLayer('selection-casing')) {
+        map.setPaintProperty('selection-casing', 'line-color', isDark ? '#f8fafc' : '#ffffff');
+      }
+    }
+
+    function loadOpenFreeMapVector() {
+      if (ofmLoaded || ofmFailed) return;
+      getOpenFreeMapStyle()
+        .then(function (styleJson) {
+          if (destroyed || !map || !mapReady || !styleJson || !styleJson.sources || !Array.isArray(styleJson.layers)) {
+            return;
+          }
+          if (styleJson.glyphs && typeof map.setGlyphs === 'function') {
+            map.setGlyphs(styleJson.glyphs);
+          }
+          if (styleJson.sprite && typeof map.setSprite === 'function') {
+            map.setSprite(styleJson.sprite);
+          }
+          Object.keys(styleJson.sources).forEach(function (srcKey) {
+            const targetId = 'ofm-' + srcKey;
+            if (!map.getSource(targetId)) {
+              const srcDef = Object.assign({}, styleJson.sources[srcKey]);
+              if (srcKey === 'openmaptiles') {
+                srcDef.attribution = OPENFREEMAP_ATTRIBUTION;
+              }
+              map.addSource(targetId, srcDef);
+            }
+          });
+          const visible = activeBasemap === 'Atlas';
+          const beforeUnderlay = map.getLayer('basemap-Streets') ? 'basemap-Streets' : undefined;
+          const beforeLabel = map.getLayer('places-clusters') ? 'places-clusters' : undefined;
+          const nextUnderlays = [];
+          const nextLabels = [];
+          styleJson.layers.forEach(function (rawLayer) {
+            const tuned = tuneOfmLayer(rawLayer, visible);
+            if (map.getLayer(tuned.id)) return;
+            if (tuned.type === 'symbol') {
+              map.addLayer(tuned, beforeLabel);
+              nextLabels.push(tuned.id);
+            } else {
+              map.addLayer(tuned, beforeUnderlay);
+              nextUnderlays.push(tuned.id);
+            }
+          });
+          ofmUnderlayLayerIds = nextUnderlays;
+          ofmLabelLayerIds = nextLabels;
+          ofmLoaded = true;
+          setBasemap(activeBasemap);
+        })
+        .catch(function (err) {
+          ofmFailed = true;
+          if (!destroyed && map && mapReady && activeBasemap === 'Atlas') {
+            setBasemap('Atlas');
+          }
+          if (typeof console !== 'undefined' && console.warn) {
+            console.warn('OpenFreeMap style unavailable, falling back to Streets basemap:', err);
+          }
+        });
+    }
+
     function setBasemap(name) {
       activeBasemap = name;
       if (name === 'Dark') {
@@ -1718,12 +1936,32 @@
         delete document.documentElement.dataset.theme;
       }
       if (!map || !mapReady) return;
+      if (map.getLayer('atlas-bg')) {
+        map.setPaintProperty('atlas-bg', 'background-color', name === 'Dark' ? '#181c22' : '#f3f4f1');
+      }
+      const ofmVis = (name === 'Atlas' && ofmLoaded) ? 'visible' : 'none';
+      ofmUnderlayLayerIds.forEach(function (lid) {
+        if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', ofmVis);
+      });
+      ofmLabelLayerIds.forEach(function (lid) {
+        if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', ofmVis);
+      });
       BASEMAPS.forEach(function (bm) {
+        if (bm.vector) return;
+        const showFallback = name === 'Atlas' && ofmFailed && bm.id === 'Streets';
+        const vis = (bm.id === name || showFallback) ? 'visible' : 'none';
         const lid = 'basemap-' + bm.id;
         if (map.getLayer(lid)) {
-          map.setLayoutProperty(lid, 'visibility', bm.id === name ? 'visible' : 'none');
+          map.setLayoutProperty(lid, 'visibility', vis);
+        }
+        if (bm.referenceTiles) {
+          const refLid = 'basemap-' + bm.id + '-ref';
+          if (map.getLayer(refLid)) {
+            map.setLayoutProperty(refLid, 'visibility', vis);
+          }
         }
       });
+      updateRouteCasingForBasemap(name);
     }
 
     let routesLayerVisible = true;
@@ -2076,7 +2314,9 @@
       });
       if (deadZonesLayerVisible) {
         // Place areal FCC coverage zones beneath route strokes so roads stay legible.
-        const beforeRoute = map.getLayer('overview-lines') ? 'overview-lines' : undefined;
+        const beforeRoute = map.getLayer('overview-casing')
+          ? 'overview-casing'
+          : (map.getLayer('overview-lines') ? 'overview-lines' : undefined);
         if (map.getLayer('cell-dead-zones-fill')) {
           try { map.moveLayer('cell-dead-zones-fill', beforeRoute); } catch (_) {}
         }
@@ -2194,7 +2434,14 @@
       routesLayerVisible = !!vis;
       if (map && mapReady) {
         const v = routesLayerVisible ? 'visible' : 'none';
-        ['overview-lines', 'selection-line'].forEach(function (lid) {
+        [
+          'overview-casing',
+          'overview-lines',
+          'overview-lines-dirt',
+          'selection-casing',
+          'selection-line',
+          'selection-line-dirt'
+        ].forEach(function (lid) {
           if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', v);
         });
       }
@@ -2252,7 +2499,7 @@
             options: {
               color: entry.color,
               weight: 2.5,
-              opacity: selectionState ? 0.18 : 0.6
+              opacity: selectionState ? 0.18 : 0.88
             }
           });
         });
@@ -2305,7 +2552,7 @@
               if (radio.checked) setBasemap(bm.id);
             });
             const span = document.createElement('span');
-            span.textContent = bm.id;
+            span.textContent = bm.label || bm.id;
             lbl.appendChild(radio);
             lbl.appendChild(span);
             panel.appendChild(lbl);
@@ -2503,11 +2750,26 @@
         onAdd: function () {
           const key = document.createElement('div');
           key.className = 'maplibregl-ctrl map-key';
-          key.textContent = pendingLegendText;
+          const textRow = document.createElement('span');
+          textRow.className = 'map-key-text';
+          textRow.textContent = pendingLegendText;
+          const legendRow = document.createElement('span');
+          legendRow.className = 'map-key-legend';
+          legendRow.setAttribute('aria-hidden', 'true');
+          legendRow.innerHTML =
+            '<span class="map-key-item"><span class="map-key-swatch-paved"></span>Paved</span>' +
+            '<span class="map-key-item"><span class="map-key-swatch-dirt"></span>Dirt</span>' +
+            '<span class="map-key-item"><span class="map-key-swatch-place"></span>Places</span>';
+          key.appendChild(textRow);
+          key.appendChild(legendRow);
           keyEl = key;
+          keyTextEl = textRow;
           return key;
         },
-        onRemove: function () { keyEl = null; }
+        onRemove: function () {
+          keyEl = null;
+          keyTextEl = null;
+        }
       };
       map.addControl(keyControl, 'bottom-left');
 
@@ -2527,7 +2789,8 @@
       });
 
       map.on('sourcedata', function (e) {
-        if (e && e.sourceId === 'bm-' + activeBasemap && e.isSourceLoaded) {
+        const expectedSource = activeBasemap === 'Atlas' ? 'ofm-openmaptiles' : 'bm-' + activeBasemap;
+        if (e && e.sourceId === expectedSource && e.isSourceLoaded) {
           tileStatus.hidden = true;
         }
       });
@@ -2651,31 +2914,81 @@
           map.on('mouseleave', 'conditions-icons', function () { map.getCanvas().style.cursor = ''; });
         }
 
-        // Overview Routes
+        // Overview Routes (cased solid paved + cased dashed dirt)
         map.addSource('overview-src', { type: 'geojson', data: emptyFC() });
         map.addLayer({
-          id: 'overview-lines',
+          id: 'overview-casing',
           type: 'line',
           source: 'overview-src',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
+            'line-color': '#ffffff',
+            'line-width': OVERVIEW_CASING_WIDTH_NORMAL,
+            'line-opacity': 0.88
+          }
+        });
+        map.addLayer({
+          id: 'overview-lines',
+          type: 'line',
+          source: 'overview-src',
+          filter: ['!=', ['get', 'is_dirt'], true],
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
             'line-color': ['coalesce', ['get', 'color'], '#2563eb'],
-            'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 5, 2.5],
-            'line-opacity': 0.6
+            'line-width': OVERVIEW_WIDTH_NORMAL,
+            'line-opacity': 0.88
+          }
+        });
+        map.addLayer({
+          id: 'overview-lines-dirt',
+          type: 'line',
+          source: 'overview-src',
+          filter: ['==', ['get', 'is_dirt'], true],
+          layout: { 'line-join': 'round', 'line-cap': 'butt' },
+          paint: {
+            'line-color': ['coalesce', ['get', 'color'], '#9A3412'],
+            'line-width': OVERVIEW_WIDTH_NORMAL,
+            'line-opacity': 0.9,
+            'line-dasharray': [2.2, 1.8]
           }
         });
 
-        // Selected Route / Place
+        // Selected Route / Place (cased solid paved + cased dashed dirt)
         map.addSource('selection-line-src', { type: 'geojson', data: emptyFC() });
         map.addLayer({
-          id: 'selection-line',
+          id: 'selection-casing',
           type: 'line',
           source: 'selection-line-src',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
           paint: {
+            'line-color': '#ffffff',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 9, 11, 12],
+            'line-opacity': 0.95
+          }
+        });
+        map.addLayer({
+          id: 'selection-line',
+          type: 'line',
+          source: 'selection-line-src',
+          filter: ['!=', ['get', 'is_dirt'], true],
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
             'line-color': ['coalesce', ['get', 'color'], '#2563eb'],
-            'line-width': 6,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5.2, 11, 7.2],
             'line-opacity': 1.0
+          }
+        });
+        map.addLayer({
+          id: 'selection-line-dirt',
+          type: 'line',
+          source: 'selection-line-src',
+          filter: ['==', ['get', 'is_dirt'], true],
+          layout: { 'line-join': 'round', 'line-cap': 'butt' },
+          paint: {
+            'line-color': ['coalesce', ['get', 'color'], '#9A3412'],
+            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5.2, 11, 7.2],
+            'line-opacity': 1.0,
+            'line-dasharray': [2.4, 1.6]
           }
         });
 
@@ -2722,11 +3035,11 @@
           source: 'places-src',
           filter: ['has', 'point_count'],
           paint: {
-            'circle-color': '#22c55e',
+            'circle-color': '#0f766e',
             'circle-radius': 16,
-            'circle-opacity': 0.85,
-            'circle-stroke-width': 3,
-            'circle-stroke-color': 'rgba(34, 197, 94, 0.35)'
+            'circle-opacity': 0.94,
+            'circle-stroke-width': 2.5,
+            'circle-stroke-color': '#ffffff'
           }
         });
         map.addLayer({
@@ -2736,9 +3049,21 @@
           filter: ['has', 'point_count'],
           layout: {
             'text-field': ['get', 'point_count_abbreviated'],
+            'text-font': ['Noto Sans Bold'],
             'text-size': 12
           },
           paint: { 'text-color': '#ffffff' }
+        });
+        map.addLayer({
+          id: 'places-unclustered-ring',
+          type: 'circle',
+          source: 'places-src',
+          filter: ['!', ['has', 'point_count']],
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 8.5, 10, 10, 13, 12],
+            'circle-color': 'rgba(15, 23, 42, 0.35)',
+            'circle-blur': 0.2
+          }
         });
         map.addLayer({
           id: 'places-unclustered',
@@ -2757,14 +3082,14 @@
               'film', '#dc2626',
               '#2563eb'
             ],
-            'circle-radius': 7,
-            'circle-stroke-width': 2,
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 6, 10, 7.5, 13, 9],
+            'circle-stroke-width': 2.5,
             'circle-stroke-color': '#ffffff'
           }
         });
 
-        // Interactions on overview routes (with 10px hit tolerance via queryRenderedFeatures bbox)
-        map.on('mousemove', 'overview-lines', function (e) {
+        // Interactions on overview routes (paved and dirt)
+        function handleOverviewMouseMove(e) {
           map.getCanvas().style.cursor = 'pointer';
           if (e.features && e.features.length > 0) {
             const f = e.features[0];
@@ -2783,9 +3108,8 @@
               hoverPopup.setLngLat(e.lngLat).setDOMContent(span).addTo(map);
             }
           }
-        });
-
-        map.on('mouseleave', 'overview-lines', function () {
+        }
+        function handleOverviewMouseLeave() {
           map.getCanvas().style.cursor = '';
           if (hoveredOverviewId !== null) {
             map.setFeatureState({ source: 'overview-src', id: hoveredOverviewId }, { hover: false });
@@ -2794,7 +3118,11 @@
           if (hoverPopup) {
             hoverPopup.remove();
           }
-        });
+        }
+        map.on('mousemove', 'overview-lines', handleOverviewMouseMove);
+        map.on('mouseleave', 'overview-lines', handleOverviewMouseLeave);
+        map.on('mousemove', 'overview-lines-dirt', handleOverviewMouseMove);
+        map.on('mouseleave', 'overview-lines-dirt', handleOverviewMouseLeave);
 
         map.on('mousemove', 'places-unclustered', function (e) {
           map.getCanvas().style.cursor = 'pointer';
@@ -2846,6 +3174,7 @@
 
         mapReady = true;
         setBasemap(activeBasemap);
+        loadOpenFreeMapVector();
         setRoutesVisible(routesLayerVisible);
         setHillCountryVisible(hillCountryVisible);
         syncFuelLayerToMap();
@@ -3105,7 +3434,10 @@
             }
           }
 
-          const routeFeats = map.queryRenderedFeatures(bbox, { layers: ['overview-lines'] });
+          const routeLayers = ['overview-lines', 'overview-lines-dirt'].filter(function (lid) {
+            return map.getLayer(lid);
+          });
+          const routeFeats = routeLayers.length > 0 ? map.queryRenderedFeatures(bbox, { layers: routeLayers }) : [];
           if (routeFeats && routeFeats.length > 0) {
             const rf = routeFeats[0];
             if (rf.properties && rf.properties._keyId && typeof config.onSelect === 'function') {
@@ -3385,7 +3717,8 @@
 
       setLegendText: function (text) {
         pendingLegendText = String(text || '');
-        if (keyEl) keyEl.textContent = pendingLegendText;
+        if (keyTextEl) keyTextEl.textContent = pendingLegendText;
+        else if (keyEl) keyEl.textContent = pendingLegendText;
       },
 
       setSelection: function (key, feature) {

@@ -18,11 +18,11 @@ import {
 } from '../urlState';
 
 export const ROUTE_CATEGORIES: Array<[string, string, string]> = [
-  ['Twisties & Canyons', '#e74c3c', 'Twisties'],
-  ['Lakes & Rivers', '#2980b9', 'Lakes'],
-  ['German Towns & Culture', '#8e44ad', 'Towns'],
-  ['Plains & Ranchlands', '#27ae60', 'Plains'],
-  ['Dirt Roads', '#A0522D', 'Dirt'],
+  ['Twisties & Canyons', '#9F1239', 'Twisties'],
+  ['Lakes & Rivers', '#0E7490', 'Lakes'],
+  ['German Towns & Culture', '#7E22CE', 'Towns'],
+  ['Plains & Ranchlands', '#0F766E', 'Plains'],
+  ['Dirt Roads', '#9A3412', 'Dirt'],
 ];
 
 export const PLACE_CATEGORIES: Array<[string, string, string]> = [
