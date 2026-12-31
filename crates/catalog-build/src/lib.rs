@@ -37,13 +37,13 @@ pub use media::{MAX_INPUT_BYTES, MAX_PIXELS, ProcessedMedia, RenderedPreview, pr
 pub use pipeline::{BuildConfig, StagingDirectory, build_site, validate_build_paths};
 pub use render::pages::{
     NearbyPlaceLink, PlaceRouteLink, RootCatalogLink, SiteBranding, generate_robots_txt,
-    generate_sitemap, generate_sitemap_with_posts, is_safe_link, nearby_places_for_place,
-    related_routes_for_route, render_about_page, render_about_page_with_branding,
-    render_alerts_page, render_alerts_page_with_branding, render_blog_index, render_home_page,
-    render_home_page_with_branding, render_markdown, render_not_found_page,
-    render_not_found_page_with_branding, render_place_page, render_place_page_with_context,
-    render_place_page_with_routes, render_places_index, render_privacy_page, render_road_page,
-    render_route_page, render_route_page_with_branding, render_route_page_with_related,
-    render_routes_index, render_routes_index_with_branding, render_sources_page,
-    render_sources_page_with_branding,
+    generate_sitemap, generate_sitemap_with_posts, generate_sitemap_with_sections, is_safe_link,
+    nearby_places_for_place, related_routes_for_route, render_about_page,
+    render_about_page_with_branding, render_alerts_page, render_alerts_page_with_branding,
+    render_blog_index, render_home_page, render_home_page_with_branding, render_markdown,
+    render_not_found_page, render_not_found_page_with_branding, render_place_page,
+    render_place_page_with_context, render_place_page_with_routes, render_places_index,
+    render_privacy_page, render_road_page, render_route_page, render_route_page_with_branding,
+    render_route_page_with_related, render_routes_index, render_routes_index_with_branding,
+    render_sources_page, render_sources_page_with_branding,
 };

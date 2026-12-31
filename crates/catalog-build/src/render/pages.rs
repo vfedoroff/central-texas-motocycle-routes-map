@@ -2236,10 +2236,21 @@ pub fn render_links_page_with_branding(
     .render()
 }
 
+fn push_sitemap_url(out: &mut String, loc: &str, lastmod: Option<&str>) {
+    if let Some(date) = lastmod.filter(|d| !d.is_empty()) {
+        out.push_str("  <url>\n");
+        out.push_str(&format!("    <loc>{loc}</loc>\n"));
+        out.push_str(&format!("    <lastmod>{date}</lastmod>\n"));
+        out.push_str("  </url>\n");
+    } else {
+        out.push_str(&format!("  <url><loc>{loc}</loc></url>\n"));
+    }
+}
+
 /// Generate sitemap.xml for all catalog objects.
 /// Uses authored `updated_on` only; omits lastmod when no date is supplied.
 pub fn generate_sitemap(base_url: &str, objects: &[CatalogObject]) -> String {
-    generate_sitemap_with_posts(base_url, objects, &[])
+    generate_sitemap_with_sections(base_url, objects, &[], &[])
 }
 
 pub fn generate_sitemap_with_posts(
@@ -2247,65 +2258,86 @@ pub fn generate_sitemap_with_posts(
     objects: &[CatalogObject],
     visible_posts: &[BlogPost],
 ) -> String {
+    generate_sitemap_with_sections(base_url, objects, visible_posts, &[])
+}
+
+/// Generate sitemap.xml with deterministic section `<lastmod>` dates derived
+/// strictly from authored `updated_on` / `published_on` / `verified_on` dates.
+pub fn generate_sitemap_with_sections(
+    base_url: &str,
+    objects: &[CatalogObject],
+    visible_posts: &[BlogPost],
+    advisories: &[ResolvedRoadAdvisory],
+) -> String {
     let mut out = String::new();
     out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     out.push_str("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
     let trimmed_base = base_url.trim_end_matches('/');
 
-    out.push_str(&format!("  <url><loc>{}/</loc></url>\n", trimmed_base));
-    out.push_str(&format!("  <url><loc>{}/map/</loc></url>\n", trimmed_base));
-    out.push_str(&format!(
-        "  <url><loc>{}/routes/</loc></url>\n",
-        trimmed_base
-    ));
-    out.push_str(&format!(
-        "  <url><loc>{}/places/</loc></url>\n",
-        trimmed_base
-    ));
+    let routes_lastmod = objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Route)
+        .filter_map(|o| o.updated_on.as_deref())
+        .filter(|d| !d.is_empty())
+        .max();
+    let places_lastmod = objects
+        .iter()
+        .filter(|o| o.key.kind == ObjectKind::Place)
+        .filter_map(|o| o.updated_on.as_deref())
+        .filter(|d| !d.is_empty())
+        .max();
+    let objects_lastmod = objects
+        .iter()
+        .filter_map(|o| o.updated_on.as_deref())
+        .filter(|d| !d.is_empty())
+        .max();
+    let blog_lastmod = visible_posts
+        .iter()
+        .map(|p| p.updated_on.as_deref().unwrap_or(&p.published_on))
+        .filter(|d| !d.is_empty())
+        .max();
+    let alerts_lastmod = advisories
+        .iter()
+        .map(|a| a.verified_on.as_str())
+        .filter(|d| !d.is_empty())
+        .max();
+    let map_lastmod = [objects_lastmod, alerts_lastmod]
+        .into_iter()
+        .flatten()
+        .max();
+    let home_lastmod = [objects_lastmod, blog_lastmod, alerts_lastmod]
+        .into_iter()
+        .flatten()
+        .max();
+
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/"), home_lastmod);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/map/"), map_lastmod);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/routes/"), routes_lastmod);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/places/"), places_lastmod);
     let total_places = objects
         .iter()
         .filter(|o| o.key.kind == ObjectKind::Place)
         .count();
     let total_place_pages = total_places.div_ceil(PLACES_PER_PAGE);
     for page in 2..=total_place_pages {
-        out.push_str(&format!(
-            "  <url><loc>{}/places/page/{page}/</loc></url>\n",
-            trimmed_base
-        ));
+        push_sitemap_url(
+            &mut out,
+            &format!("{trimmed_base}/places/page/{page}/"),
+            places_lastmod,
+        );
     }
-    out.push_str(&format!(
-        "  <url><loc>{}/alerts/</loc></url>\n",
-        trimmed_base
-    ));
-    out.push_str(&format!("  <url><loc>{}/blog/</loc></url>\n", trimmed_base));
-    out.push_str(&format!(
-        "  <url><loc>{}/about/</loc></url>\n",
-        trimmed_base
-    ));
-    out.push_str(&format!(
-        "  <url><loc>{}/how-to-use-gpx/</loc></url>\n",
-        trimmed_base
-    ));
-    out.push_str(&format!(
-        "  <url><loc>{}/links/</loc></url>\n",
-        trimmed_base
-    ));
-    out.push_str(&format!(
-        "  <url><loc>{}/sources/</loc></url>\n",
-        trimmed_base
-    ));
-    out.push_str(&format!(
-        "  <url><loc>{}/privacy/</loc></url>\n",
-        trimmed_base
-    ));
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/alerts/"), alerts_lastmod);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/blog/"), blog_lastmod);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/about/"), None);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/how-to-use-gpx/"), None);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/links/"), None);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/sources/"), None);
+    push_sitemap_url(&mut out, &format!("{trimmed_base}/privacy/"), None);
 
     for post in visible_posts {
         let post_url = format!("{}/blog/{}/", trimmed_base, post.id);
-        out.push_str("  <url>\n");
-        out.push_str(&format!("    <loc>{}</loc>\n", post_url));
         let lastmod = post.updated_on.as_deref().unwrap_or(&post.published_on);
-        out.push_str(&format!("    <lastmod>{}</lastmod>\n", lastmod));
-        out.push_str("  </url>\n");
+        push_sitemap_url(&mut out, &post_url, Some(lastmod));
     }
 
     for obj in objects {
@@ -2315,12 +2347,7 @@ pub fn generate_sitemap_with_posts(
             ObjectKind::Place => "places",
         };
         let page_url = format!("{}/{}/{}/", trimmed_base, kind_dir, obj.key.id);
-        out.push_str("  <url>\n");
-        out.push_str(&format!("    <loc>{}</loc>\n", page_url));
-        if let Some(updated_on) = &obj.updated_on {
-            out.push_str(&format!("    <lastmod>{}</lastmod>\n", updated_on));
-        }
-        out.push_str("  </url>\n");
+        push_sitemap_url(&mut out, &page_url, obj.updated_on.as_deref());
     }
     out.push_str("</urlset>\n");
     out

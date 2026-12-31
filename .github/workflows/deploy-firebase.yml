@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      indexnow_submit_all:
+        description: "Submit all sitemap URLs to IndexNow after deploy"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -136,6 +141,21 @@ jobs:
             .cache/social-renders
           key: ${{ runner.os }}-social-maps-partial-${{ github.run_id }}-${{ github.run_attempt }}
 
+      - name: Prepare IndexNow key and snapshot previous sitemap
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          if [ -z "$INDEXNOW_KEY" ]; then
+            echo "IndexNow: INDEXNOW_KEY secret is not configured; skipping preparation."
+            exit 0
+          fi
+          node scripts/indexnow.mjs --write-key dist
+          SITE_URL="$(node -e "const c = JSON.parse(require('fs').readFileSync('config/site.json','utf8')); console.log(String(c.production_url || '').replace(/\/+$/, ''));")"
+          mkdir -p .build
+          if [ -n "$SITE_URL" ]; then
+            curl -fsSL --max-time 15 "${SITE_URL}/sitemap.xml" -o .build/prev-sitemap.xml || rm -f .build/prev-sitemap.xml
+          fi
+
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@29553fc0f0df023a63adbadd02d89f8e4011932a # v0
         with:
@@ -143,3 +163,20 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
           projectId: ${{ secrets.FIREBASE_PROJECT_ID }}
+
+      - name: Notify IndexNow search engines
+        if: success()
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_SUBMIT_ALL: ${{ inputs.indexnow_submit_all }}
+        run: |
+          if [ -z "$INDEXNOW_KEY" ]; then
+            echo "IndexNow: INDEXNOW_KEY secret is not configured; skipping notification."
+            exit 0
+          fi
+          if [ "$INDEXNOW_SUBMIT_ALL" = "true" ]; then
+            node scripts/indexnow.mjs --sitemap dist/sitemap.xml --config config/site.json --all
+          else
+            node scripts/indexnow.mjs --sitemap dist/sitemap.xml --prev-sitemap .build/prev-sitemap.xml --config config/site.json
+          fi

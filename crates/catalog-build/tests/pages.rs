@@ -6,13 +6,15 @@ use catalog_build::pages::{
     render_route_page_with_related,
 };
 use catalog_build::{
-    SiteBranding, generate_sitemap, is_safe_link, render_about_page_with_branding,
-    render_alerts_page, render_home_page, render_home_page_with_branding, render_markdown,
-    render_place_page, render_places_index, render_route_page, render_routes_index,
+    SiteBranding, generate_sitemap, generate_sitemap_with_sections, is_safe_link,
+    render_about_page_with_branding, render_alerts_page, render_home_page,
+    render_home_page_with_branding, render_markdown, render_place_page, render_places_index,
+    render_route_page, render_routes_index,
 };
 use catalog_model::{
-    AuthorNote, CatalogObject, CatalogPayload, NearbyPlace, ObjectDetail, ObjectKey, ObjectKind,
-    PlaceCategory, Recommendation, RelatedObject, RouteType, Source, StopDetail, VisitStatus,
+    AuthorNote, BlogPost, CatalogObject, CatalogPayload, NearbyPlace, ObjectDetail, ObjectKey,
+    ObjectKind, PlaceCategory, PostKind, Recommendation, RelatedObject, ResolvedRoadAdvisory,
+    RouteType, Source, StopDetail, VisitStatus,
 };
 
 #[test]
@@ -462,21 +464,166 @@ fn test_sitemap_generation_authored_dates_only() {
 
     let sitemap = generate_sitemap("https://rideatlas.org", &objects);
 
-    assert!(sitemap.contains("<loc>https://rideatlas.org/</loc>"));
-    assert!(sitemap.contains("<loc>https://rideatlas.org/routes/</loc>"));
-    assert!(sitemap.contains("<loc>https://rideatlas.org/places/</loc>"));
-    assert!(sitemap.contains("<loc>https://rideatlas.org/alerts/</loc>"));
-    assert!(sitemap.contains("<loc>https://rideatlas.org/routes/route-a/</loc>"));
-    assert!(sitemap.contains("<lastmod>2026-09-01</lastmod>"));
+    let url_chunk = |loc: &str| {
+        sitemap
+            .split("<url>")
+            .find(|chunk| chunk.contains(&format!("<loc>{loc}</loc>")))
+            .unwrap_or_else(|| panic!("missing sitemap entry for {loc}"))
+    };
 
-    assert!(sitemap.contains("<loc>https://rideatlas.org/places/place-b/</loc>"));
-    assert!(sitemap.contains("<loc>https://rideatlas.org/privacy/</loc>"));
-    // Route A has lastmod, Place B does NOT have lastmod
-    let place_b_entry = sitemap
-        .split("<url>")
-        .find(|chunk| chunk.contains("place-b"))
-        .expect("place-b chunk");
-    assert!(!place_b_entry.contains("<lastmod>"));
+    assert!(url_chunk("https://rideatlas.org/").contains("<lastmod>2026-09-01</lastmod>"));
+    assert!(url_chunk("https://rideatlas.org/map/").contains("<lastmod>2026-09-01</lastmod>"));
+    assert!(url_chunk("https://rideatlas.org/routes/").contains("<lastmod>2026-09-01</lastmod>"));
+    assert!(!url_chunk("https://rideatlas.org/places/").contains("<lastmod>"));
+    assert!(!url_chunk("https://rideatlas.org/alerts/").contains("<lastmod>"));
+    assert!(!url_chunk("https://rideatlas.org/blog/").contains("<lastmod>"));
+    assert!(
+        url_chunk("https://rideatlas.org/routes/route-a/")
+            .contains("<lastmod>2026-09-01</lastmod>")
+    );
+    assert!(!url_chunk("https://rideatlas.org/places/place-b/").contains("<lastmod>"));
+    assert!(!url_chunk("https://rideatlas.org/privacy/").contains("<lastmod>"));
+}
+
+#[test]
+fn test_sitemap_section_lastmod_from_authored_dates() {
+    let objects = vec![
+        CatalogObject {
+            schema_version: 1,
+            source_path: "content/routes/r1.json".into(),
+            key: ObjectKey {
+                kind: ObjectKind::Route,
+                id: "r1".into(),
+            },
+            title: "Route 1".into(),
+            summary: "s".into(),
+            body_markdown: String::new(),
+            tags: vec![],
+            sources: vec![],
+            photos: vec![],
+            related: vec![],
+            updated_on: Some("2026-08-15".into()),
+            author_note: None,
+            payload: CatalogPayload::Route {
+                category: "Twisties & Canyons".into(),
+                color: "#e74c3c".into(),
+                distance_mi: 10.0,
+                waypoints: vec![],
+                via: "Via".into(),
+                geometry_path: "".into(),
+                route_type: RouteType::Loop,
+                surface: None,
+                navigation_junctions: vec![],
+                stops: vec![],
+            },
+            geometry: None,
+        },
+        CatalogObject {
+            schema_version: 1,
+            source_path: "content/places/p1.json".into(),
+            key: ObjectKey {
+                kind: ObjectKind::Place,
+                id: "p1".into(),
+            },
+            title: "Place 1".into(),
+            summary: "s".into(),
+            body_markdown: String::new(),
+            tags: vec![],
+            sources: vec![],
+            photos: vec![],
+            related: vec![],
+            updated_on: Some("2026-09-20".into()),
+            author_note: None,
+            payload: CatalogPayload::Place {
+                place_category: PlaceCategory::Viewpoint,
+                coordinates: [-98.0, 30.0],
+                address: None,
+                photos_url: None,
+                hours: None,
+                phone: None,
+                website: None,
+                google_place_id: None,
+            },
+            geometry: None,
+        },
+    ];
+    let posts = vec![
+        BlogPost {
+            schema_version: 1,
+            id: "post-1".into(),
+            source_path: "content/posts/post-1.md".into(),
+            kind: PostKind::Story,
+            title: "Post 1".into(),
+            summary: "s".into(),
+            author: None,
+            published_on: "2026-10-01".into(),
+            updated_on: None,
+            pinned: false,
+            expires_on: None,
+            draft: false,
+            cover_photo: None,
+            related_routes: vec![],
+            related_places: vec![],
+            tags: vec![],
+            body_markdown: String::new(),
+        },
+        BlogPost {
+            schema_version: 1,
+            id: "post-2".into(),
+            source_path: "content/posts/post-2.md".into(),
+            kind: PostKind::Announcement,
+            title: "Post 2".into(),
+            summary: "s".into(),
+            author: None,
+            published_on: "2026-10-05".into(),
+            updated_on: Some("2026-11-12".into()),
+            pinned: false,
+            expires_on: None,
+            draft: false,
+            cover_photo: None,
+            related_routes: vec![],
+            related_places: vec![],
+            tags: vec![],
+            body_markdown: String::new(),
+        },
+    ];
+    let advisories = vec![ResolvedRoadAdvisory {
+        id: "adv-1".into(),
+        road: "FM 1".into(),
+        kind: "Z".into(),
+        severity: "high".into(),
+        seal: false,
+        from: "".into(),
+        to: "".into(),
+        desc: "Closed".into(),
+        detour: false,
+        lat: Some(30.0),
+        lon: Some(-98.0),
+        route_ids: vec![],
+        source: "manual".into(),
+        source_label: "County".into(),
+        source_url: None,
+        verified_on: "2026-10-25".into(),
+        valid_until: "2026-11-25".into(),
+    }];
+
+    let sitemap =
+        generate_sitemap_with_sections("https://rideatlas.org", &objects, &posts, &advisories);
+    let url_chunk = |loc: &str| {
+        sitemap
+            .split("<url>")
+            .find(|chunk| chunk.contains(&format!("<loc>{loc}</loc>")))
+            .unwrap_or_else(|| panic!("missing sitemap entry for {loc}"))
+    };
+
+    assert!(url_chunk("https://rideatlas.org/").contains("<lastmod>2026-11-12</lastmod>"));
+    assert!(url_chunk("https://rideatlas.org/map/").contains("<lastmod>2026-10-25</lastmod>"));
+    assert!(url_chunk("https://rideatlas.org/routes/").contains("<lastmod>2026-08-15</lastmod>"));
+    assert!(url_chunk("https://rideatlas.org/places/").contains("<lastmod>2026-09-20</lastmod>"));
+    assert!(url_chunk("https://rideatlas.org/alerts/").contains("<lastmod>2026-10-25</lastmod>"));
+    assert!(url_chunk("https://rideatlas.org/blog/").contains("<lastmod>2026-11-12</lastmod>"));
+    assert!(!url_chunk("https://rideatlas.org/about/").contains("<lastmod>"));
+    assert!(!url_chunk("https://rideatlas.org/privacy/").contains("<lastmod>"));
 }
 
 #[test]

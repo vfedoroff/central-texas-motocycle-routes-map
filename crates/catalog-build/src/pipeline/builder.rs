@@ -1420,8 +1420,12 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     fs::write(alerts_dir.join("index.html"), alerts_html)?;
 
     // 8. Generate sitemap.xml and robots.txt
-    let sitemap =
-        crate::pages::generate_sitemap_with_posts(production_url, &catalog.objects, &visible_posts);
+    let sitemap = crate::pages::generate_sitemap_with_sections(
+        production_url,
+        &catalog.objects,
+        &visible_posts,
+        &manual_conditions.advisories,
+    );
     fs::write(staging_root.join("sitemap.xml"), sitemap)?;
     let robots_txt = crate::pages::generate_robots_txt(production_url, is_production);
     fs::write(staging_root.join("robots.txt"), robots_txt)?;
