@@ -1,5 +1,11 @@
 import { render } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import {
+  trackFilterApply,
+  trackGpxDownload,
+  trackOpenMapClick,
+  trackSearchEmpty,
+} from './adapters';
 import { SearchBox } from './components/SearchBox';
 import {
   countRouteOptions,
@@ -242,6 +248,21 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
     () => countRouteOptions(initialRoutes, criteria),
     [initialRoutes, criteria],
   );
+  const lastEmptyQueryRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed || filtered.length > 0) {
+      lastEmptyQueryRef.current = null;
+      return;
+    }
+    if (lastEmptyQueryRef.current === trimmed) return;
+    const timer = window.setTimeout(() => {
+      lastEmptyQueryRef.current = trimmed;
+      trackSearchEmpty();
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [query, filtered.length]);
 
   const handleZip = async (raw?: string) => {
     const z = (raw ?? zipInput).trim();
@@ -378,7 +399,10 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                     type="button"
                     disabled={opt.disabled && !active}
                     class={active ? 'filter-tab is-active' : 'filter-tab'}
-                    onClick={() => setDistBucket(active ? null : opt.value)}
+                    onClick={() => {
+                      if (!active) trackFilterApply(`distance:${opt.value}`);
+                      setDistBucket(active ? null : opt.value);
+                    }}
                   >
                     {opt.label} ({opt.count})
                   </button>
@@ -394,13 +418,14 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                     type="button"
                     disabled={opt.disabled && !active}
                     class={active ? 'filter-tab is-active' : 'filter-tab'}
-                    onClick={() =>
+                    onClick={() => {
+                      if (!active) trackFilterApply(`character:${opt.value}`);
                       setCharacters(
                         active
                           ? characters.filter((c) => c !== opt.value)
                           : [...characters, opt.value],
-                      )
-                    }
+                      );
+                    }}
                   >
                     {opt.label} ({opt.count})
                   </button>
@@ -416,7 +441,10 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                     type="button"
                     disabled={opt.disabled && !active}
                     class={active ? 'filter-tab is-active' : 'filter-tab'}
-                    onClick={() => setSurface(active ? null : opt.value)}
+                    onClick={() => {
+                      if (!active) trackFilterApply(`surface:${opt.value}`);
+                      setSurface(active ? null : opt.value);
+                    }}
                   >
                     {opt.label} ({opt.count})
                   </button>
@@ -546,11 +574,20 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                   </div>
                 </a>
                 <div class="route-card-actions">
-                  <a href={`/map/?kind=route&id=${route.key.id}`} class="btn btn-text">
+                  <a
+                    href={`/map/?kind=route&id=${route.key.id}`}
+                    class="btn btn-text"
+                    onClick={() => trackOpenMapClick('route', route.key.id)}
+                  >
                     Open on map
                   </a>
                   {route.gpx_url && (
-                    <a href={route.gpx_url} download="" class="btn btn-text">
+                    <a
+                      href={route.gpx_url}
+                      download=""
+                      class="btn btn-text"
+                      onClick={() => trackGpxDownload(route.key.id)}
+                    >
                       Download GPX
                     </a>
                   )}
@@ -674,6 +711,21 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const slice = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const lastEmptyQueryRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (!trimmed || filtered.length > 0) {
+      lastEmptyQueryRef.current = null;
+      return;
+    }
+    if (lastEmptyQueryRef.current === trimmed) return;
+    const timer = window.setTimeout(() => {
+      lastEmptyQueryRef.current = trimmed;
+      trackSearchEmpty();
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [query, filtered.length]);
 
   const handleZip = async (raw?: string) => {
     const z = (raw ?? zipInput).trim();
@@ -786,7 +838,11 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
             class="directory-select"
             aria-label="Filter by town"
             value={town ?? ''}
-            onChange={(e) => setTown((e.currentTarget as HTMLSelectElement).value || null)}
+            onChange={(e) => {
+              const val = (e.currentTarget as HTMLSelectElement).value || null;
+              if (val) trackFilterApply(`town:${val}`);
+              setTown(val);
+            }}
           >
             <option value="">All towns</option>
             {townOptions.map((opt) => (
@@ -811,9 +867,10 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                 type="button"
                 disabled={opt.disabled && !active}
                 class={active ? 'filter-tab is-active' : 'filter-tab'}
-                onClick={() =>
-                  setCats(active ? cats.filter((c) => c !== opt.value) : [...cats, opt.value])
-                }
+                onClick={() => {
+                  if (!active) trackFilterApply(`place_category:${opt.value}`);
+                  setCats(active ? cats.filter((c) => c !== opt.value) : [...cats, opt.value]);
+                }}
               >
                 {opt.label} ({opt.count})
               </button>
@@ -909,7 +966,11 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                   </div>
                 </a>
                 <div class="route-card-actions">
-                  <a href={`/map/?kind=place&id=${place.key.id}`} class="btn btn-text">
+                  <a
+                    href={`/map/?kind=place&id=${place.key.id}`}
+                    class="btn btn-text"
+                    onClick={() => trackOpenMapClick('place', place.key.id)}
+                  >
                     Open on map
                   </a>
                 </div>

@@ -59,9 +59,9 @@
 
             <div class="blog-filter-bar">
                 <div class="filter-tabs" role="group" aria-label="Filter posts by type">
-                    <button type="button" class="filter-tab is-active" data-filter="all">All Posts</button>
-                    <button type="button" class="filter-tab" data-filter="announcement">Announcements</button>
-                    <button type="button" class="filter-tab" data-filter="story">Stories</button>
+                    <button type="button" class="filter-tab is-active" data-filter="all" data-analytics-event="catalog_filter_apply" data-analytics-category="blog:all">All Posts</button>
+                    <button type="button" class="filter-tab" data-filter="announcement" data-analytics-event="catalog_filter_apply" data-analytics-category="blog:announcement">Announcements</button>
+                    <button type="button" class="filter-tab" data-filter="story" data-analytics-event="catalog_filter_apply" data-analytics-category="blog:story">Stories</button>
                 </div>
             </div>
 
@@ -124,6 +124,7 @@
         });
       })();
     </script>
+    <script src="/app/analytics-adapter.js" defer></script>
     <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

@@ -268,6 +268,10 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
         ui_dir.join("site-widgets-mock123.js"),
         "console.log('widgets');",
     )?;
+    fs::write(
+        ui_dir.join("analytics-adapter-mock123.js"),
+        "console.log('analytics');",
+    )?;
     fs::write(ui_dir.join("style-mock123.css"), "body { margin: 0; }")?;
     fs::write(
         ui_dir.join("catalog-ui-mock123_bg.wasm"),
@@ -304,6 +308,7 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     assert!(out.join("data/tx-zips.json").exists());
     assert!(out.join("build-info.json").exists());
     assert!(out.join("app/site-widgets.js").exists());
+    assert!(out.join("app/analytics-adapter.js").exists());
 
     assert!(out.join("routes/index.html").exists());
     assert!(out.join("places/index.html").exists());

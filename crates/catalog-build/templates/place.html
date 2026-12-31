@@ -71,12 +71,12 @@
       <p class="summary">{{ detail.summary }}</p>
 
       <div class="detail-actions">
-        <a class="btn btn-primary cta-open-map" href="/map/?kind=place&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
+        <a class="btn btn-primary cta-open-map" href="/map/?kind=place&amp;id={{ detail.key.id }}" rel="nofollow" data-analytics-event="catalog_open_map_click" data-analytics-kind="place" data-analytics-id="{{ detail.key.id }}">Open on interactive map</a>
         {% if let Some(first_nav) = detail.navigation_links.first() %}
-          <a class="btn btn-secondary" href="{{ first_nav.url }}" target="_blank" rel="noopener noreferrer">Directions</a>
+          <a class="btn btn-secondary" href="{{ first_nav.url }}" target="_blank" rel="noopener noreferrer" data-analytics-event="catalog_maps_click" data-analytics-kind="place" data-analytics-id="{{ detail.key.id }}">Directions</a>
         {% endif %}
         {% if detail.coordinates.is_some() %}
-          <a class="btn btn-secondary" href="https://www.google.com/maps/search/?api=1&amp;query={{ title|urlencode }}{% if let Some(addr) = &detail.address %},%20{{ addr|urlencode }}{% else %},%20Texas{% endif %}" target="_blank" rel="noopener noreferrer">Google Maps</a>
+          <a class="btn btn-secondary" href="https://www.google.com/maps/search/?api=1&amp;query={{ title|urlencode }}{% if let Some(addr) = &detail.address %},%20{{ addr|urlencode }}{% else %},%20Texas{% endif %}" target="_blank" rel="noopener noreferrer" data-analytics-event="catalog_maps_click" data-analytics-kind="place" data-analytics-id="{{ detail.key.id }}">Google Maps</a>
         {% endif %}
         {% if let Some(purl) = &detail.photos_url %}
           <a class="btn btn-secondary" href="{{ purl }}" target="_blank" rel="noopener noreferrer">Photos</a>
@@ -89,6 +89,9 @@
           data-share-title="{{ title }}"
           data-share-path="/places/{{ detail.key.id }}/"
           data-share-canonical="{{ canonical_url }}"
+          data-analytics-event="catalog_share"
+          data-analytics-kind="place"
+          data-analytics-id="{{ detail.key.id }}"
         >Share place</button>
       </div>
       <div id="place-share-status" class="share-status" role="status" aria-live="polite"></div>
@@ -225,6 +228,7 @@
       </div>
     </div>
   </footer>
+  <script src="/app/analytics-adapter.js" defer></script>
   <script type="module" src="/app/site-widgets.js" defer></script>
   <script>
     (function () {

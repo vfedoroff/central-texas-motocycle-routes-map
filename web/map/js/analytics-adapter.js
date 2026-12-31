@@ -1,10 +1,16 @@
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'catalog_analytics_consent';
-  var gtagInitialized = false;
+  if (window.CatalogAnalytics) return;
 
-  function getConfig() {
+  var STORAGE_KEY = 'catalog_analytics_consent';
+  var MAX_PENDING_EVENTS = 20;
+  var gtagInitialized = false;
+  var fetchedConfig = null;
+  var configFetchPromise = null;
+  var pendingEvents = [];
+
+  function getSyncConfig() {
     if (window.__CATALOG_CONFIG__) {
       return window.__CATALOG_CONFIG__;
     }
@@ -16,14 +22,21 @@
         console.warn('Failed to parse catalog-config JSON', e);
       }
     }
-    return {
-      environment: 'development',
-      analytics: {
-        enabled: false,
-        measurement_id: null,
-        production_host: 'central-texas-routes-map.netlify.app',
-      },
-    };
+    return null;
+  }
+
+  function getConfig() {
+    return (
+      getSyncConfig() ||
+      fetchedConfig || {
+        environment: 'development',
+        analytics: {
+          enabled: false,
+          measurement_id: null,
+          production_host: 'ride.v79tx.com',
+        },
+      }
+    );
   }
 
   function getConsent() {
@@ -57,12 +70,57 @@
     if (!enabled || !measurementId) {
       return { allowed: false, reason: 'analytics_not_enabled' };
     }
-    // Gate 4: localStorage.getItem("catalog_analytics_consent") == "allowed"
-    if (consent !== 'allowed') {
-      return { allowed: false, reason: 'consent_not_allowed' };
+    // Gate 4: Opt-out model — allowed unless visitor explicitly declined
+    if (consent === 'declined') {
+      return { allowed: false, reason: 'consent_declined' };
     }
 
     return { allowed: true, measurementId: measurementId };
+  }
+
+  function sanitizeEvent(name, params) {
+    var p = params || {};
+    if (name === 'catalog_object_open') {
+      return {
+        object_kind: String(p.object_kind || ''),
+        object_id: String(p.object_id || ''),
+      };
+    }
+    if (name === 'catalog_filter_apply') {
+      return {
+        category: String(p.category || ''),
+      };
+    }
+    if (name === 'catalog_search_empty') {
+      return {
+        result_count: 0,
+      };
+    }
+    if (name === 'catalog_maps_click') {
+      return {
+        object_kind: String(p.object_kind || ''),
+        object_id: String(p.object_id || ''),
+      };
+    }
+    if (name === 'catalog_gpx_download') {
+      return {
+        object_kind: 'route',
+        object_id: String(p.object_id || ''),
+      };
+    }
+    if (name === 'catalog_share') {
+      return {
+        object_kind: String(p.object_kind || ''),
+        object_id: String(p.object_id || ''),
+      };
+    }
+    if (name === 'catalog_open_map_click') {
+      return {
+        object_kind: String(p.object_kind || ''),
+        object_id: String(p.object_id || ''),
+      };
+    }
+    return null;
   }
 
   function checkAndInitGtag() {
@@ -94,7 +152,7 @@
     try {
       window.gtag('js', new Date());
       window.gtag('config', measurementId, {
-        send_page_view: false,
+        send_page_view: true,
         allow_google_signals: false,
         restricted_data_processing: true,
       });
@@ -104,6 +162,65 @@
     }
 
     return true;
+  }
+
+  function flushPendingEvents() {
+    if (pendingEvents.length === 0) return;
+    var queue = pendingEvents;
+    pendingEvents = [];
+    if (!checkAndInitGtag()) {
+      return;
+    }
+    for (var i = 0; i < queue.length; i++) {
+      var item = queue[i];
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', item.name, item.params);
+        }
+      } catch (e) {
+        console.warn('Error tracking queued event', e);
+      }
+    }
+  }
+
+  function loadRemoteConfig() {
+    if (getSyncConfig() || fetchedConfig || getConsent() === 'declined') {
+      return false;
+    }
+    if (configFetchPromise) {
+      return false;
+    }
+    if (typeof window.fetch !== 'function') {
+      return false;
+    }
+    configFetchPromise = window
+      .fetch('/data/site-config.json', { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res || !res.ok) return null;
+        return res.json();
+      })
+      .then(function (data) {
+        if (data && typeof data === 'object') {
+          fetchedConfig = data;
+          if (getConsent() !== 'declined') {
+            checkAndInitGtag();
+            flushPendingEvents();
+          } else {
+            pendingEvents = [];
+          }
+        }
+      })
+      .catch(function () {
+        // Silently ignore fetch errors on static pages
+      });
+    return false;
+  }
+
+  function initOrLoadConfig() {
+    if (getSyncConfig() || fetchedConfig) {
+      return checkAndInitGtag();
+    }
+    return loadRemoteConfig();
   }
 
   function setConsent(status) {
@@ -118,6 +235,7 @@
     } catch (_) {}
 
     if (status === 'declined') {
+      pendingEvents = [];
       if (typeof window.gtag === 'function') {
         try {
           window.gtag('consent', 'update', {
@@ -125,12 +243,36 @@
           });
         } catch (_) {}
       }
-    } else if (status === 'allowed') {
-      checkAndInitGtag();
+    } else if (gtagInitialized && typeof window.gtag === 'function') {
+      try {
+        window.gtag('consent', 'update', {
+          analytics_storage: 'granted',
+        });
+      } catch (_) {}
+    } else {
+      initOrLoadConfig();
     }
   }
 
   function trackEvent(name, params) {
+    if (getConsent() === 'declined') {
+      return;
+    }
+
+    var cleanParams = sanitizeEvent(name, params);
+    if (!cleanParams) {
+      console.warn('Unknown catalog analytics event:', name);
+      return;
+    }
+
+    if (!getSyncConfig() && !fetchedConfig) {
+      if (pendingEvents.length < MAX_PENDING_EVENTS) {
+        pendingEvents.push({ name: name, params: cleanParams });
+      }
+      loadRemoteConfig();
+      return;
+    }
+
     var gateResult = checkGates();
     if (!gateResult.allowed) {
       return;
@@ -142,36 +284,6 @@
       }
     }
 
-    // Strict parameter sanitization
-    var cleanParams = {};
-    if (name === 'catalog_object_open') {
-      cleanParams = {
-        object_kind: String(params.object_kind || ''),
-        object_id: String(params.object_id || ''),
-      };
-    } else if (name === 'catalog_filter_apply') {
-      cleanParams = {
-        category: String(params.category || ''),
-      };
-    } else if (name === 'catalog_search_empty') {
-      cleanParams = {
-        result_count: 0,
-      };
-    } else if (name === 'catalog_maps_click') {
-      cleanParams = {
-        object_kind: String(params.object_kind || ''),
-        object_id: String(params.object_id || ''),
-      };
-    } else if (name === 'catalog_gpx_download') {
-      cleanParams = {
-        object_kind: 'route',
-        object_id: String(params.object_id || ''),
-      };
-    } else {
-      console.warn('Unknown catalog analytics event:', name);
-      return;
-    }
-
     try {
       if (typeof window.gtag === 'function') {
         window.gtag('event', name, cleanParams);
@@ -181,8 +293,25 @@
     }
   }
 
+  function handleDelegatedClick(e) {
+    var target = e && e.target && e.target.closest ? e.target.closest('[data-analytics-event]') : null;
+    if (!target) return;
+    var eventName = target.getAttribute('data-analytics-event');
+    if (!eventName) return;
+    var params = {};
+    var kind = target.getAttribute('data-analytics-kind');
+    var id = target.getAttribute('data-analytics-id');
+    var category = target.getAttribute('data-analytics-category');
+    if (kind !== null) params.object_kind = kind;
+    if (id !== null) params.object_id = id;
+    if (category !== null) params.category = category;
+    trackEvent(eventName, params);
+  }
+
+  document.addEventListener('click', handleDelegatedClick);
+
   window.CatalogAnalytics = {
-    init: checkAndInitGtag,
+    init: initOrLoadConfig,
     getConsent: getConsent,
     setConsent: setConsent,
     trackEvent: trackEvent,
@@ -191,8 +320,8 @@
     },
   };
 
-  // Run initial check on load in case consent is already granted
-  if (getConsent() === 'allowed') {
-    checkAndInitGtag();
+  // Default-on (opt-out): initialize on load unless visitor explicitly declined
+  if (getConsent() !== 'declined') {
+    initOrLoadConfig();
   }
 })();

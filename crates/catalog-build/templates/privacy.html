@@ -174,25 +174,28 @@
 
         <section class="privacy-section">
             <h2>Optional Analytics</h2>
-            <p>Ride Atlas optionally uses Google Analytics 4 (GA4) solely to measure aggregate catalog usage and prioritize route curation. Analytics is strictly guarded by four sequential gates:</p>
+            <p>Ride Atlas uses Google Analytics 4 (GA4) solely to measure aggregate catalog usage and prioritize route curation. Analytics is active in production by default unless declined, and is strictly guarded by four sequential gates:</p>
             <ol>
                 <li>Only active in official production builds.</li>
                 <li>Only active on our production domain (<code>{{ production_url }}</code>).</li>
                 <li>Only active when enabled by configuration with a valid property ID.</li>
-                <li><strong>Only active when you explicitly grant consent.</strong></li>
+                <li><strong>Not declined (opt-out available below at any time).</strong></li>
             </ol>
-            <p>If any single condition is not met, no Google tracking scripts are fetched and zero network requests are made to Google.</p>
+            <p>If any condition is not met or you decline analytics, no Google tracking scripts are fetched and zero network requests are made to Google.</p>
         </section>
 
         <section class="privacy-section">
-            <h2>What Is Tracked (With Consent)</h2>
-            <p>When consent is granted, only five explicit catalog interaction events are recorded:</p>
+            <h2>What Is Tracked</h2>
+            <p>When active (not declined), page views and seven explicit catalog interaction events are recorded:</p>
             <ul>
+                <li><code>page_view</code>: Standard page views across the map and static catalog pages.</li>
                 <li><code>catalog_object_open</code>: View of a route, road, or destination (kind and ID only).</li>
-                <li><code>catalog_filter_apply</code>: Route category filter selection.</li>
+                <li><code>catalog_filter_apply</code>: Route, stop, or blog filter selection.</li>
                 <li><code>catalog_search_empty</code>: Recorded when a search query returns 0 results (count only; your search terms are <strong>never</strong> recorded).</li>
                 <li><code>catalog_maps_click</code>: Clicks on external navigation links (object ID only; destination URLs are never recorded).</li>
                 <li><code>catalog_gpx_download</code>: Clicks to download route GPX files.</li>
+                <li><code>catalog_share</code>: Clicks to share or copy a route or place link.</li>
+                <li><code>catalog_open_map_click</code>: Clicks on links opening a ride, stop, road, or index view on the interactive map.</li>
             </ul>
             <p><strong>What is never collected:</strong> Names, email addresses, user passwords, search queries, IP addresses (anonymized/dropped), or GPS location coordinates.</p>
         </section>
@@ -246,20 +249,28 @@
                     badge.style.background = '#fee2e2';
                     badge.style.color = '#b91c1c';
                 } else {
-                    badge.textContent = 'Not configured (unset)';
-                    badge.style.background = '#f1f5f9';
-                    badge.style.color = '#64748b';
+                    badge.textContent = 'Allowed (default)';
+                    badge.style.background = '#dcfce7';
+                    badge.style.color = '#15803d';
                 }
             }
 
             btnAllow.addEventListener('click', function() {
-                localStorage.setItem(key, 'allowed');
+                if (window.CatalogAnalytics && typeof window.CatalogAnalytics.setConsent === 'function') {
+                    window.CatalogAnalytics.setConsent('allowed');
+                } else {
+                    localStorage.setItem(key, 'allowed');
+                }
                 updateUI();
                 feedback.textContent = 'Preference saved: Analytics allowed.';
             });
 
             btnDecline.addEventListener('click', function() {
-                localStorage.setItem(key, 'declined');
+                if (window.CatalogAnalytics && typeof window.CatalogAnalytics.setConsent === 'function') {
+                    window.CatalogAnalytics.setConsent('declined');
+                } else {
+                    localStorage.setItem(key, 'declined');
+                }
                 updateUI();
                 feedback.textContent = 'Preference saved: Analytics declined. No further events will be tracked.';
             });
@@ -267,6 +278,7 @@
             updateUI();
         })();
     </script>
+    <script src="/app/analytics-adapter.js" defer></script>
     <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

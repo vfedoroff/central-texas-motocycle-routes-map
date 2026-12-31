@@ -139,3 +139,17 @@ export function trackGpxDownload(id: string): void {
     object_id: id,
   });
 }
+
+export function trackShare(kind: string, id: string): void {
+  window.CatalogAnalytics?.trackEvent?.('catalog_share', {
+    object_kind: kind,
+    object_id: id,
+  });
+}
+
+export function trackOpenMapClick(kind: string, id: string): void {
+  window.CatalogAnalytics?.trackEvent?.('catalog_open_map_click', {
+    object_kind: kind,
+    object_id: id,
+  });
+}

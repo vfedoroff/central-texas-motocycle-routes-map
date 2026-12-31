@@ -15,7 +15,7 @@ import { ConditionsPanel, type ConditionsStatusState } from './components/Condit
 import { Controls } from './components/Controls';
 import { Details } from './components/Details';
 import { type FuelDirectoryItem, FuelPanel, parseFuelGeoJson } from './components/FuelPanel';
-import { ConsentBanner, PrivacyModal } from './components/PrivacyModal';
+import { PrivacyModal } from './components/PrivacyModal';
 import { type RepairDirectoryItem, RepairPanel, parseRepairGeoJson } from './components/RepairPanel';
 import { Results } from './components/Results';
 import { routeAlertSummaryMap } from './conditions';
@@ -1903,8 +1903,6 @@ export function App({ mode = 'full' }: AppProps) {
           </div>
         </section>
       </div>
-
-      <ConsentBanner consent={consent} onSetConsent={handleSetConsent} />
 
       <PrivacyModal
         open={privacyOpen}

@@ -59,7 +59,7 @@
                     <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Motorcycle Rides</h1>
                     <p class="hero-lead" style="margin-bottom: 0;">{{ route_count }} curated loops and scenic corridors, each with ride notes, maps, and free GPX downloads.</p>
                 </div>
-                <a id="routes-open-map-cta" href="/map/?tab=routes" class="btn btn-primary">Open on map</a>
+                <a id="routes-open-map-cta" href="/map/?tab=routes" class="btn btn-primary" data-analytics-event="catalog_open_map_click" data-analytics-kind="routes_index" data-analytics-id="header">Open on map</a>
             </div>
 
             <div data-routes-directory>
@@ -116,6 +116,7 @@
         </div>
     </footer>
     <script id="routes-directory-data" type="application/json">{{ directory_json|safe }}</script>
+    <script src="/app/analytics-adapter.js" defer></script>
     <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

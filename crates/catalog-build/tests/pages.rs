@@ -178,6 +178,10 @@ fn test_route_without_optional_content() {
     assert!(html.contains("/map/?kind=route&amp;id=minimal-route"));
     assert!(html.contains("https://rideatlas.org/routes/"));
     assert!(html.contains("href=\"/downloads/routes/minimal-route.gpx\""));
+    assert!(html.contains("/app/analytics-adapter.js"));
+    assert!(html.contains("data-analytics-event=\"catalog_gpx_download\""));
+    assert!(html.contains("data-analytics-event=\"catalog_open_map_click\""));
+    assert!(html.contains("data-analytics-event=\"catalog_share\""));
     assert!(html.contains("href=\"/data/geometry/routes/minimal-route.geojson\""));
 
     // Negative assertions: no Ride notes heading, no Route stops heading, no Near this route heading
@@ -385,6 +389,9 @@ fn test_place_without_photos_rendered_cleanly() {
     assert!(html.contains("Landmark"));
     assert!(!html.contains("<img"));
     assert!(!html.contains("Ride notes"));
+    assert!(html.contains("/app/analytics-adapter.js"));
+    assert!(html.contains("data-analytics-event=\"catalog_open_map_click\""));
+    assert!(html.contains("data-analytics-event=\"catalog_share\""));
 }
 
 #[test]
@@ -481,14 +488,18 @@ fn test_privacy_page_rendering() {
     .expect("render privacy page");
 
     assert!(html.contains("<h1>Privacy Policy</h1>"));
+    assert!(html.contains("page_view"));
     assert!(html.contains("catalog_object_open"));
     assert!(html.contains("catalog_filter_apply"));
     assert!(html.contains("catalog_search_empty"));
     assert!(html.contains("catalog_maps_click"));
     assert!(html.contains("catalog_gpx_download"));
+    assert!(html.contains("catalog_share"));
+    assert!(html.contains("catalog_open_map_click"));
     assert!(html.contains("catalog_analytics_consent"));
     assert!(html.contains("btn-allow-consent"));
     assert!(html.contains("btn-decline-consent"));
+    assert!(html.contains("/app/analytics-adapter.js"));
 }
 
 #[test]
@@ -1054,6 +1065,7 @@ fn test_routes_and_places_directory_rendering() {
             || routes_html.contains("Twisties & Canyons")
     );
     assert!(routes_html.contains("Lakes &amp; Rivers") || routes_html.contains("Lakes & Rivers"));
+    assert!(routes_html.contains("/app/analytics-adapter.js"));
     assert!(routes_html.contains("/app/site-widgets.js"));
     assert!(
         routes_html.find("Alpha Lake Run").unwrap()
@@ -1072,6 +1084,7 @@ fn test_routes_and_places_directory_rendering() {
     assert!(places_html.contains("id=\"places-directory-data\""));
     assert!(places_html.contains("\"food\""));
     assert!(places_html.contains("\"viewpoint\""));
+    assert!(places_html.contains("/app/analytics-adapter.js"));
     assert!(places_html.contains("/app/site-widgets.js"));
     assert!(places_html.find("Alpha Diner").unwrap() < places_html.find("Beta Overlook").unwrap());
 }

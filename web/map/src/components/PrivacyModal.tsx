@@ -8,44 +8,6 @@ interface PrivacyModalProps {
   onSetConsent: (status: ConsentStatus) => void;
 }
 
-export function ConsentBanner({
-  consent,
-  onSetConsent,
-}: {
-  consent: ConsentStatus;
-  onSetConsent: (status: ConsentStatus) => void;
-}) {
-  if (consent !== 'unset') return null;
-  return (
-    <div class="consent-banner" role="region" aria-label="Privacy and Analytics Consent">
-      <div class="consent-banner-content">
-        <p class="consent-text">
-          Ride Atlas uses optional analytics (no personal data or location).{' '}
-          <a href="/privacy/" class="consent-privacy-link" target="_blank" rel="noopener">
-            Privacy Policy
-          </a>
-        </p>
-        <div class="consent-actions">
-          <button
-            type="button"
-            class="consent-btn consent-btn-allow"
-            onClick={() => onSetConsent('allowed')}
-          >
-            Allow
-          </button>
-          <button
-            type="button"
-            class="consent-btn consent-btn-decline"
-            onClick={() => onSetConsent('declined')}
-          >
-            Decline
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function PrivacyModal({ open, consent, onClose, onSetConsent }: PrivacyModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -99,7 +61,7 @@ export function PrivacyModal({ open, consent, onClose, onSetConsent }: PrivacyMo
       ? 'Analytics Allowed'
       : consent === 'declined'
         ? 'Analytics Declined'
-        : 'Not configured (unset)';
+        : 'Analytics Allowed (default)';
 
   return (
     <div class="privacy-dialog-backdrop" onClick={onClose}>
@@ -125,9 +87,9 @@ export function PrivacyModal({ open, consent, onClose, onSetConsent }: PrivacyMo
         </header>
         <div class="privacy-dialog-body">
           <p>
-            Ride Atlas respects your privacy. Analytics is strictly opt-in and measures
-            high-level catalog usage (route views and filters) only. No personal identities,
-            search queries, or GPS locations are ever tracked.
+            Ride Atlas uses privacy-conscious analytics (page views and catalog interactions) in
+            production by default. No personal identities, search queries, or GPS locations are
+            ever tracked. You can opt out at any time below.
           </p>
           <div class="privacy-status-section">
             <strong>Current preference: </strong>

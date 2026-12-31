@@ -55,7 +55,7 @@
                     <h1 class="hero-title" style="margin-bottom: 6px;">{{ branding.region_short }} Stops &amp; Places</h1>
                     <p class="hero-lead" style="margin-bottom: 0;">{{ place_count }} viewpoints, cafes, historic markers, and film locations along our routes.</p>
                 </div>
-                <a id="places-open-map-cta" href="/map/?tab=places" class="btn btn-primary">Open on map</a>
+                <a id="places-open-map-cta" href="/map/?tab=places" class="btn btn-primary" data-analytics-event="catalog_open_map_click" data-analytics-kind="places_index" data-analytics-id="header">Open on map</a>
             </div>
 
             <div data-places-directory>
@@ -114,6 +114,7 @@
         </div>
     </footer>
     <script id="places-directory-data" type="application/json">{{ directory_json|safe }}</script>
+    <script src="/app/analytics-adapter.js" defer></script>
     <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

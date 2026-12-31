@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { trackObjectOpen, trackSearchEmpty } from '../adapters';
 import { normalizeRoadQuery, stripMarkdownInline } from '../text';
 
 export type SearchResultGroup = 'route' | 'place' | 'alert' | 'post';
@@ -181,12 +182,29 @@ export function SearchBox({
     () => results.grouped.flatMap((g) => g.items),
     [results.grouped],
   );
+  const lastEmptyQueryRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!open || loading || error || isZip || !trimmed || results.total > 0) {
+      if (!trimmed || results.total > 0) {
+        lastEmptyQueryRef.current = null;
+      }
+      return;
+    }
+    if (lastEmptyQueryRef.current === trimmed) return;
+    const timer = window.setTimeout(() => {
+      lastEmptyQueryRef.current = trimmed;
+      trackSearchEmpty();
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [open, loading, error, isZip, trimmed, results.total]);
 
   const handleSelect = (item: SearchIndexItem) => {
     setOpen(false);
     if (onSelectItem) {
       onSelectItem(item);
     } else {
+      trackObjectOpen(item.kind, item.id);
       window.location.href = item.url;
     }
   };
@@ -310,6 +328,8 @@ export function SearchBox({
                           if (onSelectItem) {
                             e.preventDefault();
                             handleSelect(item);
+                          } else {
+                            trackObjectOpen(item.kind, item.id);
                           }
                         }}
                       >

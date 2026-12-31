@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { trackGpxDownload, trackMapsClick } from '../adapters';
+import { trackGpxDownload, trackMapsClick, trackShare } from '../adapters';
 import {
   alertBadgeInfo,
   alertFocusId,
@@ -93,6 +93,7 @@ export function Details(props: DetailsProps) {
 
   const handleShare = async () => {
     if (!detail) return;
+    trackShare(detail.key.kind, detail.key.id);
     const shareUrl =
       detail.key.kind === 'route'
         ? `${window.location.origin}/routes/${detail.key.id}/`
@@ -835,6 +836,7 @@ export function Details(props: DetailsProps) {
                       rel="noopener noreferrer"
                       class="detail-link detail-place-maps-link"
                       aria-label="Open in Google Maps"
+                      onClick={() => trackMapsClick('place', detail.key.id)}
                     >
                       <svg
                         width="16"

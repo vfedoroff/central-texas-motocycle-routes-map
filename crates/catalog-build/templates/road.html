@@ -56,9 +56,9 @@
       <p class="summary">{{ detail.summary }}</p>
 
       <div class="detail-actions">
-        <a class="btn btn-primary cta-open-map" href="/map/?kind=road&amp;id={{ detail.key.id }}" rel="nofollow">Open on interactive map</a>
+        <a class="btn btn-primary cta-open-map" href="/map/?kind=road&amp;id={{ detail.key.id }}" rel="nofollow" data-analytics-event="catalog_open_map_click" data-analytics-kind="road" data-analytics-id="{{ detail.key.id }}">Open on interactive map</a>
         {% for link in &detail.navigation_links %}
-          <a class="btn btn-secondary" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>
+          <a class="btn btn-secondary" href="{{ link.url }}" target="_blank" rel="noopener" data-analytics-event="catalog_maps_click" data-analytics-kind="road" data-analytics-id="{{ detail.key.id }}">{{ link.label }}</a>
         {% endfor %}
       </div>
     </header>
@@ -108,6 +108,7 @@
             </div>
         </div>
     </footer>
+    <script src="/app/analytics-adapter.js" defer></script>
     <script type="module" src="/app/site-widgets.js" defer></script>
 </body>
 </html>

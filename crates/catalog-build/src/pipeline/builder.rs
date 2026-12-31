@@ -1570,7 +1570,8 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                     if fname.starts_with("site-widgets-") && fname.ends_with(".js") {
                         fs::copy(entry.path(), staging_root.join("app/site-widgets.js"))?;
                         widgets_script_url = format!("/app/{fname}");
-                        break;
+                    } else if fname.starts_with("analytics-adapter-") && fname.ends_with(".js") {
+                        fs::copy(entry.path(), staging_root.join("app/analytics-adapter.js"))?;
                     }
                 }
             }
