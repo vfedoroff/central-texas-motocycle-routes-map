@@ -1471,6 +1471,12 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
         crate::pages::render_how_to_use_gpx_page_with_branding(production_url, &branding)?;
     fs::write(gpx_guide_dir.join("index.html"), gpx_guide_html)?;
 
+    // 9d-2. Emit /links/ static Rider Links page
+    let links_dir = staging_root.join("links");
+    fs::create_dir_all(&links_dir)?;
+    let links_html = crate::pages::render_links_page_with_branding(production_url, &branding)?;
+    fs::write(links_dir.join("index.html"), links_html)?;
+
     // 9e. Emit /build-info.json for production freshness verification
     let route_count = catalog
         .objects

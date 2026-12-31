@@ -2202,6 +2202,40 @@ pub fn render_not_found_page_with_branding(
     .render()
 }
 
+#[derive(Template)]
+#[template(path = "links.html")]
+pub struct LinksPageTemplate {
+    pub branding: SiteBranding,
+    pub canonical_url: String,
+    pub json_ld: String,
+}
+
+pub fn render_links_page_with_branding(
+    production_url: &str,
+    branding: &SiteBranding,
+) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/links/");
+    let json_ld = serialize_json_ld(&json!({
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "CollectionPage",
+                "name": "Rider Links — Ride Atlas",
+                "description": "Curated links to motorcycle route planners, Texas riding forums, blogs, and official road and park guides.",
+                "url": &canonical_url
+            },
+            section_breadcrumb_json_ld(trimmed_base, "Rider Links", &canonical_url)
+        ]
+    }));
+    LinksPageTemplate {
+        branding: branding.clone(),
+        canonical_url,
+        json_ld,
+    }
+    .render()
+}
+
 /// Generate sitemap.xml for all catalog objects.
 /// Uses authored `updated_on` only; omits lastmod when no date is supplied.
 pub fn generate_sitemap(base_url: &str, objects: &[CatalogObject]) -> String {
@@ -2250,6 +2284,10 @@ pub fn generate_sitemap_with_posts(
     ));
     out.push_str(&format!(
         "  <url><loc>{}/how-to-use-gpx/</loc></url>\n",
+        trimmed_base
+    ));
+    out.push_str(&format!(
+        "  <url><loc>{}/links/</loc></url>\n",
         trimmed_base
     ));
     out.push_str(&format!(

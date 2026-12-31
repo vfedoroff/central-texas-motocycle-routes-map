@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Rider Links — {{ branding.site_title }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Curated links to motorcycle route planners, Texas riding forums, blogs, and official road and park guides.">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <style>{{ crate::pages::inline_site_css()|safe }}</style>
+    <script type="application/ld+json">{{ json_ld|safe }}</script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{ branding.site_title }}</span></a>
+            <div class="header-search-slot" data-site-search="header"></div>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/routes/" class="nav-link">Rides</a>
+                <a href="/places/" class="nav-link">Stops</a>
+                <a href="/alerts/" class="nav-link">Road Alerts</a>
+                <a href="/blog/" class="nav-link">Blog</a>
+                <a href="/links/" class="nav-link is-active" aria-current="page">Links</a>
+            </nav>
+            <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
+        </div>
+        <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+            <a href="/map/" class="mobile-nav-link">Map</a>
+            <a href="/routes/" class="mobile-nav-link">Rides</a>
+            <a href="/places/" class="mobile-nav-link">Stops</a>
+            <a href="/alerts/" class="mobile-nav-link">Road Alerts</a>
+            <a href="/blog/" class="mobile-nav-link">Blog</a>
+            <a href="/links/" class="mobile-nav-link is-active" aria-current="page">Links</a>
+        </nav>
+    </header>
+
+    <main class="article-wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Ride Atlas</a> &rsaquo; <span aria-current="page">Rider Links</span>
+        </nav>
+        <header class="article-header">
+            <h1 class="article-title">Rider Links</h1>
+            <p class="article-summary">Motorcycle route planners, Texas riding forums, blogs, and official road and park resources worth bookmarking.</p>
+        </header>
+        <div class="article-body">
+            <h2>Route Planners &amp; Navigation</h2>
+            <ul>
+                <li><strong><a href="https://maps.harley-davidson.com/map/create" target="_blank" rel="noopener noreferrer">Harley-Davidson Ride Planner</a>:</strong> Web route planner with GPX import that syncs Planned Rides to the H-D mobile app and compatible bikes.</li>
+                <li><strong><a href="https://kurviger.com" target="_blank" rel="noopener noreferrer">Kurviger</a>:</strong> Motorcycle route planner and app with curvy-road routing and GPX track or overlay support.</li>
+                <li><strong><a href="https://scenic.app" target="_blank" rel="noopener noreferrer">Scenic</a>:</strong> Motorcycle navigation app for iOS and Android with GPX import and offline maps.</li>
+                <li><strong><a href="https://calimoto.com" target="_blank" rel="noopener noreferrer">Calimoto</a>:</strong> Motorcycle trip planner and navigation app supporting GPX track uploads.</li>
+                <li><strong><a href="https://rever.co" target="_blank" rel="noopener noreferrer">Rever</a>:</strong> Ride planner and tracking app with GPX import on the web planner.</li>
+                <li><strong><a href="https://www.myrouteapp.com" target="_blank" rel="noopener noreferrer">MyRoute-app</a>:</strong> Cross-platform route planner for comparing GPX tracks and shaping points before sending to Garmin, BMW, or TomTom units.</li>
+                <li><strong><a href="https://osmand.net" target="_blank" rel="noopener noreferrer">OsmAnd</a>:</strong> Offline OpenStreetMap navigation app with GPX track import and optional turn-by-turn guidance.</li>
+                <li><strong><a href="https://www.gaiagps.com" target="_blank" rel="noopener noreferrer">Gaia GPS</a>:</strong> Topographic and backcountry mapping app with offline maps and GPX import, useful for rural dirt and county roads.</li>
+            </ul>
+            <p>Looking for step-by-step import instructions? See <a href="/how-to-use-gpx/">How to use GPX</a>.</p>
+
+            <h2>Texas Forums &amp; Riding Communities</h2>
+            <ul>
+                <li><strong><a href="https://www.twtex.com/forums/" target="_blank" rel="noopener noreferrer">Two Wheeled Texans (TWTEX)</a>:</strong> Long-running Texas motorcycle forum with ride reports, route threads, dual-sport discussions, and local road-condition updates.</li>
+                <li><strong><a href="https://www.reddit.com/r/Austinmotorcycles/" target="_blank" rel="noopener noreferrer">r/Austinmotorcycles</a>:</strong> Austin-area rider community on Reddit covering local roads, group rides, repair shops, and road-condition alerts.</li>
+            </ul>
+
+            <h2>Guides, Blogs &amp; Route Collections</h2>
+            <ul>
+                <li><strong><a href="https://ridebdr.com/texashill/" target="_blank" rel="noopener noreferrer">Backcountry Discovery Routes — Texas Hill Country (BDR-X)</a>:</strong> Official BDR-X route page for dual-sport and adventure riding across the Texas Hill Country.</li>
+                <li><strong><a href="https://www.overlandtrailguides.com/post/texas-hill-country-tour" target="_blank" rel="noopener noreferrer">Overland Trail Guides — Texas Hill Country Tour</a>:</strong> Multi-day backroad and dirt-road guide through the Hill Country.</li>
+                <li><strong><a href="https://ridermagazine.com/" target="_blank" rel="noopener noreferrer">Rider Magazine</a>:</strong> Motorcycle touring stories and regional road guides, including Texas routes.</li>
+            </ul>
+
+            <h2>Road Conditions &amp; Texas Parks</h2>
+            <ul>
+                <li><strong><a href="https://drivetexas.org/" target="_blank" rel="noopener noreferrer">DriveTexas (TxDOT)</a>:</strong> Official Texas Department of Transportation live map of highway closures, construction, and weather-related road conditions.</li>
+                <li><strong><a href="https://tpwd.texas.gov/state-parks/" target="_blank" rel="noopener noreferrer">Texas State Parks (TPWD)</a>:</strong> Official hours, day-pass reservations, and access notices for stops like Enchanted Rock, Lost Maples, Pedernales Falls, and Garner.</li>
+            </ul>
+
+            <h2>Suggest a Link</h2>
+            <p>Know a useful Texas riding forum, blog, or route tool that belongs here? Open a note on <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">GitHub Issues</a> with the URL and a short note on why riders use it. For public datasets and map attribution, see <a href="/sources/">Data Sources</a>.</p>
+
+            <p><a href="/routes/" class="btn btn-primary">Browse Rides &rarr;</a> <a href="/map/" class="btn btn-secondary">Open Interactive Map</a></p>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/about/">About</a>
+                <a href="/how-to-use-gpx/">How to use GPX</a>
+                <a href="/links/">Rider Links</a>
+                <a href="/sources/">Data Sources</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
+                <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+            </div>
+        </div>
+    </footer>
+    <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

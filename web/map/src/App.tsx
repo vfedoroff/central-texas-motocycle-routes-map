@@ -1669,6 +1669,9 @@ export function App({ mode = 'full' }: AppProps) {
             <a href="/blog/" class="nav-link">
               Blog
             </a>
+            <a href="/links/" class="nav-link">
+              Links
+            </a>
           </nav>
           <button
             type="button"
@@ -1702,6 +1705,9 @@ export function App({ mode = 'full' }: AppProps) {
             <a href="/blog/" class="mobile-nav-link">
               Blog
             </a>
+            <a href="/links/" class="mobile-nav-link">
+              Links
+            </a>
           </nav>
         )}
       </header>
@@ -1713,6 +1719,7 @@ export function App({ mode = 'full' }: AppProps) {
             <div class="sidebar-footer-links">
               <a href="/about/">About</a>
               <a href="/how-to-use-gpx/">How to use GPX</a>
+              <a href="/links/">Rider Links</a>
               <a href="/sources/">Data Sources</a>
               <a
                 class="project-report-bug-link"

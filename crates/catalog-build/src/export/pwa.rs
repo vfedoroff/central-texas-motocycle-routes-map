@@ -388,6 +388,7 @@ pub fn generate_global_offline_manifest(
         ("/blog/", "blog/index.html"),
         ("/about/", "about/index.html"),
         ("/sources/", "sources/index.html"),
+        ("/links/", "links/index.html"),
         ("/alerts/", "alerts/index.html"),
         ("/static/site.css", "static/site.css"),
         ("/data/posts-index.json", "data/posts-index.json"),

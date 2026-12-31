@@ -299,6 +299,7 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     assert!(home_html.contains("/blog/"));
     assert!(home_html.contains("/about/"));
     assert!(out.join("how-to-use-gpx/index.html").exists());
+    assert!(out.join("links/index.html").exists());
     assert!(out.join("search-index.json").exists());
     assert!(out.join("data/tx-zips.json").exists());
     assert!(out.join("build-info.json").exists());
@@ -309,6 +310,7 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     let sitemap = fs::read_to_string(out.join("sitemap.xml"))?;
     assert!(sitemap.contains("/routes/</loc>"));
     assert!(sitemap.contains("/places/</loc>"));
+    assert!(sitemap.contains("/links/</loc>"));
 
     assert!(out.join("map/index.html").exists());
     let index_html = fs::read_to_string(out.join("map/index.html"))?;

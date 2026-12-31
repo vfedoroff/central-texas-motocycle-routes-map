@@ -9,20 +9,20 @@ test.describe('map-first UX restructure verification', () => {
     await expect(page.locator('.welcome-banner')).toHaveCount(0);
     await expect(page.locator('.jump-links, .jump-pills')).toHaveCount(0);
 
-    // Locked 5-item header (desktop or 1:1 mobile drawer, zero ⋯)
-    const expected = ['Map', 'Rides', 'Stops', 'Road Alerts', 'Blog'];
+    // 6-item header (desktop or 1:1 mobile drawer, zero ⋯)
+    const expected = ['Map', 'Rides', 'Stops', 'Road Alerts', 'Blog', 'Links'];
     if (isMobile) {
       await expect(page.locator('.site-header')).not.toContainText('⋯');
       await page.locator('#btn-mobile-menu').click();
       const drawerLinks = page.locator('#mobile-nav-drawer a');
-      await expect(drawerLinks).toHaveCount(5);
+      await expect(drawerLinks).toHaveCount(6);
       for (let i = 0; i < expected.length; i++) {
         await expect(drawerLinks.nth(i)).toHaveText(expected[i]);
       }
       await page.locator('#btn-mobile-menu').click();
     } else {
       const navLinks = page.locator('.site-nav a');
-      await expect(navLinks).toHaveCount(5);
+      await expect(navLinks).toHaveCount(6);
       for (let i = 0; i < expected.length; i++) {
         await expect(navLinks.nth(i)).toHaveText(expected[i]);
       }
@@ -96,6 +96,12 @@ test.describe('map-first UX restructure verification', () => {
     expect(gpxResp?.status()).toBe(200);
     await expect(page.locator('h1')).toContainText(/GPX/i);
     await expect(page.locator('body')).toContainText(/Garmin|Kurviger|Rever|Calimoto/i);
+
+    const linksResp = await page.goto('/links/');
+    expect(linksResp?.status()).toBe(200);
+    await expect(page.locator('h1')).toContainText('Rider Links');
+    await expect(page.locator('body')).toContainText('Harley-Davidson Ride Planner');
+    await expect(page.locator('body')).toContainText('Two Wheeled Texans');
 
     const alertsResp = await page.goto('/alerts/');
     expect(alertsResp?.status()).toBe(200);

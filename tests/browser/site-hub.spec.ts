@@ -11,18 +11,20 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
     await expect(page.locator('.hero-actions a[href="/routes/"]')).toContainText('Browse Rides');
     await expect(page.locator('.hero-actions a[href="/map/"]')).toContainText('Open Interactive Map');
 
-    // Locked 5-item header (Map · Rides · Stops · Road Alerts · Blog)
+    // 6-item header (Map · Rides · Stops · Road Alerts · Blog · Links)
     const headerLinks = page.locator('.site-nav a');
-    await expect(headerLinks).toHaveCount(5);
+    await expect(headerLinks).toHaveCount(6);
     await expect(headerLinks.nth(0)).toHaveText('Map');
     await expect(headerLinks.nth(1)).toHaveText('Rides');
     await expect(headerLinks.nth(2)).toHaveText('Stops');
     await expect(headerLinks.nth(3)).toHaveText('Road Alerts');
     await expect(headerLinks.nth(4)).toHaveText('Blog');
+    await expect(headerLinks.nth(5)).toHaveText('Links');
 
     // Footer links hold utilities (About, How to use GPX, Data Sources, Privacy, RSS, Report bug, GitHub)
     await expect(page.locator('.site-footer a[href="/about/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/how-to-use-gpx/"]')).toBeVisible();
+    await expect(page.locator('.site-footer a[href="/links/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/sources/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/privacy/"]')).toBeVisible();
     await expect(page.locator('.site-footer a[href="/blog/feed.xml"]')).toBeVisible();
