@@ -16,7 +16,9 @@ This repository is public and designed so abuse or traffic spikes against `ride-
 | **Upstream TxDOT hang / OOM / SSRF redirect** | `5s` connect / `10s` request timeout, `redirect::Policy::none()`, `8 MiB` streaming body limit, `30s` failure cooldown | Outage caches cleanly (`stale: true` when warm, cooldown-backed `503` when cold) |
 | **Runaway Cloud Run horizontal autoscaling** | Deploy flags `--min-instances=0 --max-instances=1 --cpu-throttling --memory=256Mi --timeout=15` | Physically prevents Cloud Run from spinning up extra instances |
 | **Cloud Logging bill inflation** | Default `RUST_LOG=ride_atlas_api=info,tower_http=warn` | Bot 4xx/429 floods do not emit noisy per-request info logs |
-| **Oversized requests / scanners** | `GET`/`HEAD`/`OPTIONS` allowlist (`405`), `512`-byte max URI (`414`), `4 KiB` body limit, `404` fallback, non-root `distroless` image, HSTS/CORS headers | Attack scanners fail fast before allocating handlers |
+| **Oversized requests / scanners** | Method allowlist (`GET`/`HEAD`/`OPTIONS` everywhere; `POST`/`PUT`/`DELETE` only on auth-protected `/api/v1/engagement/*`, `/api/v1/me*`, `/api/v1/reports`), `512`-byte max URI (`414`), `16 KiB` body limit, `404` fallback, non-root `distroless` image, HSTS/CORS headers | Attack scanners fail fast before allocating handlers |
+| **Fake likes / vote spam / 1-person flood** | Firebase JWT (Apple/Google) verified via cached Google JWKS (`401` before DB touch), per-`uid` write limiter (`30/min`), atomic Firestore transactions keyed by `users/{uid}/votes/{kind}:{id}`, `DailyWriteBudgetGuard` (`5000/day`) | 1 account = 1 vote; zero secrets in repo; stays well inside Firestore free tier |
+| **Report-to-GitHub-Issues spam / `@mention` pings** | Requires verified Apple/Google JWT, per-`uid` hourly limiter (`5/hr`, burst `3`), `DailyReportBudgetGuard` (`50/day`), message length cap (`10–1500`), control-char strip, `@handle` neutralization, anonymized reporter ref (no email/raw `uid`) | Prevents anonymous spam, notification abuse, and PII leaks |
 
 ## Worst-Case Cost Envelope
 

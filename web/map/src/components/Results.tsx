@@ -1,3 +1,4 @@
+import { EngagementCardBadge, QuickLikeButton } from '../engagement/components';
 import { distanceToUserMi, placeGoogleMapsUrl } from '../search';
 import { formatRideTime, placeCategoryLabel, stripMarkdownInline } from '../text';
 import {
@@ -279,19 +280,28 @@ export function Results(props: ResultsProps) {
                   )}
                   <div class="card-header">
                     <h2 class="card-title">{stripMarkdownInline(summary.title)}</h2>
-                    <button
-                      type="button"
-                      class={saved ? 'btn-card-save is-saved' : 'btn-card-save'}
-                      aria-label={
-                        saved ? `Remove ${summary.title} from saved` : `Save ${summary.title}`
-                      }
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        props.onToggleSave(summary.key);
-                      }}
-                    >
-                      {saved ? '★ Saved' : '☆ Save'}
-                    </button>
+                    <div class="card-header-actions">
+                      {(summary.key.kind === 'route' || summary.key.kind === 'place') && (
+                        <QuickLikeButton
+                          kind={summary.key.kind}
+                          id={summary.key.id}
+                          title={stripMarkdownInline(summary.title)}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        class={saved ? 'btn-card-save is-saved' : 'btn-card-save'}
+                        aria-label={
+                          saved ? `Remove ${summary.title} from saved` : `Save ${summary.title}`
+                        }
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          props.onToggleSave(summary.key);
+                        }}
+                      >
+                        {saved ? '★ Saved' : '☆ Save'}
+                      </button>
+                    </div>
                   </div>
                   <div class="card-badges">
                     {summary.key.kind === 'route' ? (
@@ -396,6 +406,13 @@ export function Results(props: ResultsProps) {
                     )}
                   </div>
                   <p class="card-summary">{summary.summary}</p>
+                  {(summary.key.kind === 'route' || summary.key.kind === 'place') && (
+                    <EngagementCardBadge
+                      kind={summary.key.kind}
+                      id={summary.key.id}
+                      hideLikes
+                    />
+                  )}
                   {mapsUrl && (
                     <a
                       class="btn-card-maps"

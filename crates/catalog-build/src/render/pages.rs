@@ -1799,6 +1799,7 @@ pub fn render_blog_index(
 #[template(path = "blog_post.html")]
 pub struct BlogPostTemplate {
     pub branding: SiteBranding,
+    pub post_id: String,
     pub title: String,
     pub description: String,
     pub author: String,
@@ -1912,6 +1913,7 @@ pub fn render_blog_post(
 
     let template = BlogPostTemplate {
         branding: SiteBranding::default(),
+        post_id: post.id.clone(),
         title: strip_markdown_inline(&post.title),
         description: post.summary.clone(),
         author,

@@ -8,6 +8,14 @@ import {
 } from './adapters';
 import { SearchBox } from './components/SearchBox';
 import {
+  AccountHeaderControl,
+  EngagementActionBar,
+  EngagementCardBadge,
+  QuickLikeButton,
+} from './engagement/components';
+import { getEngagementSnapshot, initEngagement, openReportDialog } from './engagement/store';
+import type { EntityKind } from './engagement/types';
+import {
   countRouteOptions,
   filterPlaces,
   filterRoutes,
@@ -571,6 +579,7 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                     {route.start_label && (
                       <p class="route-card-via">Starts at {route.start_label}</p>
                     )}
+                    <EngagementCardBadge kind="route" id={route.key.id} hideLikes />
                   </div>
                 </a>
                 <div class="route-card-actions">
@@ -591,6 +600,11 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                       Download GPX
                     </a>
                   )}
+                  <QuickLikeButton
+                    kind="route"
+                    id={route.key.id}
+                    title={stripMarkdownInline(route.title)}
+                  />
                 </div>
               </article>
             );
@@ -963,6 +977,7 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                     <h2 class="place-card-title">{stripMarkdownInline(place.title)}</h2>
                     {place.town && <p class="place-card-town">{place.town}</p>}
                     <p class="place-card-why">{place.summary}</p>
+                    <EngagementCardBadge kind="place" id={place.key.id} hideLikes />
                   </div>
                 </a>
                 <div class="route-card-actions">
@@ -973,6 +988,11 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                   >
                     Open on map
                   </a>
+                  <QuickLikeButton
+                    kind="place"
+                    id={place.key.id}
+                    title={stripMarkdownInline(place.title)}
+                  />
                 </div>
               </article>
             );
@@ -1068,7 +1088,71 @@ function mountDirectories() {
   }
 }
 
+function mountAccountAndEngagement() {
+  const accountSlot = document.querySelector<HTMLElement>('[data-account-control]');
+  if (accountSlot && accountSlot.dataset.mounted !== '1') {
+    accountSlot.dataset.mounted = '1';
+    render(<AccountHeaderControl />, accountSlot);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-engagement-bar]').forEach((el) => {
+    if (el.dataset.mounted === '1') return;
+    const kind = el.dataset.kind as EntityKind | undefined;
+    const id = el.dataset.id;
+    if (!kind || !id || !['route', 'place', 'post'].includes(kind)) return;
+    const variant = el.dataset.engagementBar === 'compact' ? 'compact' : 'default';
+    el.dataset.mounted = '1';
+    render(
+      <EngagementActionBar kind={kind} id={id} title={el.dataset.title} variant={variant} />,
+      el,
+    );
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-engagement-badge]').forEach((el) => {
+    if (el.dataset.mounted === '1') return;
+    const kind = el.dataset.kind as EntityKind | undefined;
+    const id = el.dataset.id;
+    if (!kind || !id || !['route', 'place', 'post'].includes(kind)) return;
+    const hideLikes = el.dataset.hideLikes === '1';
+    el.dataset.mounted = '1';
+    render(<EngagementCardBadge kind={kind} id={id} hideLikes={hideLikes} />, el);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-quick-like]').forEach((el) => {
+    if (el.dataset.mounted === '1') return;
+    const kind = el.dataset.kind as EntityKind | undefined;
+    const id = el.dataset.id;
+    if (!kind || !id || !['route', 'place', 'post'].includes(kind)) return;
+    el.dataset.mounted = '1';
+    render(<QuickLikeButton kind={kind} id={id} title={el.dataset.title} />, el);
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-report-trigger]').forEach((link) => {
+    if (link.dataset.reportBound === '1') return;
+    link.dataset.reportBound = '1';
+    link.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!getEngagementSnapshot().reportsEnabled) return;
+      e.preventDefault();
+      const targetEl = document.querySelector<HTMLElement>('[data-engagement-bar][data-kind][data-id]');
+      const kind = (targetEl?.dataset.kind as EntityKind | undefined) ?? 'general';
+      const id = targetEl?.dataset.id;
+      const title = targetEl?.dataset.title;
+      openReportDialog({
+        kind,
+        id,
+        title,
+        pagePath: window.location.pathname + window.location.search,
+      });
+    });
+  });
+
+  // Trigger bootstrap check even on pages without explicit engagement bars
+  void initEngagement();
+}
+
 initMobileMenu();
 mountHeaderSearch();
 mountHeroWidgets();
 mountDirectories();
+mountAccountAndEngagement();

@@ -19,7 +19,8 @@ use std::{
 use tokio::sync::Semaphore;
 
 const IDLE_BUCKET_EVICT_SECS: u64 = 120;
-const EGRESS_WINDOW_SECS: u64 = 86_400;
+const HOURLY_IDLE_BUCKET_EVICT_SECS: u64 = 3600;
+const DAILY_WINDOW_SECS: u64 = 86_400;
 pub const MAX_URI_LEN: usize = 512;
 
 #[derive(Clone, Debug)]
@@ -48,29 +49,44 @@ struct Bucket {
 
 #[derive(Debug)]
 pub struct RateLimiter {
-    config: RateLimitConfig,
+    rate_per_sec: f64,
+    burst: u32,
+    max_buckets: usize,
+    idle_evict_secs: u64,
     buckets: Mutex<HashMap<String, Bucket>>,
 }
 
 impl RateLimiter {
     pub fn new(config: RateLimitConfig) -> Self {
         Self {
-            config,
+            rate_per_sec: f64::from(config.per_minute) / 60.0,
+            burst: config.burst,
+            max_buckets: config.max_buckets,
+            idle_evict_secs: IDLE_BUCKET_EVICT_SECS,
+            buckets: Mutex::new(HashMap::new()),
+        }
+    }
+
+    pub fn per_hour(per_hour: u32, burst: u32, max_buckets: usize) -> Self {
+        Self {
+            rate_per_sec: f64::from(per_hour) / 3600.0,
+            burst,
+            max_buckets,
+            idle_evict_secs: HOURLY_IDLE_BUCKET_EVICT_SECS,
             buckets: Mutex::new(HashMap::new()),
         }
     }
 
     pub fn check(&self, key: &str) -> Result<(), u64> {
         let now = Instant::now();
-        let max_tokens = f64::from(self.config.burst.max(1));
-        let rate_per_sec = f64::from(self.config.per_minute) / 60.0;
-        let max_buckets = self.config.max_buckets.max(1);
+        let max_tokens = f64::from(self.burst.max(1));
+        let max_buckets = self.max_buckets.max(1);
 
         let mut buckets = self.buckets.lock().expect("rate limiter mutex");
 
         if !buckets.contains_key(key) && buckets.len() >= max_buckets {
-            buckets
-                .retain(|_, b| now.duration_since(b.last_seen).as_secs() <= IDLE_BUCKET_EVICT_SECS);
+            let idle_evict = self.idle_evict_secs;
+            buckets.retain(|_, b| now.duration_since(b.last_seen).as_secs() <= idle_evict);
             if buckets.len() >= max_buckets
                 && let Some(oldest_key) = buckets
                     .iter()
@@ -88,7 +104,7 @@ impl RateLimiter {
         });
 
         let elapsed = now.duration_since(bucket.last_refill).as_secs_f64();
-        bucket.tokens = (bucket.tokens + elapsed * rate_per_sec).min(max_tokens);
+        bucket.tokens = (bucket.tokens + elapsed * self.rate_per_sec).min(max_tokens);
         bucket.last_refill = now;
         bucket.last_seen = now;
 
@@ -96,8 +112,8 @@ impl RateLimiter {
             bucket.tokens -= 1.0;
             Ok(())
         } else {
-            let retry_after = if rate_per_sec > 0.0 {
-                ((1.0 - bucket.tokens) / rate_per_sec).ceil().max(1.0) as u64
+            let retry_after = if self.rate_per_sec > 0.0 {
+                ((1.0 - bucket.tokens) / self.rate_per_sec).ceil().max(1.0) as u64
             } else {
                 60
             };
@@ -111,56 +127,73 @@ impl RateLimiter {
 }
 
 #[derive(Debug)]
-pub struct EgressBudgetGuard {
-    max_daily_bytes: u64,
-    bytes_sent: AtomicU64,
+pub struct DailyCounterGuard {
+    max_daily: u64,
+    used: AtomicU64,
     window_started: Mutex<Instant>,
 }
 
-impl EgressBudgetGuard {
-    pub fn new(max_daily_bytes: u64) -> Self {
+impl DailyCounterGuard {
+    pub fn new(max_daily: u64) -> Self {
         Self {
-            max_daily_bytes,
-            bytes_sent: AtomicU64::new(0),
+            max_daily,
+            used: AtomicU64::new(0),
             window_started: Mutex::new(Instant::now()),
         }
     }
 
     fn refresh_window_if_expired(&self) {
-        let mut started = self.window_started.lock().expect("egress window mutex");
-        if started.elapsed().as_secs() >= EGRESS_WINDOW_SECS {
+        let mut started = self.window_started.lock().expect("daily window mutex");
+        if started.elapsed().as_secs() >= DAILY_WINDOW_SECS {
             *started = Instant::now();
-            self.bytes_sent.store(0, Ordering::Relaxed);
+            self.used.store(0, Ordering::Relaxed);
         }
     }
 
     pub fn is_exceeded(&self) -> bool {
-        if self.max_daily_bytes == 0 {
+        if self.max_daily == 0 {
             return true;
         }
         self.refresh_window_if_expired();
-        self.bytes_sent.load(Ordering::Relaxed) >= self.max_daily_bytes
+        self.used.load(Ordering::Relaxed) >= self.max_daily
     }
 
-    pub fn record_bytes(&self, bytes: u64) {
+    pub fn can_spend(&self, amount: u64) -> bool {
+        if self.max_daily == 0 {
+            return false;
+        }
         self.refresh_window_if_expired();
-        self.bytes_sent.fetch_add(bytes, Ordering::Relaxed);
+        self.used.load(Ordering::Relaxed).saturating_add(amount) <= self.max_daily
     }
 
-    pub fn bytes_used(&self) -> u64 {
-        self.bytes_sent.load(Ordering::Relaxed)
+    pub fn record(&self, amount: u64) {
+        self.refresh_window_if_expired();
+        self.used.fetch_add(amount, Ordering::Relaxed);
+    }
+
+    pub fn used(&self) -> u64 {
+        self.used.load(Ordering::Relaxed)
     }
 }
+
+pub type EgressBudgetGuard = DailyCounterGuard;
+pub type DailyWriteBudgetGuard = DailyCounterGuard;
+pub type DailyReportBudgetGuard = DailyCounterGuard;
 
 #[derive(Clone, Debug)]
 pub struct AbuseGuardConfig {
     pub per_ip: RateLimitConfig,
     pub global: RateLimitConfig,
     pub health: RateLimitConfig,
+    pub user_write: RateLimitConfig,
+    pub user_report_per_hour: u32,
+    pub user_report_burst: u32,
     pub max_in_flight: usize,
     pub request_timeout: Duration,
     pub trusted_proxy_hops: usize,
     pub max_daily_egress_bytes: u64,
+    pub max_daily_firestore_writes: u64,
+    pub max_daily_reports: u64,
 }
 
 impl Default for AbuseGuardConfig {
@@ -177,10 +210,19 @@ impl Default for AbuseGuardConfig {
                 burst: 30,
                 max_buckets: 2048,
             },
+            user_write: RateLimitConfig {
+                per_minute: 30,
+                burst: 10,
+                max_buckets: 10_000,
+            },
+            user_report_per_hour: 5,
+            user_report_burst: 3,
             max_in_flight: 64,
             request_timeout: Duration::from_secs(15),
             trusted_proxy_hops: 1,
             max_daily_egress_bytes: 250 * 1024 * 1024,
+            max_daily_firestore_writes: 5_000,
+            max_daily_reports: 50,
         }
     }
 }
@@ -190,7 +232,11 @@ pub struct AbuseGuard {
     pub rate_limiter: Arc<RateLimiter>,
     pub global_limiter: Arc<RateLimiter>,
     pub health_limiter: Arc<RateLimiter>,
+    pub user_write_limiter: Arc<RateLimiter>,
+    pub user_report_limiter: Arc<RateLimiter>,
     pub egress_budget: Arc<EgressBudgetGuard>,
+    pub write_budget: Arc<DailyWriteBudgetGuard>,
+    pub report_budget: Arc<DailyReportBudgetGuard>,
     pub in_flight: Arc<Semaphore>,
     pub request_timeout: Duration,
     pub trusted_proxy_hops: usize,
@@ -205,7 +251,15 @@ impl AbuseGuard {
                 ..config.global
             })),
             health_limiter: Arc::new(RateLimiter::new(config.health)),
-            egress_budget: Arc::new(EgressBudgetGuard::new(config.max_daily_egress_bytes)),
+            user_write_limiter: Arc::new(RateLimiter::new(config.user_write)),
+            user_report_limiter: Arc::new(RateLimiter::per_hour(
+                config.user_report_per_hour,
+                config.user_report_burst,
+                10_000,
+            )),
+            egress_budget: Arc::new(DailyCounterGuard::new(config.max_daily_egress_bytes)),
+            write_budget: Arc::new(DailyCounterGuard::new(config.max_daily_firestore_writes)),
+            report_budget: Arc::new(DailyCounterGuard::new(config.max_daily_reports)),
             in_flight: Arc::new(Semaphore::new(config.max_in_flight.max(1))),
             request_timeout: config.request_timeout,
             trusted_proxy_hops: config.trusted_proxy_hops.max(1),
@@ -213,7 +267,15 @@ impl AbuseGuard {
     }
 
     pub fn record_egress_bytes(&self, bytes: u64) {
-        self.egress_budget.record_bytes(bytes);
+        self.egress_budget.record(bytes);
+    }
+
+    pub fn record_firestore_writes(&self, writes: u64) {
+        self.write_budget.record(writes);
+    }
+
+    pub fn record_report_submitted(&self) {
+        self.report_budget.record(1);
     }
 }
 
@@ -221,6 +283,14 @@ impl AbuseGuard {
 struct SecurityErrorBody<'a> {
     error: &'a str,
     message: &'a str,
+}
+
+pub fn path_allows_write_methods(path: &str) -> bool {
+    path.starts_with("/api/v1/engagement/")
+        || path == "/api/v1/me"
+        || path.starts_with("/api/v1/me/")
+        || path == "/api/v1/reports"
+        || path == "/api/v1/reports/"
 }
 
 /// Extracts the real client IP using the right-most `trusted_proxy_hops`
@@ -277,7 +347,7 @@ pub fn with_security_headers(mut resp: Response) -> Response {
     resp
 }
 
-fn rate_limited_response(error: &'static str, retry_after: u64) -> Response {
+pub fn rate_limited_response(error: &'static str, retry_after: u64) -> Response {
     let mut resp = (
         StatusCode::TOO_MANY_REQUESTS,
         [(header::CACHE_CONTROL, "no-store")],
@@ -293,7 +363,7 @@ fn rate_limited_response(error: &'static str, retry_after: u64) -> Response {
     with_security_headers(resp)
 }
 
-fn service_unavailable_response(
+pub fn service_unavailable_response(
     error: &'static str,
     message: &'static str,
     retry_after: &'static str,
@@ -328,20 +398,27 @@ pub async fn abuse_protection_middleware(
         );
     }
 
-    if !matches!(*req.method(), Method::GET | Method::HEAD | Method::OPTIONS) {
+    let method = req.method().clone();
+    let path = req.uri().path();
+    let is_read_method = matches!(method, Method::GET | Method::HEAD | Method::OPTIONS);
+    let is_write_method = matches!(method, Method::POST | Method::PUT | Method::DELETE);
+    if !is_read_method && !(is_write_method && path_allows_write_methods(path)) {
+        let allow = if path_allows_write_methods(path) {
+            "GET, HEAD, OPTIONS, POST, PUT, DELETE"
+        } else {
+            "GET, HEAD, OPTIONS"
+        };
         let mut resp = (
             StatusCode::METHOD_NOT_ALLOWED,
             [(header::CACHE_CONTROL, "no-store")],
             Json(SecurityErrorBody {
                 error: "method_not_allowed",
-                message: "Only GET, HEAD, and OPTIONS are supported.",
+                message: "Method is not supported for this endpoint.",
             }),
         )
             .into_response();
-        resp.headers_mut().insert(
-            header::ALLOW,
-            HeaderValue::from_static("GET, HEAD, OPTIONS"),
-        );
+        resp.headers_mut()
+            .insert(header::ALLOW, HeaderValue::from_static(allow));
         return with_security_headers(resp);
     }
 
@@ -352,7 +429,7 @@ pub async fn abuse_protection_middleware(
     let client_ip = extract_client_ip(req.headers(), peer_ip, guard.trusted_proxy_hops);
 
     let mut _permit = None;
-    if matches!(req.uri().path(), "/api/v1/health" | "/api/v1/health/") {
+    if matches!(path, "/api/v1/health" | "/api/v1/health/") {
         let is_gcp_probe = req
             .headers()
             .get(header::USER_AGENT)
@@ -451,10 +528,8 @@ mod tests {
             "x-forwarded-for",
             HeaderValue::from_static("spoofed, 1.1.1.1, 198.51.100.7"),
         );
-        // 1 trusted proxy hop (Cloud Run GFE) selects right-most valid IP
         assert_eq!(extract_client_ip(&h1, None, 1), "198.51.100.7");
 
-        // 2 trusted proxy hops (Firebase Hosting + Cloud Run GFE) selects client before CDN
         let mut h2 = HeaderMap::new();
         h2.insert(
             "x-forwarded-for",
@@ -462,7 +537,6 @@ mod tests {
         );
         assert_eq!(extract_client_ip(&h2, None, 2), "198.51.100.7");
 
-        // Falls back to socket peer IP when proxy headers absent
         let peer = Some(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 42)));
         assert_eq!(extract_client_ip(&HeaderMap::new(), peer, 1), "192.0.2.42");
     }
@@ -471,10 +545,25 @@ mod tests {
     fn egress_budget_guard_trips_at_limit() {
         let guard = EgressBudgetGuard::new(1000);
         assert!(!guard.is_exceeded());
-        guard.record_bytes(600);
+        guard.record(600);
         assert!(!guard.is_exceeded());
-        guard.record_bytes(400);
+        guard.record(400);
         assert!(guard.is_exceeded());
-        assert_eq!(guard.bytes_used(), 1000);
+        assert_eq!(guard.used(), 1000);
+    }
+
+    #[test]
+    fn write_method_allowlist_scopes_mutations_strictly() {
+        assert!(path_allows_write_methods("/api/v1/engagement/route/foo"));
+        assert!(path_allows_write_methods("/api/v1/me"));
+        assert!(path_allows_write_methods("/api/v1/me/profile"));
+        assert!(path_allows_write_methods("/api/v1/me/sync-local"));
+        assert!(path_allows_write_methods("/api/v1/reports"));
+        assert!(path_allows_write_methods("/api/v1/reports/"));
+
+        assert!(!path_allows_write_methods("/api/v1/health"));
+        assert!(!path_allows_write_methods("/api/v1/bootstrap"));
+        assert!(!path_allows_write_methods("/api/v1/conditions"));
+        assert!(!path_allows_write_methods("/api/v1/engagement"));
     }
 }

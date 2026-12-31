@@ -5406,3 +5406,627 @@ body:has(.app-layout) #startup-status { display: none; }
   color: var(--color-focus);
   white-space: nowrap;
 }
+
+/* === Optional Accounts, Likes, Check-Ins & Issue Reports === */
+.header-account-slot {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.btn-account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #94a3b8;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 150px;
+}
+
+.btn-account-pill:hover {
+  background: #f1f5f9;
+}
+
+.btn-account-pill:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.btn-account-pill.is-signed-in {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.account-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+
+.account-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.engagement-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.engagement-bar:not(.is-compact) {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.engagement-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid #94a3b8;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.engagement-btn .icon-heart {
+  color: #e11d48;
+  flex-shrink: 0;
+}
+
+.engagement-btn .icon-checkin {
+  color: #059669;
+  flex-shrink: 0;
+}
+
+.engagement-btn:hover {
+  background: var(--color-surface-subtle, #f1f5f9);
+  border-color: #64748b;
+}
+
+.engagement-btn:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.engagement-btn.is-liked {
+  border-color: #e11d48;
+  background: #ffe4e6;
+  color: #9f1239;
+}
+
+.engagement-btn.is-checked {
+  border-color: #059669;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.engagement-btn.is-report {
+  border-color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.72);
+  color: #334155;
+  font-weight: 600;
+  box-shadow: none;
+  padding-inline: 10px;
+}
+
+.engagement-count {
+  font-variant-numeric: tabular-nums;
+  padding-left: 4px;
+  border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.engagement-card-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.engagement-card-counts {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.engagement-card-done {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+dialog.ra-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.ra-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.ra-dialog[open] {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 22px;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.35);
+}
+
+.ra-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ra-dialog-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.ra-dialog-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ra-dialog-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.ra-dialog-close:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.ra-dialog-lead {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.ra-dialog-note {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.ra-provider-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ra-provider-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ra-provider-btn.is-apple {
+  border: 1px solid #0f172a;
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.ra-provider-btn.is-google {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.ra-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+}
+
+.ra-profile-stats dt {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.ra-profile-stats dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ra-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ra-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ra-field input,
+.ra-field select,
+.ra-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.ra-field textarea {
+  resize: vertical;
+  min-height: 92px;
+}
+
+.ra-form-actions,
+.ra-confirm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ra-dialog-status {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.ra-dialog-error {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+
+.ra-danger-zone {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.ra-link-danger {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.ra-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ra-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.ra-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ra-btn-primary {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+}
+
+.ra-btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.ra-btn-secondary {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.ra-btn-secondary:hover:not(:disabled) {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+}
+
+.ra-btn-danger {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #b91c1c;
+}
+
+.ra-btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.ra-report-target {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.ra-inline-signin {
+  padding: 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.ra-inline-signin-label {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ra-report-footer {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.ra-report-footer a {
+  color: #475569;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ra-report-footer a:hover {
+  color: #0f172a;
+}
+
+.ra-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  max-width: min(92vw, 440px);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 500;
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.35);
+}
+
+:root[data-theme="dark"] .btn-account-pill,
+:root[data-theme="dark"] .ra-field input,
+:root[data-theme="dark"] .ra-field select,
+:root[data-theme="dark"] .ra-field textarea {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .engagement-bar:not(.is-compact) {
+  background: #111827;
+  border-color: #334155;
+}
+
+:root[data-theme="dark"] .engagement-btn.is-liked {
+  background: #4c0519;
+  border-color: #fb7185;
+  color: #ffe4e6;
+}
+
+:root[data-theme="dark"] .engagement-btn.is-checked {
+  background: #052e16;
+  border-color: #4ade80;
+  color: #dcfce7;
+}
+
+:root[data-theme="dark"] .engagement-btn.is-report {
+  background: rgba(30, 41, 59, 0.7);
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] dialog.ra-dialog[open] {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .ra-dialog-lead,
+:root[data-theme="dark"] .ra-field,
+:root[data-theme="dark"] .ra-inline-signin-label {
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .ra-dialog-close {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+:root[data-theme="dark"] .ra-btn-secondary {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .ra-btn-secondary:hover:not(:disabled) {
+  background: #334155;
+}
+
+:root[data-theme="dark"] .ra-report-footer {
+  border-top-color: #334155;
+}
+
+:root[data-theme="dark"] .ra-report-footer a {
+  color: #cbd5e1;
+}
+
+:root[data-theme="dark"] .ra-report-footer a:hover {
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .ra-profile-stats,
+:root[data-theme="dark"] .ra-inline-signin,
+:root[data-theme="dark"] .ra-report-target {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+/* === Quick-like buttons on cards === */
+.card-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-card-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-card-like .icon-heart {
+  color: #e11d48;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.btn-card-like:hover {
+  background: #fff1f2;
+  border-color: #fda4af;
+}
+
+.btn-card-like:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.btn-card-like.is-liked {
+  background: #ffe4e6;
+  border-color: #e11d48;
+  color: #9f1239;
+}
+
+.card-like-count {
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme="dark"] .btn-card-like:hover {
+  background: rgba(159, 18, 57, 0.25);
+  border-color: #fb7185;
+}
+
+:root[data-theme="dark"] .btn-card-like.is-liked {
+  background: #4c0519;
+  border-color: #fb7185;
+  color: #ffe4e6;
+}

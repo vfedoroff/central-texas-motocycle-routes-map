@@ -7,7 +7,10 @@ use rstar::{AABB, RTree, RTreeObject};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::{collections::BTreeSet, path::Path};
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::Path,
+};
 
 const METERS_PER_DEG_LAT: f64 = 110_540.0;
 const METERS_PER_DEG_LON_EQUATOR: f64 = 111_320.0;
@@ -158,11 +161,34 @@ impl RouteMatcher {
     }
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct CatalogIds {
+    pub routes: HashMap<String, String>,
+    pub places: HashMap<String, String>,
+    pub posts: HashMap<String, String>,
+}
+
+impl CatalogIds {
+    pub fn contains(&self, kind: &str, id: &str) -> bool {
+        self.title_for(kind, id).is_some()
+    }
+
+    pub fn title_for(&self, kind: &str, id: &str) -> Option<&str> {
+        match kind {
+            "route" => self.routes.get(id).map(String::as_str),
+            "place" => self.places.get(id).map(String::as_str),
+            "post" => self.posts.get(id).map(String::as_str),
+            _ => None,
+        }
+    }
+}
+
 pub struct CatalogSnapshot {
     pub matcher: RouteMatcher,
     pub counts: BootstrapCounts,
     pub catalog_version: String,
     pub manual_advisories: Vec<ResolvedRoadAdvisory>,
+    pub catalog_ids: CatalogIds,
 }
 
 impl CatalogSnapshot {
@@ -194,12 +220,16 @@ impl CatalogSnapshot {
         let mut routes_geom = Vec::new();
         let mut places_count = 0usize;
         let mut fingerprint_items = Vec::new();
+        let mut catalog_ids = CatalogIds::default();
 
         for obj in &catalog.objects {
             let stamp = obj.updated_on.as_deref().unwrap_or("");
             match obj.key.kind {
                 ObjectKind::Route => {
                     fingerprint_items.push(format!("route:{}:{}", obj.key.id, stamp));
+                    catalog_ids
+                        .routes
+                        .insert(obj.key.id.clone(), obj.title.clone());
                     if let Some(coords) = &obj.geometry {
                         routes_geom.push((obj.key.id.clone(), coords.clone()));
                     }
@@ -207,6 +237,9 @@ impl CatalogSnapshot {
                 ObjectKind::Place => {
                     places_count += 1;
                     fingerprint_items.push(format!("place:{}:{}", obj.key.id, stamp));
+                    catalog_ids
+                        .places
+                        .insert(obj.key.id.clone(), obj.title.clone());
                 }
                 ObjectKind::Road => {
                     fingerprint_items.push(format!("road:{}:{}", obj.key.id, stamp));
@@ -220,6 +253,9 @@ impl CatalogSnapshot {
                 continue;
             }
             published_posts += 1;
+            catalog_ids
+                .posts
+                .insert(post.id.clone(), post.title.clone());
             let stamp = post.updated_on.as_deref().unwrap_or(&post.published_on);
             fingerprint_items.push(format!("post:{}:{}", post.id, stamp));
         }
@@ -272,6 +308,7 @@ impl CatalogSnapshot {
             counts,
             catalog_version,
             manual_advisories,
+            catalog_ids,
         })
     }
 }

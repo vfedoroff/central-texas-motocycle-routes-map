@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "preact": "^10.25.4"
   },
   "devDependencies": {

@@ -192,7 +192,126 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
 
+  /api/v1/engagement:
+    get:
+      operationId: getEngagementSummary
+      summary: Cached public likes and ride/visit check-in counts
+      responses:
+        "200":
+          description: Engagement counts keyed by entity kind and ID
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+        "304":
+          description: Not Modified
+        "503":
+          description: Engagement backend disabled or unavailable
+
+  /api/v1/engagement/{kind}/{id}:
+    put:
+      operationId: updateVote
+      summary: Update authenticated user's like or check-in for a route, place, or post
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [route, place, post]
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated vote state and aggregate counts
+        "401":
+          description: Missing or invalid Firebase ID token
+        "404":
+          description: Catalog object not found
+
+  /api/v1/me:
+    delete:
+      operationId: deleteMe
+      summary: Delete authenticated user's profile, likes, and check-ins
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Missing or invalid Firebase ID token
+
+  /api/v1/me/engagement:
+    get:
+      operationId: getMyEngagement
+      summary: Authenticated user's profile and saved likes/check-ins
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User profile and votes
+        "401":
+          description: Missing or invalid Firebase ID token
+
+  /api/v1/me/sync-local:
+    post:
+      operationId: syncLocalCheckins
+      summary: Merge browser-local route/place check-ins into authenticated account
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Merged user state
+        "401":
+          description: Missing or invalid Firebase ID token
+
+  /api/v1/me/profile:
+    put:
+      operationId: updateMyProfile
+      summary: Update authenticated user's display name and optional bike label
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Updated profile
+        "401":
+          description: Missing or invalid Firebase ID token
+
+  /api/v1/reports:
+    post:
+      operationId: createReport
+      summary: Submit an in-app rider report proxied to GitHub Issues API
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Report submitted to GitHub Issues
+        "400":
+          description: Invalid report payload
+        "401":
+          description: Missing or invalid Firebase ID token
+        "404":
+          description: Target route, place, or post not found
+        "429":
+          description: Per-user hourly report limit reached
+        "503":
+          description: Reporting disabled or daily budget reached
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
     HealthResponse:
       type: object

@@ -92,3 +92,15 @@ variable "kill_switch_unlink_billing" {
   description = "Whether Stage 2 may unlink billing from the project when kill_switch_hard_ratio is reached."
   default     = true
 }
+
+variable "enable_firestore" {
+  type        = bool
+  description = "Enable Firestore (Native mode) and Identity Toolkit APIs for optional user sign-in, likes, and check-ins."
+  default     = true
+}
+
+variable "firestore_location_id" {
+  type        = string
+  description = "Firestore database location ID (should match Cloud Run region / Firebase project location)."
+  default     = "us-central1"
+}

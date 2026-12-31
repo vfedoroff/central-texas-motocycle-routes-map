@@ -36,6 +36,7 @@
         <a href="/blog/" class="nav-link">Blog</a>
         <a href="/links/" class="nav-link">Links</a>
       </nav>
+      <div class="header-account-slot" data-account-control></div>
       <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
     </div>
     <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
@@ -131,7 +132,7 @@
         <a href="/sources/">Data Sources</a>
         <a href="/privacy/">Privacy Policy</a>
         <a href="/blog/feed.xml">RSS</a>
-        <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
+        <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer" data-report-trigger>Report bug &nearr;</a>
         <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
       </div>
     </div>

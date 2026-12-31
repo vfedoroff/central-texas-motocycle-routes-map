@@ -4,9 +4,10 @@ OpenTofu configuration in `infra/` provisions the Google Cloud foundation for th
 
 ## What Gets Provisioned
 
-- **Required GCP APIs**: Cloud Run, Artifact Registry, IAM, IAM Credentials, STS, Cloud Resource Manager (plus Cloud Billing Budgets when `billing_account_id` is set).
+- **Required GCP APIs**: Cloud Run, Artifact Registry, IAM, IAM Credentials, STS, Cloud Resource Manager (plus Cloud Billing Budgets when `billing_account_id` is set, and Firestore + Identity Toolkit when `enable_firestore` is true).
+- **Cloud Firestore (Native mode)**: When `enable_firestore = true` (default), provisions the `(default)` database in `firestore_location_id` (default `us-central1`, `deletion_policy = "ABANDON"`). Direct client SDK access is blocked by `firestore.rules` (`allow read, write: if false;`).
 - **Artifact Registry Docker Repository**: Stores container images with an automated cleanup policy keeping the 2 most recent versions and deleting older tags after 24 hours.
-- **Zero-Privilege Runtime Service Account**: `<service_name>-runtime` attached to the Cloud Run service with no project-level IAM roles.
+- **Minimal-Privilege Runtime Service Account**: `<service_name>-runtime` attached to the Cloud Run service with no project-level IAM roles except `roles/datastore.user` when `enable_firestore = true`.
 - **Least-Privilege Deployer Service Account**: `<service_name>-deployer` granted `roles/run.admin`, `roles/artifactregistry.writer`, and `roles/iam.serviceAccountUser` scoped strictly to `<service_name>-runtime`.
 - **Keyless GitHub Actions OIDC (Workload Identity Federation)**: Exchanges short-lived GitHub OIDC tokens only for your configured `github_repository` and `github_branch` (`refs/heads/main` by default). Zero static JSON keys.
 - **Optional Monthly Budget Alert & Two-Stage Kill-Switch**: When `billing_account_id` is set, provisions a monthly budget alert (50%, 80%, 100% of `budget_amount_usd`, default `$10/month`) connected via Pub/Sub (`RETRY_POLICY_DO_NOT_RETRY`) to an internal-only Cloud Function Gen 2 safeguard (`billing-kill-switch`):

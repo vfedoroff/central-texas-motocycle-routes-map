@@ -52,7 +52,8 @@ description = "Restore .cache public datasets from GitHub build-cache release"
 run = "sh scripts/build-cache.sh pull"
 
 [tasks.dev]
-run = "cargo xtask build --development && npm run preview"
+description = "Build development site and launch local API + proxied preview server"
+run = "cargo xtask build --development && node scripts/dev.mjs"
 
 [tasks."test:browser"]
 run = "npm run test:browser"

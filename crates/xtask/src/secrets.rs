@@ -108,7 +108,9 @@ pub fn scan_text(rel_path: &str, content: &str) -> Vec<Finding> {
 
         if line.contains(gcp_type_key)
             || line.contains(gcp_type_key_compact)
-            || (line.contains(gcp_sa_email_marker) && !lower.contains("example"))
+            || (line.contains(gcp_sa_email_marker)
+                && !lower.contains("example")
+                && !line.contains("securetoken@system.gserviceaccount.com"))
         {
             findings.push(Finding {
                 file: rel_path.to_string(),
@@ -363,6 +365,13 @@ mod tests {
             ".com\"}"
         );
         assert!(!scan_text("sa.json", gcp_sa).is_empty());
+
+        // Public Firebase JWT signing key identifier is allowed
+        let public_jwks = concat!(
+            "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount",
+            ".com"
+        );
+        assert!(scan_text("auth.rs", public_jwks).is_empty());
 
         let api_key = concat!("AI", "zaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGew123");
         assert_eq!(scan_text("cfg.ts", api_key).len(), 1);

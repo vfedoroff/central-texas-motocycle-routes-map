@@ -9,6 +9,32 @@ locals {
     "sts.googleapis.com",
     "cloudresourcemanager.googleapis.com",
   ])
+
+  engagement_services = var.enable_firestore ? toset([
+    "firestore.googleapis.com",
+    "identitytoolkit.googleapis.com",
+  ]) : toset([])
+}
+
+resource "google_project_service" "engagement" {
+  for_each = local.engagement_services
+
+  project                    = var.project_id
+  service                    = each.value
+  disable_on_destroy         = false
+  disable_dependent_services = false
+}
+
+resource "google_firestore_database" "default" {
+  count = var.enable_firestore ? 1 : 0
+
+  project         = var.project_id
+  name            = "(default)"
+  location_id     = var.firestore_location_id
+  type            = "FIRESTORE_NATIVE"
+  deletion_policy = "ABANDON"
+
+  depends_on = [google_project_service.engagement["firestore.googleapis.com"]]
 }
 
 resource "google_project_service" "required" {
@@ -63,13 +89,23 @@ resource "google_artifact_registry_repository" "api" {
   depends_on = [google_project_service.required["artifactregistry.googleapis.com"]]
 }
 
-# Dedicated runtime identity with zero project-level IAM roles.
+# Dedicated runtime identity with minimal IAM access (Firestore only when enabled).
 resource "google_service_account" "api_runtime" {
   account_id   = "${var.service_name}-runtime"
   display_name = "Ride Atlas API Cloud Run runtime"
   description  = "Dedicated unprivileged identity attached to the Cloud Run API service."
 
   depends_on = [google_project_service.required["iam.googleapis.com"]]
+}
+
+resource "google_project_iam_member" "runtime_firestore_user" {
+  count = var.enable_firestore ? 1 : 0
+
+  project = var.project_id
+  role    = "roles/datastore.user"
+  member  = "serviceAccount:${google_service_account.api_runtime.email}"
+
+  depends_on = [google_firestore_database.default]
 }
 
 # Dedicated CI/CD deployer identity impersonated only via branch-locked GitHub OIDC.

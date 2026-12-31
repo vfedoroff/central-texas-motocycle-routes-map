@@ -145,6 +145,7 @@
                 <a href="/blog/" class="nav-link">Blog</a>
                 <a href="/links/" class="nav-link">Links</a>
             </nav>
+            <div class="header-account-slot" data-account-control></div>
             <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
         </div>
         <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
@@ -197,7 +198,18 @@
                 <li><code>catalog_share</code>: Clicks to share or copy a route or place link.</li>
                 <li><code>catalog_open_map_click</code>: Clicks on links opening a ride, stop, road, or index view on the interactive map.</li>
             </ul>
-            <p><strong>What is never collected:</strong> Names, email addresses, user passwords, search queries, IP addresses (anonymized/dropped), or GPS location coordinates.</p>
+            <p><strong>What analytics never collects:</strong> Names, email addresses, user passwords, search queries, IP addresses (anonymized/dropped), or GPS location coordinates.</p>
+        </section>
+
+        <section class="privacy-section">
+            <h2>Optional Accounts, Likes, Check-Ins &amp; Issue Reports</h2>
+            <p>You can browse the entire map, read every route and stop page, download GPX files, and track your personal &ldquo;I rode this&rdquo; / &ldquo;Been here&rdquo; checklist in your browser without ever creating an account.</p>
+            <ul>
+                <li><strong>One-tap sign-in (optional):</strong> If you choose to like routes, stops, or blog posts, sync your ridden checklist across devices, or send an in-app road/site report, you can sign in with Apple or Google via Firebase Authentication. We do not store passwords.</li>
+                <li><strong>Minimal stored profile:</strong> When you sign in, our API stores your anonymous provider ID, chosen display name, optional bike label, and your likes/check-ins in Cloud Firestore. Your email address is never displayed publicly on the site.</li>
+                <li><strong>In-app issue reports:</strong> Reports submitted through the in-app report form are forwarded via our API to our public GitHub Issues tracker so we can fix closures, map errors, and site bugs. Your display name (and optional bike label) plus an anonymized reference hash are included; your email address is never posted. Please do not include personal phone numbers or home addresses in report messages.</li>
+                <li><strong>Delete anytime:</strong> You can edit your profile or permanently delete your account, likes, and check-ins anytime from the <em>Rider Profile</em> menu in the site header.</li>
+            </ul>
         </section>
 
         <section class="privacy-section">
@@ -224,7 +236,7 @@
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
                 <a href="/blog/feed.xml">RSS</a>
-                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer" data-report-trigger>Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>

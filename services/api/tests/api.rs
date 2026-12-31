@@ -884,6 +884,7 @@ async fn manual_advisories_merge_filter_by_validity_and_strip_comments() {
         request_timeout: Duration::from_secs(5),
         trusted_proxy_hops: 1,
         max_daily_egress_bytes: 10 * 1024 * 1024,
+        ..AbuseGuardConfig::default()
     }));
     let app = build_router(AppState::new(conditions, bootstrap, 1, abuse_guard), "*");
 

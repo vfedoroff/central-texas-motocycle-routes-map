@@ -57,6 +57,7 @@
                 <a href="/blog/" class="nav-link">Blog</a>
                 <a href="/links/" class="nav-link">Links</a>
             </nav>
+            <div class="header-account-slot" data-account-control></div>
             <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
         </div>
         <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
@@ -143,11 +144,13 @@
                             {% if !route.start_label.is_empty() %}
                             <p class="route-card-via">Starts at {{ route.start_label }}</p>
                             {% endif %}
+                            <div class="card-engagement-slot" data-engagement-badge data-hide-likes="1" data-kind="route" data-id="{{ route.id }}"></div>
                         </div>
                     </a>
                     <div class="route-card-actions">
                         <a href="{{ route.map_url }}" class="btn btn-text" aria-label="Open {{ route.title }} on map">Open on map</a>
                         <a href="{{ route.gpx_url }}" download class="btn btn-text" aria-label="Download GPX for {{ route.title }}">Download GPX</a>
+                        <span class="quick-like-slot" data-quick-like data-kind="route" data-id="{{ route.id }}" data-title="{{ route.title }}"></span>
                     </div>
                 </article>
                 {% endfor %}
@@ -229,7 +232,7 @@
                 <a href="/sources/">Data Sources</a>
                 <a href="/privacy/">Privacy Policy</a>
                 <a href="/blog/feed.xml">RSS</a>
-                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer">Report bug &nearr;</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer" data-report-trigger>Report bug &nearr;</a>
                 <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
             </div>
         </div>

@@ -18,6 +18,8 @@ import { type FuelDirectoryItem, FuelPanel, parseFuelGeoJson } from './component
 import { PrivacyModal } from './components/PrivacyModal';
 import { type RepairDirectoryItem, RepairPanel, parseRepairGeoJson } from './components/RepairPanel';
 import { Results } from './components/Results';
+import { AccountHeaderControl } from './engagement/components';
+import { getEngagementSnapshot, openReportDialog } from './engagement/store';
 import { routeAlertSummaryMap } from './conditions';
 import {
   type CountedOption,
@@ -1685,6 +1687,9 @@ export function App({ mode = 'full' }: AppProps) {
               Links
             </a>
           </nav>
+          <div class="header-account-slot">
+            <AccountHeaderControl />
+          </div>
           <button
             type="button"
             class="btn-mobile-menu"
@@ -1738,6 +1743,26 @@ export function App({ mode = 'full' }: AppProps) {
                 href="https://github.com/vfedoroff/central-texas-motocycle-routes-map/issues/new"
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  if (!getEngagementSnapshot().reportsEnabled) return;
+                  e.preventDefault();
+                  openReportDialog({
+                    kind:
+                      detail?.key.kind === 'route' || detail?.key.kind === 'place'
+                        ? detail.key.kind
+                        : 'general',
+                    id:
+                      detail?.key.kind === 'route' || detail?.key.kind === 'place'
+                        ? detail.key.id
+                        : undefined,
+                    title:
+                      detail?.key.kind === 'route' || detail?.key.kind === 'place'
+                        ? detail.title
+                        : undefined,
+                    pagePath: window.location.pathname + window.location.search,
+                  });
+                }}
               >
                 Report bug <span aria-hidden="true">↗</span>
               </a>
@@ -1881,6 +1906,26 @@ export function App({ mode = 'full' }: AppProps) {
                 href="https://github.com/vfedoroff/central-texas-motocycle-routes-map/issues/new"
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  if (!getEngagementSnapshot().reportsEnabled) return;
+                  e.preventDefault();
+                  openReportDialog({
+                    kind:
+                      detail?.key.kind === 'route' || detail?.key.kind === 'place'
+                        ? detail.key.kind
+                        : 'general',
+                    id:
+                      detail?.key.kind === 'route' || detail?.key.kind === 'place'
+                        ? detail.key.id
+                        : undefined,
+                    title:
+                      detail?.key.kind === 'route' || detail?.key.kind === 'place'
+                        ? detail.title
+                        : undefined,
+                    pagePath: window.location.pathname + window.location.search,
+                  });
+                }}
               >
                 Report bug <span aria-hidden="true">↗</span>
               </a>

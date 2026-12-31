@@ -136,9 +136,31 @@ jobs:
           IMAGE_URI: ${{ steps.image.outputs.uri }}
           SITE_URL_VAR: ${{ vars.SITE_URL }}
           CORS_ORIGINS_VAR: ${{ vars.CORS_ALLOWED_ORIGINS }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_WEB_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          GITHUB_ISSUES_TOKEN: ${{ secrets.REPORTS_GITHUB_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
         run: |
           SITE_URL="${SITE_URL_VAR:-$(jq -r '.production_url' config/site.json)}"
           CORS_ALLOWED_ORIGINS="${CORS_ORIGINS_VAR:-$SITE_URL}"
+          ENV_VARS="^|^SITE_URL=${SITE_URL}|CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}|TRUSTED_PROXY_HOPS=2|MAX_DAILY_EGRESS_MB=250|MAX_DAILY_FIRESTORE_WRITES=5000|MAX_DAILY_REPORTS=50|GITHUB_REPOSITORY=${GITHUB_REPO}"
+          if [ -n "$FIREBASE_PROJECT_ID" ]; then
+            echo "::add-mask::$FIREBASE_PROJECT_ID"
+            ENV_VARS="${ENV_VARS}|FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}"
+          fi
+          if [ -n "$FIREBASE_WEB_API_KEY" ]; then
+            echo "::add-mask::$FIREBASE_WEB_API_KEY"
+            ENV_VARS="${ENV_VARS}|FIREBASE_WEB_API_KEY=${FIREBASE_WEB_API_KEY}"
+          fi
+          if [ -n "$FIREBASE_AUTH_DOMAIN" ]; then
+            echo "::add-mask::$FIREBASE_AUTH_DOMAIN"
+            ENV_VARS="${ENV_VARS}|FIREBASE_AUTH_DOMAIN=${FIREBASE_AUTH_DOMAIN}"
+          fi
+          if [ -n "$GITHUB_ISSUES_TOKEN" ]; then
+            echo "::add-mask::$GITHUB_ISSUES_TOKEN"
+            ENV_VARS="${ENV_VARS}|GITHUB_ISSUES_TOKEN=${GITHUB_ISSUES_TOKEN}"
+          fi
           if ! gcloud run deploy ride-atlas-api \
             --project="$GCP_PROJECT_ID" \
             --region="$GCP_REGION" \
@@ -152,7 +174,7 @@ jobs:
             --cpu=1 \
             --timeout=15 \
             --cpu-throttling \
-            --set-env-vars="^|^SITE_URL=${SITE_URL}|CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}|TRUSTED_PROXY_HOPS=2|MAX_DAILY_EGRESS_MB=250" \
+            --set-env-vars="$ENV_VARS" \
             --allow-unauthenticated \
             --quiet >"${RUNNER_TEMP}/run-deploy.log" 2>&1; then
             sed -E 's|https://[^ ]+\.run\.app|https://<REDACTED_CLOUD_RUN_URL>|g' "${RUNNER_TEMP}/run-deploy.log"

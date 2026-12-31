@@ -1,16 +1,24 @@
 use crate::{
+    auth::{AuthError, AuthenticatedUser, TokenVerifier, extract_bearer_token},
     conditions::{ConditionsFilter, ConditionsService, compute_conditions_etag},
-    matcher::BootstrapCounts,
-    security::{AbuseGuard, abuse_protection_middleware},
+    engagement::{
+        EngagementService, EntityKind, MAX_SYNC_ITEMS, SyncLocalRequest, UpdateEngagementRequest,
+        UpdateProfileRequest, sanitize_display_name,
+    },
+    matcher::{BootstrapCounts, CatalogIds},
+    reports::{
+        CreateReportRequest, CreateReportResponse, ReportSink, ReportValidationError, prepare_issue,
+    },
+    security::{AbuseGuard, abuse_protection_middleware, rate_limited_response},
 };
 use axum::{
     Json, Router,
     body::Bytes,
-    extract::{DefaultBodyLimit, Query, RawQuery, State},
+    extract::{DefaultBodyLimit, Path, Query, RawQuery, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     middleware,
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{delete, get, post, put},
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::Arc};
@@ -26,6 +34,8 @@ pub struct BootstrapEndpoints {
     pub posts_index: String,
     pub conditions: String,
     pub health: String,
+    pub engagement: String,
+    pub reports: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +43,17 @@ pub struct BootstrapFeatures {
     pub blog: bool,
     pub conditions_api: bool,
     pub offline_packs: bool,
+    pub engagement: bool,
+    pub reports: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BootstrapAuthConfig {
+    pub enabled: bool,
+    pub project_id: String,
+    pub api_key: String,
+    pub auth_domain: String,
+    pub providers: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,6 +65,8 @@ pub struct BootstrapData {
     pub endpoints: BootstrapEndpoints,
     pub counts: BootstrapCounts,
     pub features: BootstrapFeatures,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auth: Option<BootstrapAuthConfig>,
 }
 
 impl BootstrapData {
@@ -59,14 +82,31 @@ impl BootstrapData {
                 posts_index: format!("{base}/data/posts-index.json"),
                 conditions: "/api/v1/conditions".to_string(),
                 health: "/api/v1/health".to_string(),
+                engagement: "/api/v1/engagement".to_string(),
+                reports: "/api/v1/reports".to_string(),
             },
             counts,
             features: BootstrapFeatures {
                 blog: true,
                 conditions_api: true,
                 offline_packs: true,
+                engagement: false,
+                reports: false,
             },
+            auth: None,
         }
+    }
+
+    pub fn with_engagement(
+        mut self,
+        engagement_enabled: bool,
+        reports_enabled: bool,
+        auth: Option<BootstrapAuthConfig>,
+    ) -> Self {
+        self.features.engagement = engagement_enabled;
+        self.features.reports = reports_enabled;
+        self.auth = auth;
+        self
     }
 }
 
@@ -77,6 +117,11 @@ pub struct AppState {
     pub bootstrap_etag: String,
     pub routes_indexed: usize,
     pub abuse_guard: Arc<AbuseGuard>,
+    pub site_url: String,
+    pub catalog_ids: Arc<CatalogIds>,
+    pub token_verifier: Option<Arc<dyn TokenVerifier>>,
+    pub engagement: Option<Arc<EngagementService>>,
+    pub reports: Option<Arc<dyn ReportSink>>,
 }
 
 impl AppState {
@@ -86,6 +131,7 @@ impl AppState {
         routes_indexed: usize,
         abuse_guard: Arc<AbuseGuard>,
     ) -> Self {
+        let site_url = bootstrap.site_url.clone();
         let bootstrap_etag = format!("\"boot-{}\"", bootstrap.catalog_version);
         let bootstrap_json = Bytes::from(serde_json::to_vec(&bootstrap).expect("bootstrap json"));
         Self {
@@ -94,7 +140,26 @@ impl AppState {
             bootstrap_etag,
             routes_indexed,
             abuse_guard,
+            site_url,
+            catalog_ids: Arc::new(CatalogIds::default()),
+            token_verifier: None,
+            engagement: None,
+            reports: None,
         }
+    }
+
+    pub fn with_community(
+        mut self,
+        catalog_ids: Arc<CatalogIds>,
+        token_verifier: Option<Arc<dyn TokenVerifier>>,
+        engagement: Option<Arc<EngagementService>>,
+        reports: Option<Arc<dyn ReportSink>>,
+    ) -> Self {
+        self.catalog_ids = catalog_ids;
+        self.token_verifier = token_verifier;
+        self.engagement = engagement;
+        self.reports = reports;
+        self
     }
 }
 
@@ -125,9 +190,18 @@ pub fn build_router(state: AppState, cors_origins: &str) -> Router {
         .route("/api/v1/bootstrap/", get(bootstrap_handler))
         .route("/api/v1/conditions", get(conditions_handler))
         .route("/api/v1/conditions/", get(conditions_handler))
+        .route("/api/v1/engagement", get(engagement_summary_handler))
+        .route("/api/v1/engagement/", get(engagement_summary_handler))
+        .route("/api/v1/engagement/{kind}/{id}", put(update_vote_handler))
+        .route("/api/v1/me", delete(delete_me_handler))
+        .route("/api/v1/me/engagement", get(me_engagement_handler))
+        .route("/api/v1/me/sync-local", post(sync_local_handler))
+        .route("/api/v1/me/profile", put(update_profile_handler))
+        .route("/api/v1/reports", post(create_report_handler))
+        .route("/api/v1/reports/", post(create_report_handler))
         .fallback(not_found_handler)
         .with_state(state)
-        .layer(DefaultBodyLimit::max(4096))
+        .layer(DefaultBodyLimit::max(16_384))
         .layer(CompressionLayer::new())
         .layer(middleware::from_fn_with_state(
             guard,
@@ -138,7 +212,20 @@ pub fn build_router(state: AppState, cors_origins: &str) -> Router {
 }
 
 fn build_cors_layer(cors_origins: &str) -> CorsLayer {
-    let base = CorsLayer::new().allow_methods([Method::GET, Method::HEAD, Method::OPTIONS]);
+    let base = CorsLayer::new()
+        .allow_methods([
+            Method::GET,
+            Method::HEAD,
+            Method::OPTIONS,
+            Method::POST,
+            Method::PUT,
+            Method::DELETE,
+        ])
+        .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            header::IF_NONE_MATCH,
+        ]);
     let trimmed = cors_origins.trim();
     if trimmed == "*" {
         return base.allow_origin(Any);
@@ -158,9 +245,9 @@ fn build_cors_layer(cors_origins: &str) -> CorsLayer {
     }
 }
 
-fn bad_request(error: &str, message: impl Into<String>) -> Response {
+fn api_error(status: StatusCode, error: &str, message: impl Into<String>) -> Response {
     (
-        StatusCode::BAD_REQUEST,
+        status,
         [(header::CACHE_CONTROL, "no-store")],
         Json(ApiError {
             error: error.to_string(),
@@ -168,6 +255,10 @@ fn bad_request(error: &str, message: impl Into<String>) -> Response {
         }),
     )
         .into_response()
+}
+
+fn bad_request(error: &str, message: impl Into<String>) -> Response {
+    api_error(StatusCode::BAD_REQUEST, error, message)
 }
 
 fn etag_matches(headers: &HeaderMap, etag: &str) -> bool {
@@ -198,6 +289,55 @@ fn json_bytes_response(bytes: Bytes, etag: String, cache_control: String) -> Res
         bytes,
     )
         .into_response()
+}
+
+fn is_valid_catalog_slug(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 96
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+async fn require_user(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<AuthenticatedUser, Box<Response>> {
+    let Some(verifier) = &state.token_verifier else {
+        return Err(Box::new(api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "auth_disabled",
+            "User sign-in is not configured on this server.",
+        )));
+    };
+    let Some(token) = extract_bearer_token(headers) else {
+        return Err(Box::new(api_error(
+            StatusCode::UNAUTHORIZED,
+            "missing_token",
+            "Sign in required.",
+        )));
+    };
+    verifier
+        .verify_id_token(token)
+        .await
+        .map_err(|err| match err {
+            AuthError::MissingToken => Box::new(api_error(
+                StatusCode::UNAUTHORIZED,
+                "missing_token",
+                "Sign in required.",
+            )),
+            AuthError::InvalidToken(msg) => {
+                Box::new(api_error(StatusCode::UNAUTHORIZED, "invalid_token", msg))
+            }
+            AuthError::VerifierUnavailable(msg) => {
+                tracing::warn!(error = %msg, "JWT verifier unavailable");
+                Box::new(api_error(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "auth_unavailable",
+                    "Authentication service temporarily unavailable.",
+                ))
+            }
+        })
 }
 
 async fn not_found_handler() -> Response {
@@ -289,11 +429,7 @@ async fn conditions_handler(
         .filter(|s| !s.is_empty())
     {
         Some(id) => {
-            if id.len() > 96
-                || !id
-                    .bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-            {
+            if !is_valid_catalog_slug(id) {
                 return bad_request(
                     "invalid_route_id",
                     "route_id must be <= 96 lowercase alphanumeric/hyphen characters",
@@ -361,29 +497,390 @@ async fn conditions_handler(
             let bytes = match serde_json::to_vec(&body) {
                 Ok(v) => Bytes::from(v),
                 Err(err) => {
-                    return (
+                    return api_error(
                         StatusCode::INTERNAL_SERVER_ERROR,
-                        [(header::CACHE_CONTROL, "no-store")],
-                        Json(ApiError {
-                            error: "serialization_error".to_string(),
-                            message: err.to_string(),
-                        }),
-                    )
-                        .into_response();
+                        "serialization_error",
+                        err.to_string(),
+                    );
                 }
             };
             state.abuse_guard.record_egress_bytes(bytes.len() as u64);
             json_bytes_response(bytes, etag, cache_header)
         }
-        Err(msg) => (
+        Err(msg) => api_error(StatusCode::SERVICE_UNAVAILABLE, "upstream_unavailable", msg),
+    }
+}
+
+async fn engagement_summary_handler(
+    State(state): State<AppState>,
+    RawQuery(raw_query): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    if raw_query.as_deref().is_some_and(|q| !q.is_empty()) {
+        return bad_request(
+            "unknown_query_param",
+            "engagement summary does not accept query parameters",
+        );
+    }
+
+    let Some(service) = &state.engagement else {
+        return api_error(
             StatusCode::SERVICE_UNAVAILABLE,
+            "engagement_disabled",
+            "Engagement features are not enabled.",
+        );
+    };
+
+    match service.get_summary_encoded().await {
+        Ok((bytes, etag)) => {
+            let cache_control = "public, max-age=30, s-maxage=60".to_string();
+            if etag_matches(&headers, &etag) {
+                return (
+                    StatusCode::NOT_MODIFIED,
+                    [(header::ETAG, etag), (header::CACHE_CONTROL, cache_control)],
+                )
+                    .into_response();
+            }
+            state.abuse_guard.record_egress_bytes(bytes.len() as u64);
+            json_bytes_response(bytes, etag, cache_control)
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "failed to fetch engagement summary");
+            api_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "engagement_unavailable",
+                "Could not load engagement counts right now.",
+            )
+        }
+    }
+}
+
+async fn me_engagement_handler(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_user(&state, &headers).await {
+        Ok(u) => u,
+        Err(resp) => return *resp,
+    };
+    let Some(service) = &state.engagement else {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "engagement_disabled",
+            "Engagement features are not enabled.",
+        );
+    };
+
+    match service
+        .get_user_state(&user.uid, user.display_name.as_deref())
+        .await
+    {
+        Ok(data) => (
+            StatusCode::OK,
             [(header::CACHE_CONTROL, "no-store")],
-            Json(ApiError {
-                error: "upstream_unavailable".to_string(),
-                message: msg,
-            }),
+            Json(data),
         )
             .into_response(),
+        Err(err) => {
+            tracing::warn!(error = %err, "failed to fetch user engagement state");
+            api_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "engagement_unavailable",
+                "Could not load your saved reactions right now.",
+            )
+        }
+    }
+}
+
+async fn update_vote_handler(
+    State(state): State<AppState>,
+    Path((raw_kind, id)): Path<(String, String)>,
+    headers: HeaderMap,
+    Json(payload): Json<UpdateEngagementRequest>,
+) -> Response {
+    let user = match require_user(&state, &headers).await {
+        Ok(u) => u,
+        Err(resp) => return *resp,
+    };
+    if let Err(retry_after) = state.abuse_guard.user_write_limiter.check(&user.uid) {
+        return rate_limited_response("user_rate_limited", retry_after);
+    }
+    if state.abuse_guard.write_budget.is_exceeded() {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "write_budget_guard_active",
+            "Daily write limit reached; please try again tomorrow.",
+        );
+    }
+    let Some(service) = &state.engagement else {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "engagement_disabled",
+            "Engagement features are not enabled.",
+        );
+    };
+    let Some(kind) = EntityKind::parse(&raw_kind) else {
+        return bad_request("invalid_kind", "kind must be route, place, or post");
+    };
+    if !is_valid_catalog_slug(&id) {
+        return bad_request("invalid_id", "invalid catalog object id");
+    }
+    if let Err(msg) = payload.validate_for(kind) {
+        return bad_request("invalid_payload", msg);
+    }
+    if !service.catalog_ids.contains(kind.as_str(), &id) {
+        return api_error(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            format!("{} '{}' not found", kind.as_str(), id),
+        );
+    }
+
+    match service
+        .update_vote(&user.uid, kind, &id, payload, user.display_name.as_deref())
+        .await
+    {
+        Ok((resp, writes)) => {
+            state.abuse_guard.record_firestore_writes(writes);
+            (
+                StatusCode::OK,
+                [(header::CACHE_CONTROL, "no-store")],
+                Json(resp),
+            )
+                .into_response()
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "failed to update vote");
+            api_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "engagement_unavailable",
+                "Could not save your reaction right now.",
+            )
+        }
+    }
+}
+
+async fn sync_local_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<SyncLocalRequest>,
+) -> Response {
+    let user = match require_user(&state, &headers).await {
+        Ok(u) => u,
+        Err(resp) => return *resp,
+    };
+    if let Err(retry_after) = state.abuse_guard.user_write_limiter.check(&user.uid) {
+        return rate_limited_response("user_rate_limited", retry_after);
+    }
+    if payload.rode_routes.len() > MAX_SYNC_ITEMS || payload.been_places.len() > MAX_SYNC_ITEMS {
+        return bad_request(
+            "too_many_items",
+            format!("at most {MAX_SYNC_ITEMS} routes or places can be synced at once"),
+        );
+    }
+    if state.abuse_guard.write_budget.is_exceeded() {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "write_budget_guard_active",
+            "Daily write limit reached; please try again tomorrow.",
+        );
+    }
+    let Some(service) = &state.engagement else {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "engagement_disabled",
+            "Engagement features are not enabled.",
+        );
+    };
+
+    match service
+        .sync_local(
+            &user.uid,
+            payload.rode_routes,
+            payload.been_places,
+            user.display_name.as_deref(),
+        )
+        .await
+    {
+        Ok((resp, writes)) => {
+            state.abuse_guard.record_firestore_writes(writes);
+            (
+                StatusCode::OK,
+                [(header::CACHE_CONTROL, "no-store")],
+                Json(resp),
+            )
+                .into_response()
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "failed to sync local check-ins");
+            api_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "engagement_unavailable",
+                "Could not sync local check-ins right now.",
+            )
+        }
+    }
+}
+
+async fn update_profile_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<UpdateProfileRequest>,
+) -> Response {
+    let user = match require_user(&state, &headers).await {
+        Ok(u) => u,
+        Err(resp) => return *resp,
+    };
+    if let Err(retry_after) = state.abuse_guard.user_write_limiter.check(&user.uid) {
+        return rate_limited_response("user_rate_limited", retry_after);
+    }
+    if state.abuse_guard.write_budget.is_exceeded() {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "write_budget_guard_active",
+            "Daily write limit reached; please try again tomorrow.",
+        );
+    }
+    let Some(service) = &state.engagement else {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "engagement_disabled",
+            "Engagement features are not enabled.",
+        );
+    };
+
+    match service
+        .update_profile(&user.uid, payload.display_name, payload.bike)
+        .await
+    {
+        Ok((profile, writes)) => {
+            state.abuse_guard.record_firestore_writes(writes);
+            (
+                StatusCode::OK,
+                [(header::CACHE_CONTROL, "no-store")],
+                Json(profile),
+            )
+                .into_response()
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "failed to update profile");
+            api_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "engagement_unavailable",
+                "Could not update your profile right now.",
+            )
+        }
+    }
+}
+
+async fn delete_me_handler(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_user(&state, &headers).await {
+        Ok(u) => u,
+        Err(resp) => return *resp,
+    };
+    if let Err(retry_after) = state.abuse_guard.user_write_limiter.check(&user.uid) {
+        return rate_limited_response("user_rate_limited", retry_after);
+    }
+    let Some(service) = &state.engagement else {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "engagement_disabled",
+            "Engagement features are not enabled.",
+        );
+    };
+
+    match service.delete_user(&user.uid).await {
+        Ok(writes) => {
+            state.abuse_guard.record_firestore_writes(writes);
+            (
+                StatusCode::NO_CONTENT,
+                [(header::CACHE_CONTROL, "no-store")],
+            )
+                .into_response()
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "failed to delete user data");
+            api_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "engagement_unavailable",
+                "Could not delete your account data right now.",
+            )
+        }
+    }
+}
+
+async fn create_report_handler(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(payload): Json<CreateReportRequest>,
+) -> Response {
+    let user = match require_user(&state, &headers).await {
+        Ok(u) => u,
+        Err(resp) => return *resp,
+    };
+    let Some(sink) = &state.reports else {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "reports_disabled",
+            "In-app reporting is not configured on this server.",
+        );
+    };
+    if let Err(retry_after) = state.abuse_guard.user_report_limiter.check(&user.uid) {
+        return rate_limited_response("report_rate_limited", retry_after);
+    }
+    if state.abuse_guard.report_budget.is_exceeded() {
+        return api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "report_budget_guard_active",
+            "Daily report submission limit reached. Please try again tomorrow.",
+        );
+    }
+
+    let (reporter_name, reporter_bike) = match &state.engagement {
+        Some(service) => match service
+            .get_user_state(&user.uid, user.display_name.as_deref())
+            .await
+        {
+            Ok(me) => (me.profile.display_name, me.profile.bike),
+            Err(_) => (sanitize_display_name(user.display_name.as_deref()), None),
+        },
+        None => (sanitize_display_name(user.display_name.as_deref()), None),
+    };
+
+    let issue = match prepare_issue(
+        &payload,
+        &state.catalog_ids,
+        &state.site_url,
+        &user.uid,
+        &reporter_name,
+        reporter_bike.as_deref(),
+    ) {
+        Ok(issue) => issue,
+        Err(ReportValidationError::BadRequest(msg)) => return bad_request("invalid_report", msg),
+        Err(ReportValidationError::NotFound(msg)) => {
+            return api_error(StatusCode::NOT_FOUND, "not_found", msg);
+        }
+    };
+
+    match sink.submit_report(issue).await {
+        Ok(submitted) => {
+            state.abuse_guard.record_report_submitted();
+            (
+                StatusCode::CREATED,
+                [(header::CACHE_CONTROL, "no-store")],
+                Json(CreateReportResponse {
+                    status: "submitted".to_string(),
+                    issue_number: submitted.issue_number,
+                    issue_url: submitted.issue_url,
+                }),
+            )
+                .into_response()
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "failed to submit report issue");
+            api_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "report_submission_failed",
+                "Could not submit your report right now. Please try again later.",
+            )
+        }
     }
 }
 
@@ -391,12 +888,16 @@ async fn conditions_handler(
 mod tests {
     use super::*;
     use crate::{
+        auth::DevMemoryTokenVerifier,
         conditions::{BoxFuture, ConditionsService, UpstreamFetcher},
+        engagement::InMemoryEngagementStore,
         matcher::{BootstrapCounts, RouteMatcher},
+        reports::{InMemoryReportSink, ReportCategory, ReportTargetKind},
         security::AbuseGuardConfig,
     };
     use axum::{body::Body, http::Request};
-    use serde_json::json;
+    use http_body_util::BodyExt;
+    use serde_json::{Value, json};
     use std::time::Duration;
     use tower::ServiceExt;
 
@@ -408,8 +909,7 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn trailing_slash_aliases_return_ok() {
+    fn test_app(guard_cfg: AbuseGuardConfig) -> (Router, Arc<InMemoryReportSink>) {
         let matcher = Arc::new(RouteMatcher::from_routes(Vec::new()));
         let conditions = Arc::new(ConditionsService::new(
             matcher,
@@ -418,22 +918,56 @@ mod tests {
             100.0,
             Duration::from_secs(10),
         ));
+        let mut catalog_ids = CatalogIds::default();
+        catalog_ids
+            .routes
+            .insert("test-loop".to_string(), "Test Loop".to_string());
+        catalog_ids
+            .places
+            .insert("test-cafe".to_string(), "Test Cafe".to_string());
+        catalog_ids
+            .posts
+            .insert("test-post".to_string(), "Test Post".to_string());
+        let catalog_arc = Arc::new(catalog_ids.clone());
+
         let bootstrap = BootstrapData::new(
             "https://example.com",
             "v1".to_string(),
             BootstrapCounts {
-                routes: 0,
-                places: 0,
-                posts: 0,
+                routes: 1,
+                places: 1,
+                posts: 1,
             },
+        )
+        .with_engagement(true, true, None);
+        let guard = Arc::new(AbuseGuard::new(guard_cfg));
+        let engagement = Arc::new(EngagementService::new(
+            Arc::new(InMemoryEngagementStore::new()),
+            catalog_ids,
+            Duration::from_secs(30),
+        ));
+        let report_sink = Arc::new(InMemoryReportSink::new());
+        let app = build_router(
+            AppState::new(conditions, bootstrap, 1, guard).with_community(
+                catalog_arc,
+                Some(Arc::new(DevMemoryTokenVerifier)),
+                Some(engagement),
+                Some(report_sink.clone()),
+            ),
+            "*",
         );
-        let guard = Arc::new(AbuseGuard::new(AbuseGuardConfig::default()));
-        let app = build_router(AppState::new(conditions, bootstrap, 0, guard), "*");
+        (app, report_sink)
+    }
+
+    #[tokio::test]
+    async fn trailing_slash_aliases_return_ok() {
+        let (app, _) = test_app(AbuseGuardConfig::default());
 
         for path in [
             "/api/v1/health/",
             "/api/v1/bootstrap/",
             "/api/v1/conditions/",
+            "/api/v1/engagement/",
         ] {
             let resp = app
                 .clone()
@@ -442,5 +976,207 @@ mod tests {
                 .unwrap();
             assert_eq!(resp.status(), StatusCode::OK, "expected 200 OK for {path}");
         }
+    }
+
+    #[tokio::test]
+    async fn write_endpoints_reject_unauthenticated_and_conditions_rejects_post() {
+        let (app, _) = test_app(AbuseGuardConfig::default());
+
+        let cond_post = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/conditions")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(cond_post.status(), StatusCode::METHOD_NOT_ALLOWED);
+
+        let vote_unauth = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::PUT)
+                    .uri("/api/v1/engagement/route/test-loop")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"liked":true}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(vote_unauth.status(), StatusCode::UNAUTHORIZED);
+
+        let report_unauth = app
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/reports")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"kind":"general","category":"site_bug","message":"Button does not respond on mobile."}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(report_unauth.status(), StatusCode::UNAUTHORIZED);
+    }
+
+    #[tokio::test]
+    async fn authenticated_engagement_and_report_lifecycle() {
+        let (app, report_sink) = test_app(AbuseGuardConfig::default());
+
+        // Vote on unknown route -> 404
+        let missing = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::PUT)
+                    .uri("/api/v1/engagement/route/nope")
+                    .header(header::AUTHORIZATION, "Bearer dev:u1:Alex")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"liked":true}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+
+        // Like + ride on valid route
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::PUT)
+                    .uri("/api/v1/engagement/route/test-loop")
+                    .header(header::AUTHORIZATION, "Bearer dev:u1:Alex")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"liked":true,"rode":true}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+        let body: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(body["likes"], 1);
+        assert_eq!(body["rode_count"], 1);
+
+        // Update profile
+        let prof_resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::PUT)
+                    .uri("/api/v1/me/profile")
+                    .header(header::AUTHORIZATION, "Bearer dev:u1:Alex")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"display_name":"TX Alex","bike":"BMW R1250GS"}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(prof_resp.status(), StatusCode::OK);
+
+        // Submit report -> 201 Created and includes profile bike
+        let req_body = serde_json::to_vec(&CreateReportRequest {
+            kind: ReportTargetKind::Route,
+            id: Some("test-loop".to_string()),
+            category: ReportCategory::RoadClosure,
+            message: "Bridge closed due to flooding near mile 5.".to_string(),
+            page_path: Some("/routes/test-loop/".to_string()),
+        })
+        .unwrap();
+        let rep_resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/reports")
+                    .header(header::AUTHORIZATION, "Bearer dev:u1:Alex")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(req_body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(rep_resp.status(), StatusCode::CREATED);
+        let issues = report_sink.submitted();
+        assert_eq!(issues.len(), 1);
+        assert!(issues[0].body.contains("TX Alex (BMW R1250GS)"));
+
+        // Delete account -> 204 and counters return to empty
+        let del_resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::DELETE)
+                    .uri("/api/v1/me")
+                    .header(header::AUTHORIZATION, "Bearer dev:u1:Alex")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(del_resp.status(), StatusCode::NO_CONTENT);
+
+        let sum_resp = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/engagement")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let sum_bytes = sum_resp.into_body().collect().await.unwrap().to_bytes();
+        let sum_json: Value = serde_json::from_slice(&sum_bytes).unwrap();
+        assert_eq!(sum_json["routes"], json!({}));
+    }
+
+    #[tokio::test]
+    async fn enforces_write_and_report_budget_guards() {
+        let cfg = AbuseGuardConfig {
+            max_daily_firestore_writes: 0,
+            max_daily_reports: 0,
+            ..Default::default()
+        };
+        let (app, _) = test_app(cfg);
+
+        let vote_resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::PUT)
+                    .uri("/api/v1/engagement/route/test-loop")
+                    .header(header::AUTHORIZATION, "Bearer dev:u1:Alex")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"liked":true}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(vote_resp.status(), StatusCode::SERVICE_UNAVAILABLE);
+
+        let report_resp = app
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/reports")
+                    .header(header::AUTHORIZATION, "Bearer dev:u1:Alex")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"kind":"general","category":"site_bug","message":"Report budget should block this request."}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(report_resp.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 }

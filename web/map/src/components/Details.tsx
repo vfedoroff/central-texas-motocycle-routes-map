@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { trackGpxDownload, trackMapsClick, trackShare } from '../adapters';
+import { EngagementActionBar } from '../engagement/components';
 import {
   alertBadgeInfo,
   alertFocusId,
@@ -207,6 +208,13 @@ export function Details(props: DetailsProps) {
               </span>
             )}
             <p class="detail-summary">{detail.summary}</p>
+            {(detail.key.kind === 'route' || detail.key.kind === 'place') && (
+              <EngagementActionBar
+                kind={detail.key.kind}
+                id={detail.key.id}
+                title={stripMarkdownInline(detail.title)}
+              />
+            )}
             {detail.address?.trim() && (
               <p class="detail-address">
                 <strong>Address: </strong>
