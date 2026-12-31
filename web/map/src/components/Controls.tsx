@@ -204,8 +204,8 @@ export function Controls(props: ControlsProps) {
             class="input-search"
             placeholder={
               kind === 'place'
-                ? 'Search stops, towns, or TX ZIP…'
-                : 'Search rides, road # (1431), or TX ZIP…'
+                ? 'Search stops, town, or ZIP…'
+                : 'Search rides, RM 1431, or ZIP…'
             }
             value={searchText}
             onInput={(ev) => handleSearchInput((ev.currentTarget as HTMLInputElement).value)}
@@ -313,6 +313,7 @@ export function Controls(props: ControlsProps) {
                     key={cat}
                     type="button"
                     class={active ? 'cat-pill cat-active' : 'cat-pill'}
+                    style={{ '--cat-color': color } as Record<string, string>}
                     aria-pressed={active ? 'true' : 'false'}
                     onClick={() => props.onCategoryToggle(cat)}
                   >
