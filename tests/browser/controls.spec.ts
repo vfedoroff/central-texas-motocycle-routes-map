@@ -460,7 +460,7 @@ test.describe('catalog controls', () => {
     await expect(panel.locator('.results-list')).toBeVisible();
   });
 
-  test('UX-03: empty saved list guides user and provides Browse routes recovery', async ({ page, isMobile }) => {
+  test('UX-03: empty bookmarked list prompts sign-in and provides Show all recovery', async ({ page, isMobile }) => {
     await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
@@ -472,14 +472,14 @@ test.describe('catalog controls', () => {
 
     const emptyState = panel.locator('.state-empty');
     await expect(emptyState).toBeVisible();
-    await expect(emptyState.locator('.empty-title')).toHaveText("You haven't saved any routes yet");
-    await expect(emptyState.locator('.empty-hint')).toContainText("Tap Save on a route");
+    await expect(emptyState.locator('.empty-title')).toHaveText('Sign in to view your bookmarked routes');
+    await expect(emptyState.locator('.empty-hint')).toContainText('Ride Atlas account');
 
     const browseBtn = emptyState.locator('.btn-browse-all');
     await expect(browseBtn).toBeVisible();
     await browseBtn.click();
 
-    // Saved only unchecked, routes restored
+    // Bookmarked only unchecked, routes restored
     await expect(panel.locator('.results-list')).toBeVisible();
   });
 

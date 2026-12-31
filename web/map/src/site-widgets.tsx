@@ -11,10 +11,18 @@ import {
   AccountHeaderControl,
   EngagementActionBar,
   EngagementCardBadge,
+  QuickBookmarkButton,
   QuickCheckinButton,
   QuickLikeButton,
 } from './engagement/components';
-import { getEngagementSnapshot, initEngagement, openReportDialog } from './engagement/store';
+import {
+  getEngagementSnapshot,
+  initEngagement,
+  openReportDialog,
+  openSignInDialog,
+  toggleBookmark,
+  useEngagement,
+} from './engagement/store';
 import type { EntityKind } from './engagement/types';
 import {
   countRouteOptions,
@@ -611,6 +619,11 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                       id={route.key.id}
                       title={stripMarkdownInline(route.title)}
                     />
+                    <QuickBookmarkButton
+                      kind="route"
+                      id={route.key.id}
+                      title={stripMarkdownInline(route.title)}
+                    />
                   </span>
                 </div>
               </article>
@@ -1005,6 +1018,11 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                       id={place.key.id}
                       title={stripMarkdownInline(place.title)}
                     />
+                    <QuickBookmarkButton
+                      kind="place"
+                      id={place.key.id}
+                      title={stripMarkdownInline(place.title)}
+                    />
                   </span>
                 </div>
               </article>
@@ -1101,6 +1119,557 @@ function mountDirectories() {
   }
 }
 
+interface BookmarksThumbsMap {
+  routes: Record<string, string>;
+  places: Record<string, string>;
+}
+
+interface BookmarkPostSummary {
+  id: string;
+  title: string;
+  summary: string;
+  published_on: string;
+  url: string;
+}
+
+type BookmarksTab = 'all' | 'routes' | 'places' | 'posts';
+
+function readBookmarksThumbs(): BookmarksThumbsMap {
+  try {
+    const el = document.getElementById('bookmarks-thumbs-data');
+    if (!el?.textContent) return { routes: {}, places: {} };
+    const parsed = JSON.parse(el.textContent) as Partial<BookmarksThumbsMap>;
+    return {
+      routes: parsed.routes && typeof parsed.routes === 'object' ? parsed.routes : {},
+      places: parsed.places && typeof parsed.places === 'object' ? parsed.places : {},
+    };
+  } catch {
+    return { routes: {}, places: {} };
+  }
+}
+
+function BookmarksPageWidget() {
+  const snap = useEngagement();
+  const thumbs = useMemo(() => readBookmarksThumbs(), []);
+  const [tab, setTab] = useState<BookmarksTab>('all');
+  const [catalogMap, setCatalogMap] = useState<Map<string, CatalogSummary> | null>(null);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [postsMap, setPostsMap] = useState<Map<string, BookmarkPostSummary> | null>(null);
+
+  const bookmarkedRouteIds = useMemo(
+    () =>
+      snap.me
+        ? Object.entries(snap.me.routes)
+            .filter(([, v]) => Boolean(v.bookmarked))
+            .map(([id]) => id)
+            .sort()
+        : [],
+    [snap.me],
+  );
+  const bookmarkedPlaceIds = useMemo(
+    () =>
+      snap.me
+        ? Object.entries(snap.me.places)
+            .filter(([, v]) => Boolean(v.bookmarked))
+            .map(([id]) => id)
+            .sort()
+        : [],
+    [snap.me],
+  );
+  const bookmarkedPostIds = useMemo(
+    () =>
+      snap.me
+        ? Object.entries(snap.me.posts)
+            .filter(([, v]) => Boolean(v.bookmarked))
+            .map(([id]) => id)
+            .sort()
+        : [],
+    [snap.me],
+  );
+
+  const totalCount =
+    bookmarkedRouteIds.length + bookmarkedPlaceIds.length + bookmarkedPostIds.length;
+
+  useEffect(() => {
+    if (!snap.user || !snap.me || catalogMap) return;
+    let cancelled = false;
+    fetch('/catalog-index.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<{ objects: CatalogSummary[] }>;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const map = new Map<string, CatalogSummary>();
+        for (const obj of data.objects || []) {
+          map.set(`${obj.key.kind}:${obj.key.id}`, obj);
+        }
+        setCatalogMap(map);
+        setCatalogError(null);
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogError('Could not load catalog details right now.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [snap.user, snap.me, catalogMap]);
+
+  useEffect(() => {
+    if (!snap.user || !snap.me || bookmarkedPostIds.length === 0 || postsMap) return;
+    let cancelled = false;
+    fetch('/data/posts-index.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<BookmarkPostSummary[]>;
+      })
+      .then((items) => {
+        if (cancelled) return;
+        const map = new Map<string, BookmarkPostSummary>();
+        for (const p of items || []) {
+          map.set(p.id, p);
+        }
+        setPostsMap(map);
+      })
+      .catch(() => {
+        if (!cancelled) setPostsMap(new Map());
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [snap.user, snap.me, bookmarkedPostIds.length, postsMap]);
+
+  useEffect(() => {
+    if (tab === 'posts' && bookmarkedPostIds.length === 0) {
+      setTab('all');
+    }
+  }, [tab, bookmarkedPostIds.length]);
+
+  if (!snap.initialized || (snap.user && !snap.me)) {
+    return (
+      <div class="empty-state bookmarks-state" role="status">
+        <p>Loading your bookmarks&hellip;</p>
+      </div>
+    );
+  }
+
+  if (!snap.user) {
+    return (
+      <div class="empty-state bookmarks-state bookmarks-signed-out">
+        <h2>Sign in to view your bookmarks</h2>
+        <p>
+          Bookmark rides, stops, and stories to your Ride Atlas account and find them here on any
+          device.
+        </p>
+        <div class="bookmarks-empty-actions">
+          {snap.authEnabled && (
+            <button type="button" class="btn btn-primary" onClick={() => openSignInDialog()}>
+              Sign in
+            </button>
+          )}
+          <a href="/routes/" class="btn btn-secondary">
+            Browse Rides
+          </a>
+          <a href="/map/" class="btn btn-text">
+            Open Interactive Map &rarr;
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (catalogError) {
+    return (
+      <div class="empty-state bookmarks-state" role="alert">
+        <p>{catalogError}</p>
+        <div class="bookmarks-empty-actions">
+          <button type="button" class="btn btn-secondary" onClick={() => setCatalogError(null)}>
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (totalCount === 0) {
+    return (
+      <div class="empty-state bookmarks-state">
+        <h2>No bookmarks yet</h2>
+        <p>Tap the bookmark icon on any ride, stop, or story to save it here.</p>
+        <div class="bookmarks-empty-actions">
+          <a href="/routes/" class="btn btn-primary">
+            Browse Rides
+          </a>
+          <a href="/places/" class="btn btn-secondary">
+            Browse Stops
+          </a>
+          <a href="/map/" class="btn btn-text">
+            Open Interactive Map &rarr;
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  if (!catalogMap || (bookmarkedPostIds.length > 0 && !postsMap)) {
+    return (
+      <div class="empty-state bookmarks-state" role="status">
+        <p>Loading your saved rides and stops&hellip;</p>
+      </div>
+    );
+  }
+
+  const routeItems = bookmarkedRouteIds.map((id) => ({
+    id,
+    summary: catalogMap.get(`route:${id}`) ?? null,
+  }));
+  const placeItems = bookmarkedPlaceIds.map((id) => ({
+    id,
+    summary: catalogMap.get(`place:${id}`) ?? null,
+  }));
+  const postItems = bookmarkedPostIds.map((id) => ({
+    id,
+    post: postsMap?.get(id) ?? null,
+  }));
+
+  const showRoutes = (tab === 'all' || tab === 'routes') && routeItems.length > 0;
+  const showPlaces = (tab === 'all' || tab === 'places') && placeItems.length > 0;
+  const showPosts = (tab === 'all' || tab === 'posts') && postItems.length > 0;
+
+  return (
+    <div class="bookmarks-content">
+      <div class="bookmarks-toolbar">
+        <div class="bookmarks-tabs" role="tablist" aria-label="Filter bookmarks">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'all' ? 'true' : 'false'}
+            class={tab === 'all' ? 'filter-tab is-active' : 'filter-tab'}
+            onClick={() => setTab('all')}
+          >
+            All ({totalCount})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'routes' ? 'true' : 'false'}
+            class={tab === 'routes' ? 'filter-tab is-active' : 'filter-tab'}
+            onClick={() => setTab('routes')}
+          >
+            Rides ({routeItems.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'places' ? 'true' : 'false'}
+            class={tab === 'places' ? 'filter-tab is-active' : 'filter-tab'}
+            onClick={() => setTab('places')}
+          >
+            Stops ({placeItems.length})
+          </button>
+          {postItems.length > 0 && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'posts' ? 'true' : 'false'}
+              class={tab === 'posts' ? 'filter-tab is-active' : 'filter-tab'}
+              onClick={() => setTab('posts')}
+            >
+              Posts ({postItems.length})
+            </button>
+          )}
+        </div>
+        <a href="/map/" class="btn btn-secondary bookmarks-map-link">
+          Open on map
+        </a>
+      </div>
+
+      {tab === 'routes' && routeItems.length === 0 && (
+        <div class="empty-state bookmarks-state">
+          <p>You haven&rsquo;t bookmarked any rides yet.</p>
+          <a href="/routes/" class="btn btn-primary">
+            Browse Rides
+          </a>
+        </div>
+      )}
+
+      {tab === 'places' && placeItems.length === 0 && (
+        <div class="empty-state bookmarks-state">
+          <p>You haven&rsquo;t bookmarked any stops yet.</p>
+          <a href="/places/" class="btn btn-primary">
+            Browse Stops
+          </a>
+        </div>
+      )}
+
+      {showRoutes && (
+        <section class="bookmarks-section" aria-labelledby="bookmarks-routes-heading">
+          {tab === 'all' && (
+            <h2 id="bookmarks-routes-heading" class="bookmarks-section-title">
+              Rides ({routeItems.length})
+            </h2>
+          )}
+          <div class="featured-grid routes-directory-grid">
+            {routeItems.map(({ id, summary }) => {
+              if (!summary) {
+                return (
+                  <article key={id} class="route-card bookmarks-unavailable-card">
+                    <div class="route-card-body">
+                      <h3 class="route-card-title">Unavailable ride</h3>
+                      <p class="route-card-summary">
+                        This item ({id}) is no longer available in the catalog.
+                      </p>
+                    </div>
+                    <div class="route-card-actions">
+                      <button
+                        type="button"
+                        class="btn btn-secondary bookmarks-remove-btn"
+                        onClick={() => void toggleBookmark('route', id)}
+                      >
+                        Remove bookmark
+                      </button>
+                    </div>
+                  </article>
+                );
+              }
+              const cardImg = thumbs.routes[id];
+              const rideTime = formatRideTime(summary.estimated_ride_time_min);
+              return (
+                <article key={id} class="route-card">
+                  <a href={summary.page_url ?? `/routes/${id}/`} class="route-card-link">
+                    {cardImg && (
+                      <div class="route-card-media">
+                        <img
+                          src={cardImg}
+                          alt={`${stripMarkdownInline(summary.title)} route map preview`}
+                          class="route-card-img"
+                          loading="lazy"
+                          decoding="async"
+                          width="640"
+                          height="336"
+                        />
+                        {summary.distance_mi != null && (
+                          <span class="route-card-badge">
+                            <span
+                              class="route-color-dot"
+                              style={`background-color: ${summary.color ?? '#2563eb'};`}
+                            />
+                            {summary.distance_mi.toFixed(1)} mi
+                            {rideTime ? ` · ${rideTime}` : ''}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div class="route-card-body">
+                      {summary.category && (
+                        <div class="route-card-meta">
+                          <span>{summary.category}</span>
+                        </div>
+                      )}
+                      <h3 class="route-card-title">{stripMarkdownInline(summary.title)}</h3>
+                      <p class="route-card-summary">{summary.summary}</p>
+                    </div>
+                  </a>
+                  <div class="route-card-actions">
+                    <a
+                      href={`/map/?kind=route&id=${id}`}
+                      class="btn btn-text"
+                      onClick={() => trackOpenMapClick('route', id)}
+                    >
+                      Open on map
+                    </a>
+                    {summary.gpx_url && (
+                      <a
+                        href={summary.gpx_url}
+                        download=""
+                        class="btn btn-text"
+                        onClick={() => trackGpxDownload(id)}
+                      >
+                        Download GPX
+                      </a>
+                    )}
+                    <span class="card-quick-actions">
+                      <QuickLikeButton
+                        kind="route"
+                        id={id}
+                        title={stripMarkdownInline(summary.title)}
+                      />
+                      <QuickCheckinButton
+                        kind="route"
+                        id={id}
+                        title={stripMarkdownInline(summary.title)}
+                      />
+                      <QuickBookmarkButton
+                        kind="route"
+                        id={id}
+                        title={stripMarkdownInline(summary.title)}
+                      />
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {showPlaces && (
+        <section class="bookmarks-section" aria-labelledby="bookmarks-places-heading">
+          {tab === 'all' && (
+            <h2 id="bookmarks-places-heading" class="bookmarks-section-title">
+              Stops ({placeItems.length})
+            </h2>
+          )}
+          <div class="places-grid">
+            {placeItems.map(({ id, summary }) => {
+              if (!summary) {
+                return (
+                  <article key={id} class="place-card bookmarks-unavailable-card">
+                    <div class="place-card-body">
+                      <h3 class="place-card-title">Unavailable stop</h3>
+                      <p class="place-card-why">
+                        This item ({id}) is no longer available in the catalog.
+                      </p>
+                    </div>
+                    <div class="route-card-actions">
+                      <button
+                        type="button"
+                        class="btn btn-secondary bookmarks-remove-btn"
+                        onClick={() => void toggleBookmark('place', id)}
+                      >
+                        Remove bookmark
+                      </button>
+                    </div>
+                  </article>
+                );
+              }
+              const thumbUrl = thumbs.places[id];
+              return (
+                <article key={id} class="place-card">
+                  <a href={summary.page_url ?? `/places/${id}/`} class="place-card-link">
+                    {thumbUrl && (
+                      <div class="place-card-media">
+                        <img
+                          src={thumbUrl}
+                          alt={`${stripMarkdownInline(summary.title)} map preview`}
+                          class="place-card-img"
+                          loading="lazy"
+                          decoding="async"
+                          width="640"
+                          height="336"
+                        />
+                      </div>
+                    )}
+                    <div class="place-card-body">
+                      <span class="place-card-category">
+                        {placeCategoryLabel(summary.place_category)}
+                      </span>
+                      <h3 class="place-card-title">{stripMarkdownInline(summary.title)}</h3>
+                      {summary.town && <p class="place-card-town">{summary.town}</p>}
+                      <p class="place-card-why">{summary.summary}</p>
+                    </div>
+                  </a>
+                  <div class="route-card-actions">
+                    <a
+                      href={`/map/?kind=place&id=${id}`}
+                      class="btn btn-text"
+                      onClick={() => trackOpenMapClick('place', id)}
+                    >
+                      Open on map
+                    </a>
+                    <span class="card-quick-actions">
+                      <QuickLikeButton
+                        kind="place"
+                        id={id}
+                        title={stripMarkdownInline(summary.title)}
+                      />
+                      <QuickCheckinButton
+                        kind="place"
+                        id={id}
+                        title={stripMarkdownInline(summary.title)}
+                      />
+                      <QuickBookmarkButton
+                        kind="place"
+                        id={id}
+                        title={stripMarkdownInline(summary.title)}
+                      />
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {showPosts && (
+        <section class="bookmarks-section" aria-labelledby="bookmarks-posts-heading">
+          {tab === 'all' && (
+            <h2 id="bookmarks-posts-heading" class="bookmarks-section-title">
+              Posts ({postItems.length})
+            </h2>
+          )}
+          <div class="posts-list bookmarks-posts-list">
+            {postItems.map(({ id, post }) => {
+              if (!post) {
+                return (
+                  <article key={id} class="post-card bookmarks-unavailable-card">
+                    <h3 class="post-card-title">Unavailable post</h3>
+                    <p class="post-card-summary">
+                      This post ({id}) is no longer available in the blog.
+                    </p>
+                    <div class="post-card-footer">
+                      <button
+                        type="button"
+                        class="btn btn-secondary bookmarks-remove-btn"
+                        onClick={() => void toggleBookmark('post', id)}
+                      >
+                        Remove bookmark
+                      </button>
+                    </div>
+                  </article>
+                );
+              }
+              return (
+                <article key={id} class="post-card">
+                  <div class="post-card-top">
+                    <time class="post-date" datetime={post.published_on}>
+                      {post.published_on}
+                    </time>
+                  </div>
+                  <h3 class="post-card-title">
+                    <a href={post.url}>{post.title}</a>
+                  </h3>
+                  <p class="post-card-summary">{post.summary}</p>
+                  <div class="post-card-footer">
+                    <div class="post-card-footer-actions">
+                      <span class="quick-like-slot">
+                        <QuickLikeButton kind="post" id={id} title={post.title} />
+                        <QuickBookmarkButton kind="post" id={id} title={post.title} />
+                      </span>
+                      <a href={post.url} class="section-link">
+                        Read more &rarr;
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function mountBookmarksPage() {
+  const root = document.querySelector<HTMLElement>('[data-bookmarks-page]');
+  if (root && root.dataset.mounted !== '1') {
+    root.dataset.mounted = '1';
+    render(<BookmarksPageWidget />, root);
+  }
+}
+
 function mountAccountAndEngagement() {
   const accountSlot = document.querySelector<HTMLElement>('[data-account-control]');
   if (accountSlot && accountSlot.dataset.mounted !== '1') {
@@ -1137,7 +1706,13 @@ function mountAccountAndEngagement() {
     const id = el.dataset.id;
     if (!kind || !id || !['route', 'place', 'post'].includes(kind)) return;
     el.dataset.mounted = '1';
-    render(<QuickLikeButton kind={kind} id={id} title={el.dataset.title} />, el);
+    render(
+      <>
+        <QuickLikeButton kind={kind} id={id} title={el.dataset.title} />
+        <QuickBookmarkButton kind={kind} id={id} title={el.dataset.title} />
+      </>,
+      el,
+    );
   });
 
   document.querySelectorAll<HTMLElement>('[data-quick-actions]').forEach((el) => {
@@ -1152,6 +1727,7 @@ function mountAccountAndEngagement() {
         {(kind === 'route' || kind === 'place') && (
           <QuickCheckinButton kind={kind} id={id} title={el.dataset.title} />
         )}
+        <QuickBookmarkButton kind={kind} id={id} title={el.dataset.title} />
       </>,
       el,
     );
@@ -1185,4 +1761,5 @@ initMobileMenu();
 mountHeaderSearch();
 mountHeroWidgets();
 mountDirectories();
+mountBookmarksPage();
 mountAccountAndEngagement();

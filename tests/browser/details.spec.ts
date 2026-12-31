@@ -57,8 +57,8 @@ test.describe('object selection and details', () => {
     await expect(panel.locator('.detail-error')).toBeVisible();
     await expect(panel.locator('.detail-error')).toContainText('Object not found');
 
-    // QA-08: Not-found details do not allow saving nonexistent route
-    await expect(panel.locator('.btn-detail-save')).toHaveCount(0);
+    // QA-08: Not-found details do not show engagement/bookmark controls
+    await expect(panel.locator('.engagement-bar')).toHaveCount(0);
     // QA-08: Error recovery button offers "Back to results" instead of "Retry"
     await expect(panel.locator('.btn-retry-detail')).toContainText('Back to results');
 
@@ -95,7 +95,7 @@ test.describe('object selection and details', () => {
     await expect(panel.locator(`.result-card[data-id="${routeId}"]`)).toBeFocused({ timeout: 5000 });
   });
 
-  test('route focus follows open and return and has accessible Save names', async ({ page, isMobile }) => {
+  test('route focus follows open and return and has accessible Bookmark names', async ({ page, isMobile }) => {
     await page.goto('/map/');
     const panel = getPanel(page, isMobile);
 
@@ -110,27 +110,20 @@ test.describe('object selection and details', () => {
     expect(cardTag).toBe('ARTICLE');
     await expect(firstCard).toHaveAttribute('role', 'button');
 
-    // Save button has accessible name matching route title
-    const cardSaveBtn = firstCard.locator('.btn-card-save');
-    await expect(cardSaveBtn).toHaveAttribute('aria-label', `Save ${routeTitle}`);
-
-    // Clicking save toggles save state without selecting the card
-    await cardSaveBtn.click();
-    await expect(cardSaveBtn).toHaveAttribute('aria-label', `Remove ${routeTitle} from saved`);
-    await expect(panel.locator('.detail-view')).toHaveCount(0);
-
-    // Untoggle save
-    await cardSaveBtn.click();
-    await expect(cardSaveBtn).toHaveAttribute('aria-label', `Save ${routeTitle}`);
+    // Compact bookmark button has accessible name matching route title and exposes aria-pressed
+    const cardBookmarkBtn = firstCard.locator('.btn-card-bookmark');
+    await expect(cardBookmarkBtn).toHaveAttribute('aria-label', `Bookmark ${routeTitle}`);
+    await expect(cardBookmarkBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Keyboard activation (Enter key on focused card)
     await firstCard.focus();
     await page.keyboard.press('Enter');
     await expect(panel.locator('.detail-view')).toBeVisible();
 
-    // Detail view save button has accessible name matching route title
-    const detailSaveBtn = panel.locator('.btn-detail-save');
-    await expect(detailSaveBtn).toHaveAttribute('aria-label', `Save ${routeTitle}`);
+    // Detail view engagement bar displays Bookmark toggle button
+    const detailBookmarkBtn = panel.locator('.engagement-bar .engagement-btn', { hasText: 'Bookmark' });
+    await expect(detailBookmarkBtn).toBeVisible();
+    await expect(detailBookmarkBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Back to results
     const backBtn = panel.locator('.btn-back-to-results');

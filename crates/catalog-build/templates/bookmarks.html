@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>My Bookmarks — {{ branding.site_title }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Your bookmarked {{ branding.region_short }} motorcycle rides, stops, and stories synced to your {{ branding.site_title }} account.">
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <style>{{ crate::pages::inline_site_css()|safe }}</style>
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{ branding.site_title }}</span></a>
+            <div class="header-search-slot" data-site-search="header"></div>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a href="/map/" class="nav-link">Map</a>
+                <a href="/routes/" class="nav-link">Rides</a>
+                <a href="/places/" class="nav-link">Stops</a>
+                <a href="/alerts/" class="nav-link">Road Alerts</a>
+                <a href="/blog/" class="nav-link">Blog</a>
+                <a href="/links/" class="nav-link">Links</a>
+            </nav>
+            <div class="header-account-slot" data-account-control></div>
+            <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
+        </div>
+        <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+            <a href="/map/" class="mobile-nav-link">Map</a>
+            <a href="/routes/" class="mobile-nav-link">Rides</a>
+            <a href="/places/" class="mobile-nav-link">Stops</a>
+            <a href="/alerts/" class="mobile-nav-link">Road Alerts</a>
+            <a href="/blog/" class="mobile-nav-link">Blog</a>
+            <a href="/links/" class="mobile-nav-link">Links</a>
+        </nav>
+    </header>
+
+    <main class="site-wrap page-main bookmarks-main">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">{{ branding.site_title }}</a> &rsaquo; <span aria-current="page">My Bookmarks</span>
+        </nav>
+        <header class="section-header bookmarks-header">
+            <h1 class="section-heading">My Bookmarks</h1>
+            <p class="section-subheading">Rides, stops, and stories saved to your {{ branding.site_title }} account.</p>
+        </header>
+
+        <div id="bookmarks-root" data-bookmarks-page>
+            <noscript>
+                <div class="empty-state">
+                    <p>JavaScript is required to load your account bookmarks.</p>
+                    <p><a href="/routes/" class="btn btn-secondary">Browse Rides</a> <a href="/map/" class="btn btn-primary">Open Interactive Map</a></p>
+                </div>
+            </noscript>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>{{ branding.site_title }} — Open Source {{ branding.region_short }} Motorcycle Route Guide</span>
+            <div class="footer-links">
+                <a href="/about/">About</a>
+                <a href="/how-to-use-gpx/">How to use GPX</a>
+                <a href="/links/">Rider Links</a>
+                <a href="/sources/">Data Sources</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="/blog/feed.xml">RSS</a>
+                <a href="{{ branding.repository_url }}/issues/new" target="_blank" rel="noopener noreferrer" data-report-trigger>Report bug &nearr;</a>
+                <a href="{{ branding.repository_url }}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+            </div>
+        </div>
+    </footer>
+    <script id="bookmarks-thumbs-data" type="application/json">{{ thumbs_json|safe }}</script>
+    <script src="/app/analytics-adapter.js" defer></script>
+    <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

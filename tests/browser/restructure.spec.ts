@@ -138,4 +138,53 @@ test.describe('map-first UX restructure verification', () => {
       await expect(legend.getByRole('button', { name: 'Show zones' })).toBeVisible();
     }
   });
+
+  test('header navigation stays aligned with zero jump across map and static pages', async ({ page, isMobile }) => {
+    if (isMobile) {
+      test.skip();
+      return;
+    }
+
+    const pages = ['/map/', '/routes/', '/places/', '/alerts/', '/blog/', '/links/'];
+    const metrics: Array<{ path: string; headerH: number; mapX: number; mapY: number; linksX: number; linksY: number }> = [];
+
+    for (const path of pages) {
+      await page.goto(path);
+      const header = page.locator('.site-header');
+      const mapLink = page.locator('.site-nav a', { hasText: 'Map' }).first();
+      const linksLink = page.locator('.site-nav a', { hasText: 'Links' }).first();
+      await expect(header).toBeVisible();
+      await expect(mapLink).toBeVisible();
+      await expect(linksLink).toBeVisible();
+
+      if (path === '/map/') {
+        await expect(mapLink).toHaveAttribute('aria-current', 'page');
+        const borderColor = await mapLink.evaluate((el) => getComputedStyle(el).borderBottomColor);
+        expect(borderColor).not.toBe('rgba(0, 0, 0, 0)');
+      }
+
+      const hBox = await header.boundingBox();
+      const mBox = await mapLink.boundingBox();
+      const lBox = await linksLink.boundingBox();
+      expect(hBox && mBox && lBox).toBeTruthy();
+
+      metrics.push({
+        path,
+        headerH: hBox!.height,
+        mapX: mBox!.x,
+        mapY: mBox!.y,
+        linksX: lBox!.x,
+        linksY: lBox!.y,
+      });
+    }
+
+    const base = metrics[0];
+    for (const cur of metrics.slice(1)) {
+      expect(Math.abs(cur.headerH - base.headerH), `${cur.path} header height`).toBeLessThanOrEqual(1);
+      expect(Math.abs(cur.mapX - base.mapX), `${cur.path} Map link X`).toBeLessThanOrEqual(2);
+      expect(Math.abs(cur.mapY - base.mapY), `${cur.path} Map link Y`).toBeLessThanOrEqual(2);
+      expect(Math.abs(cur.linksX - base.linksX), `${cur.path} Links link X`).toBeLessThanOrEqual(2);
+      expect(Math.abs(cur.linksY - base.linksY), `${cur.path} Links link Y`).toBeLessThanOrEqual(2);
+    }
+  });
 });

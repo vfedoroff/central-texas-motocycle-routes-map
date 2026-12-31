@@ -1,4 +1,9 @@
-import { QuickCheckinButton, QuickLikeButton } from '../engagement/components';
+import {
+  QuickBookmarkButton,
+  QuickCheckinButton,
+  QuickLikeButton,
+} from '../engagement/components';
+import { openSignInDialog, toggleBookmark, useEngagement } from '../engagement/store';
 import { distanceToUserMi, placeGoogleMapsUrl } from '../search';
 import { formatRideTime, placeCategoryLabel, stripMarkdownInline } from '../text';
 import {
@@ -65,7 +70,6 @@ interface ResultsProps {
   onHover?: (key: ObjectKey | null) => void;
   onEnableLayer?: () => void;
   onDisableViewportSync?: () => void;
-  onToggleSave: (key: ObjectKey) => void;
   onClearFilters: () => void;
   onClearBounds: () => void;
   onBrowseRoutes: () => void;
@@ -74,6 +78,7 @@ interface ResultsProps {
 }
 
 export function Results(props: ResultsProps) {
+  const engagementSnap = useEngagement();
   const {
     idPrefix,
     kind,
@@ -157,15 +162,45 @@ export function Results(props: ResultsProps) {
       );
     }
 
+    if (savedOnly && !engagementSnap.user) {
+      const noun = kind === 'route' ? 'routes' : 'places';
+      return (
+        <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
+          <div class="state-message state-empty">
+            <p class="empty-title">Sign in to view your bookmarked {noun}</p>
+            <p class="empty-hint">Bookmarks sync to your Ride Atlas account across devices.</p>
+            <div class="empty-actions">
+              {engagementSnap.authEnabled && (
+                <button
+                  type="button"
+                  class="btn-action btn-primary"
+                  onClick={() => openSignInDialog()}
+                >
+                  Sign in
+                </button>
+              )}
+              <button
+                type="button"
+                class="btn-action btn-browse-all"
+                onClick={props.onDisableSavedOnly}
+              >
+                Show all
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     if (savedOnly && props.savedKeys.size === 0) {
       const title =
         kind === 'route'
-          ? "You haven't saved any routes yet"
-          : "You haven't saved any places yet";
+          ? "You haven't bookmarked any routes yet"
+          : "You haven't bookmarked any places yet";
       const hint =
         kind === 'route'
-          ? 'Tap Save on a route to find it here.'
-          : 'Tap Save on a place to find it here.';
+          ? 'Tap the bookmark icon on a route to save it to your account.'
+          : 'Tap the bookmark icon on a place to save it to your account.';
       return (
         <div class="results-container" id={panelId} role="region" aria-labelledby={labelledBy}>
           <div class="state-message state-empty">
@@ -177,8 +212,11 @@ export function Results(props: ResultsProps) {
                 class="btn-action btn-browse-all"
                 onClick={props.onDisableSavedOnly}
               >
-                Browse routes
+                Show all
               </button>
+              <a href="/bookmarks/" class="btn-action btn-open-bookmarks">
+                Open My Bookmarks
+              </a>
             </div>
           </div>
         </div>
@@ -229,7 +267,6 @@ export function Results(props: ResultsProps) {
           {items.map((summary) => {
             const keyId = objectKeyStr(summary.key);
             const selected = objectKeyEq(props.selectedKey, summary.key);
-            const saved = props.savedKeys.has(keyId);
             const color = summary.color ?? '#64748b';
             const cardId = `${idPrefix}-card-${summary.key.id}`;
             const mapsUrl =
@@ -244,7 +281,9 @@ export function Results(props: ResultsProps) {
               if (ev.key === 'Enter' || ev.key === ' ') {
                 const target = ev.target as Element | null;
                 if (
-                  target?.closest?.('.btn-card-save') ||
+                  target?.closest?.('.btn-card-bookmark') ||
+                  target?.closest?.('.btn-card-like') ||
+                  target?.closest?.('.btn-card-checkin') ||
                   target?.closest?.('.btn-card-maps')
                 ) {
                   return;
@@ -293,21 +332,13 @@ export function Results(props: ResultsProps) {
                             id={summary.key.id}
                             title={stripMarkdownInline(summary.title)}
                           />
+                          <QuickBookmarkButton
+                            kind={summary.key.kind}
+                            id={summary.key.id}
+                            title={stripMarkdownInline(summary.title)}
+                          />
                         </>
                       )}
-                      <button
-                        type="button"
-                        class={saved ? 'btn-card-save is-saved' : 'btn-card-save'}
-                        aria-label={
-                          saved ? `Remove ${summary.title} from saved` : `Save ${summary.title}`
-                        }
-                        onClick={(ev) => {
-                          ev.stopPropagation();
-                          props.onToggleSave(summary.key);
-                        }}
-                      >
-                        {saved ? '★ Saved' : '☆ Save'}
-                      </button>
                     </div>
                   </div>
                   <div class="card-badges">
@@ -438,9 +469,13 @@ export function Results(props: ResultsProps) {
                   <h2 class="card-title">Unavailable {k.kind}</h2>
                   <button
                     type="button"
-                    class="btn-card-save btn-remove-saved is-saved"
-                    aria-label="Remove unavailable saved item"
-                    onClick={() => props.onToggleSave(k)}
+                    class="btn-card-bookmark btn-remove-saved is-bookmarked"
+                    aria-label={`Remove unavailable bookmarked ${k.kind}`}
+                    onClick={() => {
+                      if (k.kind === 'route' || k.kind === 'place') {
+                        void toggleBookmark(k.kind, k.id);
+                      }
+                    }}
                   >
                     Remove
                   </button>

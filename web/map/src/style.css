@@ -140,10 +140,14 @@ body.map-page-body {
   cursor: not-allowed;
 }
 
-.map-header-search {
-  flex: 1;
-  max-width: 340px;
+.map-header-search,
+.header-search-slot {
+  flex: 1 1 180px;
+  max-width: 280px;
   min-width: 0;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
 }
 
 .btn-mobile-menu {
@@ -166,9 +170,18 @@ body.map-page-body {
   display: none !important;
 }
 
-@media (max-width: 900px) {
-  .site-header .site-nav.map-site-nav {
+@media (max-width: 960px) {
+  .site-header .site-nav {
     display: none;
+  }
+  .map-header-search,
+  .header-search-slot {
+    max-width: none;
+    min-width: 0;
+  }
+  .header-account-slot {
+    margin-left: 0;
+    min-width: 0;
   }
   .site-header .btn-mobile-menu {
     display: inline-flex;
@@ -349,12 +362,21 @@ body.map-page-body {
 
 .site-header-inner {
   width: 100%;
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 10px 20px;
+  height: 60px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
+  flex-wrap: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .site-header-inner {
+    max-width: 1240px;
+  }
 }
 
 .brand-link {
@@ -364,9 +386,11 @@ body.map-page-body {
   text-decoration: none;
   color: var(--color-text-primary);
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 16px;
+  line-height: 1.2;
   letter-spacing: -0.01em;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .brand-mark {
@@ -386,13 +410,8 @@ body.map-page-body {
   display: flex;
   align-items: center;
   gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
   flex-wrap: nowrap;
-}
-
-.site-nav::-webkit-scrollbar {
-  display: none;
+  flex-shrink: 0;
 }
 
 .nav-link {
@@ -402,6 +421,7 @@ body.map-page-body {
   color: #475569;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.2;
   border-bottom: 2px solid transparent;
   white-space: nowrap;
   transition: color 0.15s ease, border-color 0.15s ease;
@@ -410,6 +430,20 @@ body.map-page-body {
 .nav-link:hover {
   color: var(--color-text-primary);
   border-bottom-color: var(--color-border);
+}
+
+.nav-link.is-active,
+.nav-link[aria-current="page"] {
+  color: var(--color-text-primary);
+  border-bottom-color: var(--color-focus);
+}
+
+@media (forced-colors: active) {
+  .nav-link.is-active,
+  .nav-link[aria-current="page"] {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
 }
 
 .nav-cta {
@@ -433,7 +467,8 @@ body.map-page-body {
 
 @media (max-width: 720px) {
   .site-header-inner {
-    padding: 8px 12px;
+    height: 54px;
+    padding: 0 12px;
     gap: 10px;
   }
   .brand-mark {
@@ -1448,38 +1483,6 @@ body.map-page-body {
   align-items: flex-start;
   gap: 8px;
   width: 100%;
-}
-
-.btn-card-save {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 5px 10px;
-  background-color: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  min-height: 30px;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: all 0.15s ease;
-}
-
-.btn-card-save:hover {
-  background-color: var(--color-bg-hover);
-  color: var(--color-text-primary);
-}
-
-.btn-card-save.is-saved {
-  background-color: #fef9c3;
-  border-color: #fde047;
-  color: #854d0e;
-  font-weight: 600;
 }
 
 .card-title {
@@ -3031,33 +3034,6 @@ body.map-page-body {
 
 .privacy-policy-link:hover {
   text-decoration: underline;
-}
-
-/* Detail view save button */
-.btn-detail-save {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  background-color: var(--color-bg);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  cursor: pointer;
-  min-height: var(--min-touch-target);
-  transition: all 0.15s ease;
-}
-
-.btn-detail-save:hover {
-  background-color: var(--color-bg-hover);
-}
-
-.btn-detail-save.is-saved {
-  background-color: #fef9c3;
-  border-color: #fde047;
-  color: #854d0e;
 }
 
 /* Unavailable saved items */
@@ -5417,9 +5393,66 @@ body:has(.app-layout) #startup-status { display: none; }
 
 /* === Optional Accounts, Likes, Check-Ins & Issue Reports === */
 .header-account-slot {
+  margin-left: auto;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   flex-shrink: 0;
+  min-height: 36px;
+  min-width: 80px;
+}
+
+@media (max-width: 960px) {
+  .header-account-slot {
+    margin-left: 0;
+    min-width: 0;
+  }
+}
+
+.btn-account-bookmarks {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #b45309;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-account-bookmarks .icon-bookmark {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.btn-account-bookmarks:hover {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+.btn-account-bookmarks.is-active {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.btn-account-bookmarks:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.account-bookmark-count {
+  font-variant-numeric: tabular-nums;
 }
 
 .btn-account-pill {
@@ -5510,6 +5543,11 @@ body:has(.app-layout) #startup-status { display: none; }
   flex-shrink: 0;
 }
 
+.engagement-btn .icon-bookmark {
+  color: #b45309;
+  flex-shrink: 0;
+}
+
 .engagement-btn:hover {
   background: var(--color-surface-subtle, #f1f5f9);
   border-color: #64748b;
@@ -5530,6 +5568,12 @@ body:has(.app-layout) #startup-status { display: none; }
   border-color: #059669;
   background: #dcfce7;
   color: #166534;
+}
+
+.engagement-btn.is-bookmarked {
+  border-color: #d97706;
+  background: #fef3c7;
+  color: #92400e;
 }
 
 .engagement-btn.is-report {
@@ -5681,14 +5725,33 @@ dialog.ra-dialog[open] {
 
 .ra-profile-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin: 12px 0 16px;
+  margin: 12px 0 10px;
   padding: 12px;
   border-radius: 10px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   text-align: center;
+}
+
+.ra-profile-bookmarks-link {
+  display: block;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.ra-profile-bookmarks-link:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
 }
 
 .ra-profile-stats dt {
@@ -6068,4 +6131,89 @@ dialog.ra-dialog[open] {
   background: #052e16;
   border-color: #4ade80;
   color: #dcfce7;
+}
+
+/* === Compact bookmark button on map cards === */
+.btn-card-bookmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 28px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: #b45309;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-card-bookmark .icon-bookmark {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.btn-card-bookmark:hover {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+.btn-card-bookmark:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.btn-card-bookmark.is-bookmarked {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.btn-open-bookmarks {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+@media (pointer: coarse) {
+  .btn-card-bookmark {
+    min-height: 34px;
+    min-width: 34px;
+  }
+}
+
+:root[data-theme="dark"] .btn-account-bookmarks,
+:root[data-theme="dark"] .btn-card-bookmark {
+  background: #1e293b;
+  border-color: #475569;
+  color: #fbbf24;
+}
+
+:root[data-theme="dark"] .btn-account-bookmarks:hover,
+:root[data-theme="dark"] .btn-card-bookmark:hover {
+  background: rgba(180, 83, 9, 0.25);
+  border-color: #fbbf24;
+}
+
+:root[data-theme="dark"] .btn-account-bookmarks.is-active,
+:root[data-theme="dark"] .btn-card-bookmark.is-bookmarked,
+:root[data-theme="dark"] .engagement-btn.is-bookmarked {
+  background: #451a03;
+  border-color: #fbbf24;
+  color: #fef3c7;
+}
+
+:root[data-theme="dark"] .ra-profile-bookmarks-link {
+  background: #451a03;
+  border-color: #d97706;
+  color: #fef3c7;
+}
+
+:root[data-theme="dark"] .ra-profile-bookmarks-link:hover {
+  background: #78350f;
 }

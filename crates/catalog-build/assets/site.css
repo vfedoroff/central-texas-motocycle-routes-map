@@ -52,6 +52,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family: var(--font);
@@ -91,14 +95,22 @@ a {
 }
 
 .site-header-inner {
+  width: 100%;
   max-width: 1140px;
   margin: 0 auto;
-  padding: 12px 20px;
+  height: 60px;
+  padding: 0 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+@media (min-width: 1200px) {
+  .site-header-inner {
+    max-width: 1240px;
+  }
 }
 
 .brand-link {
@@ -108,8 +120,11 @@ a {
   text-decoration: none;
   color: var(--text);
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 16px;
+  line-height: 1.2;
   letter-spacing: -0.01em;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .brand-mark {
@@ -129,7 +144,8 @@ a {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .nav-link {
@@ -139,6 +155,8 @@ a {
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   border-bottom: 2px solid transparent;
   transition: color 0.15s ease, border-color 0.15s ease;
 }
@@ -1834,9 +1852,12 @@ a {
 
 /* --- Map-first home hero, locked 5-item header, shared search & unified directories --- */
 .header-search-slot {
-  flex: 1;
-  max-width: 340px;
-  min-width: 140px;
+  flex: 1 1 180px;
+  max-width: 280px;
+  min-width: 0;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
 }
 
 .btn-mobile-menu {
@@ -1855,12 +1876,17 @@ a {
   display: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .site-nav {
     display: none;
   }
   .header-search-slot {
     max-width: none;
+    min-width: 0;
+  }
+  .header-account-slot {
+    margin-left: 0;
+    min-width: 0;
   }
   .btn-mobile-menu {
     display: inline-flex;
@@ -1886,6 +1912,19 @@ a {
   .mobile-nav-link.is-active {
     background: #eff6ff;
     color: #1d4ed8;
+  }
+}
+
+@media (max-width: 720px) {
+  .site-header-inner {
+    height: 54px;
+    padding: 0 12px;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
   }
 }
 
@@ -2375,9 +2414,66 @@ a {
 
 /* === Optional Accounts, Likes, Check-Ins & Issue Reports === */
 .header-account-slot {
+  margin-left: auto;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   flex-shrink: 0;
+  min-height: 36px;
+  min-width: 80px;
+}
+
+@media (max-width: 960px) {
+  .header-account-slot {
+    margin-left: 0;
+    min-width: 0;
+  }
+}
+
+.btn-account-bookmarks {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  min-width: 36px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #b45309;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-account-bookmarks .icon-bookmark {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.btn-account-bookmarks:hover {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+.btn-account-bookmarks.is-active {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.btn-account-bookmarks:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.account-bookmark-count {
+  font-variant-numeric: tabular-nums;
 }
 
 .btn-account-pill {
@@ -2678,14 +2774,33 @@ dialog.ra-dialog[open] {
 
 .ra-profile-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin: 12px 0 16px;
+  margin: 12px 0 10px;
   padding: 12px;
   border-radius: 10px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   text-align: center;
+}
+
+.ra-profile-bookmarks-link {
+  display: block;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.ra-profile-bookmarks-link:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
 }
 
 .ra-profile-stats dt {
@@ -3079,4 +3194,174 @@ dialog.ra-dialog[open] {
   background: #052e16;
   border-color: #4ade80;
   color: #dcfce7;
+}
+
+/* === Bookmark buttons, header shortcut, and /bookmarks/ page === */
+.btn-card-bookmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #b45309;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-card-bookmark .icon-bookmark {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.btn-card-bookmark:hover {
+  background: #fffbeb;
+  border-color: #f59e0b;
+}
+
+.btn-card-bookmark:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.btn-card-bookmark.is-bookmarked {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+}
+
+.engagement-btn .icon-bookmark {
+  color: #b45309;
+  flex-shrink: 0;
+}
+
+.engagement-btn.is-bookmarked {
+  border-color: #d97706;
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.bookmarks-main {
+  min-height: 60vh;
+}
+
+.bookmarks-header {
+  margin-bottom: 20px;
+}
+
+.bookmarks-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.bookmarks-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bookmarks-section {
+  margin-bottom: 32px;
+}
+
+.bookmarks-section-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 14px;
+}
+
+.bookmarks-state {
+  text-align: center;
+  padding: 40px 24px;
+}
+
+.bookmarks-state h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  color: #0f172a;
+}
+
+.bookmarks-state p {
+  margin: 0 0 18px;
+  color: #475569;
+}
+
+.bookmarks-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.bookmarks-unavailable-card {
+  border-style: dashed;
+}
+
+.bookmarks-remove-btn {
+  font-size: 13px;
+}
+
+@media (pointer: coarse) {
+  .btn-card-bookmark {
+    min-height: 36px;
+    min-width: 36px;
+  }
+}
+
+@media (max-width: 640px) {
+  .btn-account-bookmarks {
+    padding: 5px 8px;
+  }
+}
+
+:root[data-theme="dark"] .btn-account-bookmarks,
+:root[data-theme="dark"] .btn-card-bookmark {
+  background: #1e293b;
+  border-color: #475569;
+  color: #fbbf24;
+}
+
+:root[data-theme="dark"] .btn-account-bookmarks:hover,
+:root[data-theme="dark"] .btn-card-bookmark:hover {
+  background: rgba(180, 83, 9, 0.25);
+  border-color: #fbbf24;
+}
+
+:root[data-theme="dark"] .btn-account-bookmarks.is-active,
+:root[data-theme="dark"] .btn-card-bookmark.is-bookmarked,
+:root[data-theme="dark"] .engagement-btn.is-bookmarked {
+  background: #451a03;
+  border-color: #fbbf24;
+  color: #fef3c7;
+}
+
+:root[data-theme="dark"] .ra-profile-bookmarks-link {
+  background: #451a03;
+  border-color: #d97706;
+  color: #fef3c7;
+}
+
+:root[data-theme="dark"] .ra-profile-bookmarks-link:hover {
+  background: #78350f;
+}
+
+:root[data-theme="dark"] .bookmarks-section-title,
+:root[data-theme="dark"] .bookmarks-state h2 {
+  color: #f8fafc;
+}
+
+:root[data-theme="dark"] .bookmarks-state p {
+  color: #cbd5e1;
 }

@@ -19,7 +19,12 @@ import { PrivacyModal } from './components/PrivacyModal';
 import { type RepairDirectoryItem, RepairPanel, parseRepairGeoJson } from './components/RepairPanel';
 import { Results } from './components/Results';
 import { AccountHeaderControl } from './engagement/components';
-import { getEngagementSnapshot, openReportDialog } from './engagement/store';
+import {
+  getBookmarkedKeys,
+  getEngagementSnapshot,
+  openReportDialog,
+  useEngagement,
+} from './engagement/store';
 import { routeAlertSummaryMap } from './conditions';
 import {
   type CountedOption,
@@ -117,6 +122,7 @@ export interface AppProps {
 
 export function App({ mode = 'full' }: AppProps) {
   const isHero = mode === 'hero';
+  const engagementSnap = useEngagement();
   const stateRef = useRef<CatalogState>(null as unknown as CatalogState);
   if (stateRef.current === null) {
     const initial = new CatalogState();
@@ -369,15 +375,6 @@ export function App({ mode = 'full' }: AppProps) {
       initAnalytics();
       setConsent(getConsent());
       window.CatalogPWA?.initServiceWorker?.();
-      window.CatalogPWA?.getSavedKeys?.()
-        .then((keys) => {
-          if (!Array.isArray(keys)) return;
-          for (const k of keys) {
-            stateRef.current.savedKeys.add(typeof k === 'string' ? k : objectKeyStr(k));
-          }
-          bump();
-        })
-        .catch(() => {});
     }
 
     const parsed = isHero ? parseMapUrlState('') : parseMapUrlState(window.location.search);
@@ -623,6 +620,17 @@ export function App({ mode = 'full' }: AppProps) {
     () => routeAlertSummaryMap(conditionsAlerts, index),
     [conditionsAlerts, index],
   );
+
+  useEffect(() => {
+    const next = getBookmarkedKeys(engagementSnap);
+    const prev = stateRef.current.savedKeys;
+    if (prev.size === next.size && Array.from(prev).every((k) => next.has(k))) {
+      return;
+    }
+    stateRef.current.savedKeys = next;
+    stateRef.current.filterGeneration += 1;
+    bump();
+  }, [engagementSnap.user, engagementSnap.me]);
 
   const catalogPlacesCount = useMemo(
     () => (index ? index.objects.filter((o) => o.key.kind === 'place').length : 0),
@@ -966,13 +974,6 @@ export function App({ mode = 'full' }: AppProps) {
     dead_zones: 'No Cell (FCC)',
   };
 
-  const handleToggleSave = (key: ObjectKey) => {
-    const nowSaved = st.toggleSavedKey(key);
-    if (nowSaved) window.CatalogPWA?.saveObject?.(key.kind, key.id);
-    else window.CatalogPWA?.removeSaved?.(key.kind, key.id);
-    bump();
-  };
-
   const handleBack = () => {
     const prevKey = lastSelectedKeyRef.current ?? st.selectedKey;
     detailReqIdRef.current += 1;
@@ -1252,7 +1253,6 @@ export function App({ mode = 'full' }: AppProps) {
           detail={detail}
           loading={detailLoading}
           error={detailError}
-          saved={st.savedKeys.has(objectKeyStr(st.selectedKey))}
           hasReturnRoute={st.returnRouteKey !== null}
           deadZonesVisible={st.deadZonesLayerVisible}
           onToggleDeadZones={handleToggleDeadZones}
@@ -1271,7 +1271,6 @@ export function App({ mode = 'full' }: AppProps) {
             mapRef.current?.focusCondition(lat, lon, id);
           }}
           onRetry={() => st.selectedKey && loadDetail(st.selectedKey)}
-          onToggleSave={handleToggleSave}
         />
       );
     }
@@ -1374,7 +1373,6 @@ export function App({ mode = 'full' }: AppProps) {
           st.syncToViewport = false;
           bump();
         }}
-        onToggleSave={handleToggleSave}
         onClearFilters={() => {
           st.clearFilters();
           bump();
@@ -1625,7 +1623,6 @@ export function App({ mode = 'full' }: AppProps) {
               detail={detail}
               loading={detailLoading}
               error={detailError}
-              saved={st.savedKeys.has(objectKeyStr(st.selectedKey))}
               hasReturnRoute={st.returnRouteKey !== null}
               deadZonesVisible={st.deadZonesLayerVisible}
               onToggleDeadZones={handleToggleDeadZones}
@@ -1637,7 +1634,6 @@ export function App({ mode = 'full' }: AppProps) {
                 bump();
               }}
               onRetry={() => st.selectedKey && loadDetail(st.selectedKey)}
-              onToggleSave={() => st.selectedKey && handleToggleSave(st.selectedKey)}
               onSelectPlace={handleSelectPlaceFromRoute}
               onFocusAlert={(lat, lon, id) => {
                 setActiveAlertId(id);

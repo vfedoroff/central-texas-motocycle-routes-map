@@ -71,9 +71,9 @@ export interface UserProfile {
 export interface MeEngagement {
   uid: string;
   profile: UserProfile;
-  routes: Record<string, { liked: boolean; rode: boolean }>;
-  places: Record<string, { liked: boolean; been_here: boolean }>;
-  posts: Record<string, { liked: boolean }>;
+  routes: Record<string, { liked: boolean; rode: boolean; bookmarked?: boolean }>;
+  places: Record<string, { liked: boolean; been_here: boolean; bookmarked?: boolean }>;
+  posts: Record<string, { liked: boolean; bookmarked?: boolean }>;
 }
 
 export interface UpdateEngagementResponse {
@@ -82,6 +82,7 @@ export interface UpdateEngagementResponse {
   liked: boolean;
   rode?: boolean;
   been_here?: boolean;
+  bookmarked?: boolean;
   likes: number;
   rode_count?: number;
   been_here_count?: number;

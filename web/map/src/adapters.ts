@@ -54,6 +54,7 @@ export interface CatalogPWAAdapter {
   getSavedKeys?: () => Promise<ObjectKey[] | string[]>;
   saveObject?: (kind: string, id: string) => Promise<void>;
   removeSaved?: (kind: string, id: string) => Promise<void>;
+  clearSaved?: () => Promise<void>;
   isSaved?: (kind: string, id: string) => Promise<boolean>;
   getPackStatus?: (routeId: string) => Promise<PackStatus>;
   downloadPack?: (routeId: string) => Promise<void>;

@@ -2238,6 +2238,29 @@ pub fn render_links_page_with_branding(
     .render()
 }
 
+#[derive(Template)]
+#[template(path = "bookmarks.html")]
+pub struct BookmarksPageTemplate {
+    pub branding: SiteBranding,
+    pub canonical_url: String,
+    pub thumbs_json: String,
+}
+
+pub fn render_bookmarks_page_with_branding(
+    production_url: &str,
+    branding: &SiteBranding,
+    thumbs_json: &str,
+) -> Result<String, askama::Error> {
+    let trimmed_base = production_url.trim_end_matches('/');
+    let canonical_url = format!("{trimmed_base}/bookmarks/");
+    BookmarksPageTemplate {
+        branding: branding.clone(),
+        canonical_url,
+        thumbs_json: thumbs_json.replace("</", "<\\/"),
+    }
+    .render()
+}
+
 fn push_sitemap_url(out: &mut String, loc: &str, lastmod: Option<&str>) {
     if let Some(date) = lastmod.filter(|d| !d.is_empty()) {
         out.push_str("  <url>\n");

@@ -671,7 +671,11 @@ async fn sync_local_handler(
     if let Err(retry_after) = state.abuse_guard.user_write_limiter.check(&user.uid) {
         return rate_limited_response("user_rate_limited", retry_after);
     }
-    if payload.rode_routes.len() > MAX_SYNC_ITEMS || payload.been_places.len() > MAX_SYNC_ITEMS {
+    if payload.rode_routes.len() > MAX_SYNC_ITEMS
+        || payload.been_places.len() > MAX_SYNC_ITEMS
+        || payload.bookmarked_routes.len() > MAX_SYNC_ITEMS
+        || payload.bookmarked_places.len() > MAX_SYNC_ITEMS
+    {
         return bad_request(
             "too_many_items",
             format!("at most {MAX_SYNC_ITEMS} routes or places can be synced at once"),
@@ -697,6 +701,8 @@ async fn sync_local_handler(
             &user.uid,
             payload.rode_routes,
             payload.been_places,
+            payload.bookmarked_routes,
+            payload.bookmarked_places,
             user.display_name.as_deref(),
         )
         .await
@@ -1128,6 +1134,7 @@ mod tests {
         assert_eq!(del_resp.status(), StatusCode::NO_CONTENT);
 
         let sum_resp = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .uri("/api/v1/engagement")
@@ -1139,6 +1146,60 @@ mod tests {
         let sum_bytes = sum_resp.into_body().collect().await.unwrap().to_bytes();
         let sum_json: Value = serde_json::from_slice(&sum_bytes).unwrap();
         assert_eq!(sum_json["routes"], json!({}));
+
+        // Bookmark-only toggle and sync-local bookmark migration keep public summary empty
+        let bm_resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::PUT)
+                    .uri("/api/v1/engagement/route/test-loop")
+                    .header(header::AUTHORIZATION, "Bearer dev:u2:Sam")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(r#"{"bookmarked":true}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(bm_resp.status(), StatusCode::OK);
+        let bm_bytes = bm_resp.into_body().collect().await.unwrap().to_bytes();
+        let bm_json: Value = serde_json::from_slice(&bm_bytes).unwrap();
+        assert_eq!(bm_json["bookmarked"], true);
+        assert_eq!(bm_json["likes"], 0);
+
+        let sync_resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/me/sync-local")
+                    .header(header::AUTHORIZATION, "Bearer dev:u2:Sam")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        r#"{"bookmarked_routes":["test-loop","unknown"],"bookmarked_places":[]}"#,
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(sync_resp.status(), StatusCode::OK);
+        let sync_bytes = sync_resp.into_body().collect().await.unwrap().to_bytes();
+        let sync_json: Value = serde_json::from_slice(&sync_bytes).unwrap();
+        assert_eq!(sync_json["routes"]["test-loop"]["bookmarked"], true);
+        assert!(sync_json["routes"].get("unknown").is_none());
+
+        let sum_after = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/engagement")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let sum_after_bytes = sum_after.into_body().collect().await.unwrap().to_bytes();
+        let sum_after_json: Value = serde_json::from_slice(&sum_after_bytes).unwrap();
+        assert_eq!(sum_after_json["routes"], json!({}));
     }
 
     #[test]

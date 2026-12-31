@@ -34,7 +34,8 @@ const API_BASE = '/api/v1';
 
 type PendingAction =
   | { type: 'like'; kind: EntityKind; id: string }
-  | { type: 'checkin'; kind: 'route' | 'place'; id: string };
+  | { type: 'checkin'; kind: 'route' | 'place'; id: string }
+  | { type: 'bookmark'; kind: EntityKind; id: string };
 
 export interface EngagementState {
   initialized: boolean;
@@ -51,6 +52,7 @@ export interface EngagementState {
   activeDialog: ActiveDialog;
   reportContext: ReportContext | null;
   pendingCount: number;
+  pendingActionType: PendingAction['type'] | null;
   toastMessage: string | null;
 }
 
@@ -105,6 +107,7 @@ let state: EngagementState = {
   activeDialog: null,
   reportContext: null,
   pendingCount: 0,
+  pendingActionType: null,
   toastMessage: null,
 };
 
@@ -172,24 +175,65 @@ async function refreshSummary(): Promise<void> {
   }
 }
 
+async function readLegacyLocalBookmarks(): Promise<{ routes: string[]; places: string[] }> {
+  const routes = new Set<string>();
+  const places = new Set<string>();
+  try {
+    const rawKeys = await window.CatalogPWA?.getSavedKeys?.();
+    if (Array.isArray(rawKeys)) {
+      for (const raw of rawKeys) {
+        if (typeof raw === 'string') {
+          const sep = raw.indexOf(':');
+          if (sep === -1) continue;
+          const kind = raw.slice(0, sep);
+          const id = raw.slice(sep + 1);
+          if (!id) continue;
+          if (kind === 'route') routes.add(id);
+          else if (kind === 'place') places.add(id);
+        } else if (raw && typeof raw === 'object' && 'kind' in raw && 'id' in raw) {
+          if (raw.kind === 'route' && raw.id) routes.add(raw.id);
+          else if (raw.kind === 'place' && raw.id) places.add(raw.id);
+        }
+      }
+    }
+  } catch {
+    // Ignore IndexedDB errors during legacy migration read
+  }
+  return {
+    routes: Array.from(routes),
+    places: Array.from(places),
+  };
+}
+
 function loadUserStateAndSync(): Promise<void> {
   if (syncInFlight) return syncInFlight;
   syncInFlight = (async () => {
     try {
       const local = readLocalCheckins();
+      const legacyBookmarks = await readLegacyLocalBookmarks();
+      const hasCheckins = local.routes.length > 0 || local.places.length > 0;
+      const hasLegacyBookmarks =
+        legacyBookmarks.routes.length > 0 || legacyBookmarks.places.length > 0;
       let me: MeEngagement;
-      if (local.routes.length > 0 || local.places.length > 0) {
+      if (hasCheckins || hasLegacyBookmarks) {
         me = await authedFetch<MeEngagement>('/me/sync-local', {
           method: 'POST',
           body: JSON.stringify({
             rode_routes: local.routes,
             been_places: local.places,
+            bookmarked_routes: legacyBookmarks.routes,
+            bookmarked_places: legacyBookmarks.places,
           }),
         });
-        clearLocalCheckins();
-        emit({ localCheckins: { routes: [], places: [] } });
-        // Refresh public counts after syncing local check-ins
-        void refreshSummary();
+        if (hasCheckins) {
+          clearLocalCheckins();
+          emit({ localCheckins: { routes: [], places: [] } });
+          // Refresh public counts after syncing local check-ins
+          void refreshSummary();
+        }
+        if (hasLegacyBookmarks) {
+          await window.CatalogPWA?.clearSaved?.().catch(() => {});
+        }
       } else {
         me = await authedFetch<MeEngagement>('/me/engagement');
       }
@@ -217,13 +261,15 @@ function loadUserStateAndSync(): Promise<void> {
 
       emit({ me });
 
-      // Execute any pending like or check-in action initiated before sign-in
+      // Execute any pending like, check-in, or bookmark action initiated before sign-in
       if (pendingAction) {
         const act = pendingAction;
         pendingAction = null;
-        emit({ pendingCount: 0 });
+        emit({ pendingCount: 0, pendingActionType: null });
         if (act.type === 'like') {
           await executeVote(act.kind, act.id, { liked: true });
+        } else if (act.type === 'bookmark') {
+          await executeVote(act.kind, act.id, { bookmarked: true });
         } else {
           await executeVote(
             act.kind,
@@ -349,9 +395,14 @@ export function openSignInDialog(pending?: PendingAction): void {
   }
   if (pending) {
     pendingAction = pending;
-    emit({ pendingCount: 1, authError: null, activeDialog: 'signin' });
+    emit({
+      pendingCount: 1,
+      pendingActionType: pending.type,
+      authError: null,
+      activeDialog: 'signin',
+    });
   } else {
-    emit({ authError: null, activeDialog: 'signin' });
+    emit({ pendingActionType: null, authError: null, activeDialog: 'signin' });
   }
 }
 
@@ -365,7 +416,7 @@ export function openReportDialog(context: ReportContext): void {
 
 export function closeDialogs(): void {
   pendingAction = null;
-  emit({ activeDialog: null, authError: null, pendingCount: 0 });
+  emit({ activeDialog: null, authError: null, pendingCount: 0, pendingActionType: null });
 }
 
 export async function signIn(provider: AuthProviderKind): Promise<boolean> {
@@ -481,12 +532,13 @@ export function getUserFlags(
   snap: EngagementState,
   kind: EntityKind,
   id: string,
-): { liked: boolean; checkedIn: boolean } {
+): { liked: boolean; checkedIn: boolean; bookmarked: boolean } {
   if (kind === 'route') {
     const server = snap.me?.routes[id];
     return {
       liked: Boolean(server?.liked),
       checkedIn: Boolean(server?.rode),
+      bookmarked: Boolean(server?.bookmarked),
     };
   }
   if (kind === 'place') {
@@ -494,12 +546,42 @@ export function getUserFlags(
     return {
       liked: Boolean(server?.liked),
       checkedIn: Boolean(server?.been_here),
+      bookmarked: Boolean(server?.bookmarked),
     };
   }
+  const post = snap.me?.posts[id];
   return {
-    liked: Boolean(snap.me?.posts[id]?.liked),
+    liked: Boolean(post?.liked),
     checkedIn: false,
+    bookmarked: Boolean(post?.bookmarked),
   };
+}
+
+export function getBookmarkedKeys(snap: EngagementState): Set<string> {
+  const keys = new Set<string>();
+  if (!snap.me) return keys;
+  for (const [id, entry] of Object.entries(snap.me.routes)) {
+    if (entry.bookmarked) keys.add(`route:${id}`);
+  }
+  for (const [id, entry] of Object.entries(snap.me.places)) {
+    if (entry.bookmarked) keys.add(`place:${id}`);
+  }
+  return keys;
+}
+
+export function getBookmarkCount(snap: EngagementState): number {
+  if (!snap.me) return 0;
+  let count = 0;
+  for (const entry of Object.values(snap.me.routes)) {
+    if (entry.bookmarked) count += 1;
+  }
+  for (const entry of Object.values(snap.me.places)) {
+    if (entry.bookmarked) count += 1;
+  }
+  for (const entry of Object.values(snap.me.posts)) {
+    if (entry.bookmarked) count += 1;
+  }
+  return count;
 }
 
 function patchSummaryAndMe(res: UpdateEngagementResponse): void {
@@ -526,8 +608,9 @@ function patchSummaryAndMe(res: UpdateEngagementResponse): void {
       nextSummary.routes[res.id] = { likes: res.likes, rode: rodeCount };
     }
     if (nextMe) {
-      if (!res.liked && !res.rode) delete nextMe.routes[res.id];
-      else nextMe.routes[res.id] = { liked: res.liked, rode: Boolean(res.rode) };
+      const bookmarked = res.bookmarked ?? Boolean(nextMe.routes[res.id]?.bookmarked);
+      if (!res.liked && !res.rode && !bookmarked) delete nextMe.routes[res.id];
+      else nextMe.routes[res.id] = { liked: res.liked, rode: Boolean(res.rode), bookmarked };
     }
   } else if (res.kind === 'place') {
     const beenCount = res.been_here_count ?? 0;
@@ -537,8 +620,15 @@ function patchSummaryAndMe(res: UpdateEngagementResponse): void {
       nextSummary.places[res.id] = { likes: res.likes, been_here: beenCount };
     }
     if (nextMe) {
-      if (!res.liked && !res.been_here) delete nextMe.places[res.id];
-      else nextMe.places[res.id] = { liked: res.liked, been_here: Boolean(res.been_here) };
+      const bookmarked = res.bookmarked ?? Boolean(nextMe.places[res.id]?.bookmarked);
+      if (!res.liked && !res.been_here && !bookmarked) delete nextMe.places[res.id];
+      else {
+        nextMe.places[res.id] = {
+          liked: res.liked,
+          been_here: Boolean(res.been_here),
+          bookmarked,
+        };
+      }
     }
   } else {
     if (res.likes === 0) {
@@ -547,8 +637,9 @@ function patchSummaryAndMe(res: UpdateEngagementResponse): void {
       nextSummary.posts[res.id] = { likes: res.likes };
     }
     if (nextMe) {
-      if (!res.liked) delete nextMe.posts[res.id];
-      else nextMe.posts[res.id] = { liked: true };
+      const bookmarked = res.bookmarked ?? Boolean(nextMe.posts[res.id]?.bookmarked);
+      if (!res.liked && !bookmarked) delete nextMe.posts[res.id];
+      else nextMe.posts[res.id] = { liked: res.liked, bookmarked };
     }
   }
 
@@ -558,7 +649,7 @@ function patchSummaryAndMe(res: UpdateEngagementResponse): void {
 async function executeVote(
   kind: EntityKind,
   id: string,
-  body: { liked?: boolean; rode?: boolean; been_here?: boolean },
+  body: { liked?: boolean; rode?: boolean; been_here?: boolean; bookmarked?: boolean },
 ): Promise<void> {
   const prevSummary = state.summary;
   const prevMe = state.me;
@@ -594,6 +685,7 @@ export async function toggleLike(kind: EntityKind, id: string): Promise<void> {
     kind,
     id,
     liked: nextLiked,
+    bookmarked: current.bookmarked,
     ...(kind === 'route' ? { rode: current.checkedIn, rode_count: prevCounts.checkins } : {}),
     ...(kind === 'place'
       ? { been_here: current.checkedIn, been_here_count: prevCounts.checkins }
@@ -619,6 +711,7 @@ export async function toggleCheckin(kind: 'route' | 'place', id: string): Promis
     kind,
     id,
     liked: current.liked,
+    bookmarked: current.bookmarked,
     ...(kind === 'route' ? { rode: nextChecked, rode_count: optimisticCheckins } : {}),
     ...(kind === 'place'
       ? { been_here: nextChecked, been_here_count: optimisticCheckins }
@@ -627,6 +720,31 @@ export async function toggleCheckin(kind: 'route' | 'place', id: string): Promis
   });
 
   await executeVote(kind, id, kind === 'route' ? { rode: nextChecked } : { been_here: nextChecked });
+}
+
+export async function toggleBookmark(kind: EntityKind, id: string): Promise<void> {
+  await initEngagement();
+  if (!state.user) {
+    openSignInDialog({ type: 'bookmark', kind, id });
+    return;
+  }
+
+  const current = getUserFlags(state, kind, id);
+  const nextBookmarked = !current.bookmarked;
+  const prevCounts = getPublicCounts(state, kind, id);
+  patchSummaryAndMe({
+    kind,
+    id,
+    liked: current.liked,
+    bookmarked: nextBookmarked,
+    ...(kind === 'route' ? { rode: current.checkedIn, rode_count: prevCounts.checkins } : {}),
+    ...(kind === 'place'
+      ? { been_here: current.checkedIn, been_here_count: prevCounts.checkins }
+      : {}),
+    likes: prevCounts.likes,
+  });
+
+  await executeVote(kind, id, { bookmarked: nextBookmarked });
 }
 
 export async function submitReport(req: CreateReportRequest): Promise<CreateReportResponse> {

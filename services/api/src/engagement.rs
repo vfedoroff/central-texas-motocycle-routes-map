@@ -132,17 +132,23 @@ pub fn sanitize_bike(raw: Option<&str>) -> Option<String> {
 pub struct RouteUserState {
     pub liked: bool,
     pub rode: bool,
+    #[serde(default)]
+    pub bookmarked: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaceUserState {
     pub liked: bool,
     pub been_here: bool,
+    #[serde(default)]
+    pub bookmarked: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PostUserState {
     pub liked: bool,
+    #[serde(default)]
+    pub bookmarked: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -162,12 +168,18 @@ pub struct UpdateEngagementRequest {
     pub rode: Option<bool>,
     #[serde(default)]
     pub been_here: Option<bool>,
+    #[serde(default)]
+    pub bookmarked: Option<bool>,
 }
 
 impl UpdateEngagementRequest {
     pub fn validate_for(&self, kind: EntityKind) -> Result<(), &'static str> {
-        if self.liked.is_none() && self.rode.is_none() && self.been_here.is_none() {
-            return Err("at least one of liked, rode, or been_here must be provided");
+        if self.liked.is_none()
+            && self.rode.is_none()
+            && self.been_here.is_none()
+            && self.bookmarked.is_none()
+        {
+            return Err("at least one of liked, rode, been_here, or bookmarked must be provided");
         }
         match kind {
             EntityKind::Route => {
@@ -182,11 +194,15 @@ impl UpdateEngagementRequest {
             }
             EntityKind::Post => {
                 if self.rode.is_some() || self.been_here.is_some() {
-                    return Err("only liked is valid for blog posts");
+                    return Err("only liked or bookmarked is valid for blog posts");
                 }
             }
         }
         Ok(())
+    }
+
+    pub fn affects_public_counts(&self) -> bool {
+        self.liked.is_some() || self.rode.is_some() || self.been_here.is_some()
     }
 
     pub fn checkin_delta(&self, kind: EntityKind) -> Option<bool> {
@@ -207,6 +223,7 @@ pub struct UpdateEngagementResponse {
     pub rode: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub been_here: Option<bool>,
+    pub bookmarked: bool,
     pub likes: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rode_count: Option<u64>,
@@ -220,6 +237,10 @@ pub struct SyncLocalRequest {
     pub rode_routes: Vec<String>,
     #[serde(default)]
     pub been_places: Vec<String>,
+    #[serde(default)]
+    pub bookmarked_routes: Vec<String>,
+    #[serde(default)]
+    pub bookmarked_places: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -252,6 +273,8 @@ pub trait EngagementStore: Send + Sync {
         uid: &'a str,
         rode_routes: Vec<String>,
         been_places: Vec<String>,
+        bookmarked_routes: Vec<String>,
+        bookmarked_places: Vec<String>,
         default_name: Option<&'a str>,
     ) -> BoxFuture<'a, anyhow::Result<(MeEngagementResponse, u64)>>;
 
@@ -283,6 +306,7 @@ fn build_update_response(
     id: &str,
     liked: bool,
     checked_in: bool,
+    bookmarked: bool,
     likes: u64,
     checkins: u64,
 ) -> UpdateEngagementResponse {
@@ -293,6 +317,7 @@ fn build_update_response(
             liked,
             rode: Some(checked_in),
             been_here: None,
+            bookmarked,
             likes,
             rode_count: Some(checkins),
             been_here_count: None,
@@ -303,6 +328,7 @@ fn build_update_response(
             liked,
             rode: None,
             been_here: Some(checked_in),
+            bookmarked,
             likes,
             rode_count: None,
             been_here_count: Some(checkins),
@@ -313,6 +339,7 @@ fn build_update_response(
             liked,
             rode: None,
             been_here: None,
+            bookmarked,
             likes,
             rode_count: None,
             been_here_count: None,
@@ -330,6 +357,7 @@ struct StoredCounts {
 struct StoredVote {
     liked: bool,
     checked_in: bool,
+    bookmarked: bool,
 }
 
 #[derive(Default)]
@@ -383,7 +411,7 @@ fn build_user_response(
 
     if let Some(map) = votes {
         for (key, vote) in map {
-            if !vote.liked && !vote.checked_in {
+            if !vote.liked && !vote.checked_in && !vote.bookmarked {
                 continue;
             }
             let Some((kind, id)) = parse_doc_id(key) else {
@@ -396,6 +424,7 @@ fn build_user_response(
                         RouteUserState {
                             liked: vote.liked,
                             rode: vote.checked_in,
+                            bookmarked: vote.bookmarked,
                         },
                     );
                 }
@@ -405,12 +434,19 @@ fn build_user_response(
                         PlaceUserState {
                             liked: vote.liked,
                             been_here: vote.checked_in,
+                            bookmarked: vote.bookmarked,
                         },
                     );
                 }
                 EntityKind::Post => {
-                    if vote.liked {
-                        posts.insert(id, PostUserState { liked: true });
+                    if vote.liked || vote.bookmarked {
+                        posts.insert(
+                            id,
+                            PostUserState {
+                                liked: vote.liked,
+                                bookmarked: vote.bookmarked,
+                            },
+                        );
                     }
                 }
             }
@@ -519,18 +555,32 @@ impl EngagementStore for InMemoryEngagementStore {
 
             let next_liked = req.liked.unwrap_or(prev.liked);
             let next_checked_in = req.checkin_delta(kind).unwrap_or(prev.checked_in);
+            let next_bookmarked = req.bookmarked.unwrap_or(prev.bookmarked);
 
-            let counts = guard.counts.entry(key.clone()).or_default();
-            if next_liked != prev.liked || next_checked_in != prev.checked_in {
+            let public_changed = next_liked != prev.liked || next_checked_in != prev.checked_in;
+            let private_changed = next_bookmarked != prev.bookmarked;
+
+            let (likes_now, checkins_now) = if public_changed {
+                let counts = guard.counts.entry(key.clone()).or_default();
                 apply_vote_delta(&prev, next_liked, next_checked_in, counts);
-                let likes_now = counts.likes;
-                let checkins_now = counts.checkins;
-                if likes_now == 0 && checkins_now == 0 {
+                let l = counts.likes;
+                let c = counts.checkins;
+                if l == 0 && c == 0 {
                     guard.counts.remove(&key);
                 }
+                writes += 1;
+                (l, c)
+            } else {
+                let existing = guard.counts.get(&key);
+                (
+                    existing.map_or(0, |c| c.likes),
+                    existing.map_or(0, |c| c.checkins),
+                )
+            };
 
+            if public_changed || private_changed {
                 let user_votes = guard.votes.entry(uid.to_string()).or_default();
-                if !next_liked && !next_checked_in {
+                if !next_liked && !next_checked_in && !next_bookmarked {
                     user_votes.remove(&key);
                 } else {
                     user_votes.insert(
@@ -538,31 +588,20 @@ impl EngagementStore for InMemoryEngagementStore {
                         StoredVote {
                             liked: next_liked,
                             checked_in: next_checked_in,
+                            bookmarked: next_bookmarked,
                         },
                     );
                 }
-                writes += 2;
-                return Ok((
-                    build_update_response(
-                        kind,
-                        id,
-                        next_liked,
-                        next_checked_in,
-                        likes_now,
-                        checkins_now,
-                    ),
-                    writes,
-                ));
+                writes += 1;
             }
 
-            let likes_now = counts.likes;
-            let checkins_now = counts.checkins;
             Ok((
                 build_update_response(
                     kind,
                     id,
                     next_liked,
                     next_checked_in,
+                    next_bookmarked,
                     likes_now,
                     checkins_now,
                 ),
@@ -576,6 +615,8 @@ impl EngagementStore for InMemoryEngagementStore {
         uid: &'a str,
         rode_routes: Vec<String>,
         been_places: Vec<String>,
+        bookmarked_routes: Vec<String>,
+        bookmarked_places: Vec<String>,
         default_name: Option<&'a str>,
     ) -> BoxFuture<'a, anyhow::Result<(MeEngagementResponse, u64)>> {
         Box::pin(async move {
@@ -590,6 +631,7 @@ impl EngagementStore for InMemoryEngagementStore {
                             liked: None,
                             rode: Some(true),
                             been_here: None,
+                            bookmarked: None,
                         },
                         default_name,
                     )
@@ -606,6 +648,41 @@ impl EngagementStore for InMemoryEngagementStore {
                             liked: None,
                             rode: None,
                             been_here: Some(true),
+                            bookmarked: None,
+                        },
+                        default_name,
+                    )
+                    .await?;
+                total_writes += w;
+            }
+            for id in bookmarked_routes {
+                let (_, w) = self
+                    .update_vote(
+                        uid,
+                        EntityKind::Route,
+                        &id,
+                        UpdateEngagementRequest {
+                            liked: None,
+                            rode: None,
+                            been_here: None,
+                            bookmarked: Some(true),
+                        },
+                        default_name,
+                    )
+                    .await?;
+                total_writes += w;
+            }
+            for id in bookmarked_places {
+                let (_, w) = self
+                    .update_vote(
+                        uid,
+                        EntityKind::Place,
+                        &id,
+                        UpdateEngagementRequest {
+                            liked: None,
+                            rode: None,
+                            been_here: None,
+                            bookmarked: Some(true),
                         },
                         default_name,
                     )
@@ -892,6 +969,7 @@ impl FirestoreEngagementStore {
         let prev = StoredVote {
             liked: read_bool(vote_doc.as_ref(), "liked"),
             checked_in: read_bool(vote_doc.as_ref(), "checked_in"),
+            bookmarked: read_bool(vote_doc.as_ref(), "bookmarked"),
         };
         let mut counts = StoredCounts {
             likes: read_u64(count_doc.as_ref(), "likes"),
@@ -900,6 +978,7 @@ impl FirestoreEngagementStore {
 
         let next_liked = req.liked.unwrap_or(prev.liked);
         let next_checked_in = req.checkin_delta(kind).unwrap_or(prev.checked_in);
+        let next_bookmarked = req.bookmarked.unwrap_or(prev.bookmarked);
 
         let now_str = Utc::now().to_rfc3339();
         let mut writes = Vec::new();
@@ -916,10 +995,11 @@ impl FirestoreEngagementStore {
             }));
         }
 
-        if next_liked != prev.liked || next_checked_in != prev.checked_in {
-            apply_vote_delta(&prev, next_liked, next_checked_in, &mut counts);
+        let public_changed = next_liked != prev.liked || next_checked_in != prev.checked_in;
+        let private_changed = next_bookmarked != prev.bookmarked;
 
-            if !next_liked && !next_checked_in {
+        if public_changed || private_changed {
+            if !next_liked && !next_checked_in && !next_bookmarked {
                 if vote_doc.is_some() {
                     writes.push(json!({ "delete": self.doc_name(&vote_rel) }));
                 }
@@ -930,11 +1010,16 @@ impl FirestoreEngagementStore {
                         "fields": {
                             "liked": { "booleanValue": next_liked },
                             "checked_in": { "booleanValue": next_checked_in },
+                            "bookmarked": { "booleanValue": next_bookmarked },
                             "updated_at": { "stringValue": now_str },
                         }
                     }
                 }));
             }
+        }
+
+        if public_changed {
+            apply_vote_delta(&prev, next_liked, next_checked_in, &mut counts);
 
             if counts.likes == 0 && counts.checkins == 0 {
                 if count_doc.is_some() {
@@ -961,6 +1046,7 @@ impl FirestoreEngagementStore {
                     id,
                     next_liked,
                     next_checked_in,
+                    next_bookmarked,
                     counts.likes,
                     counts.checkins,
                 ),
@@ -1087,6 +1173,7 @@ impl EngagementStore for FirestoreEngagementStore {
                     StoredVote {
                         liked: read_bool(Some(&doc), "liked"),
                         checked_in: read_bool(Some(&doc), "checked_in"),
+                        bookmarked: read_bool(Some(&doc), "bookmarked"),
                     },
                 );
             }
@@ -1121,6 +1208,8 @@ impl EngagementStore for FirestoreEngagementStore {
         uid: &'a str,
         rode_routes: Vec<String>,
         been_places: Vec<String>,
+        bookmarked_routes: Vec<String>,
+        bookmarked_places: Vec<String>,
         default_name: Option<&'a str>,
     ) -> BoxFuture<'a, anyhow::Result<(MeEngagementResponse, u64)>> {
         Box::pin(async move {
@@ -1135,6 +1224,7 @@ impl EngagementStore for FirestoreEngagementStore {
                             liked: None,
                             rode: Some(true),
                             been_here: None,
+                            bookmarked: None,
                         },
                         default_name,
                     )
@@ -1151,6 +1241,41 @@ impl EngagementStore for FirestoreEngagementStore {
                             liked: None,
                             rode: None,
                             been_here: Some(true),
+                            bookmarked: None,
+                        },
+                        default_name,
+                    )
+                    .await?;
+                total_writes += w;
+            }
+            for id in bookmarked_routes {
+                let (_, w) = self
+                    .update_vote(
+                        uid,
+                        EntityKind::Route,
+                        &id,
+                        UpdateEngagementRequest {
+                            liked: None,
+                            rode: None,
+                            been_here: None,
+                            bookmarked: Some(true),
+                        },
+                        default_name,
+                    )
+                    .await?;
+                total_writes += w;
+            }
+            for id in bookmarked_places {
+                let (_, w) = self
+                    .update_vote(
+                        uid,
+                        EntityKind::Place,
+                        &id,
+                        UpdateEngagementRequest {
+                            liked: None,
+                            rode: None,
+                            been_here: None,
+                            bookmarked: Some(true),
                         },
                         default_name,
                     )
@@ -1346,11 +1471,14 @@ impl EngagementService {
         req: UpdateEngagementRequest,
         default_name: Option<&str>,
     ) -> anyhow::Result<(UpdateEngagementResponse, u64)> {
+        let affects_public = req.affects_public_counts();
         let res = self
             .store
             .update_vote(uid, kind, id, req, default_name)
             .await?;
-        self.invalidate_cache().await;
+        if affects_public {
+            self.invalidate_cache().await;
+        }
         Ok(res)
     }
 
@@ -1359,8 +1487,11 @@ impl EngagementService {
         uid: &str,
         rode_routes: Vec<String>,
         been_places: Vec<String>,
+        bookmarked_routes: Vec<String>,
+        bookmarked_places: Vec<String>,
         default_name: Option<&str>,
     ) -> anyhow::Result<(MeEngagementResponse, u64)> {
+        let affects_public = !rode_routes.is_empty() || !been_places.is_empty();
         let valid_routes: Vec<String> = rode_routes
             .into_iter()
             .filter(|id| self.catalog_ids.contains("route", id))
@@ -1369,11 +1500,28 @@ impl EngagementService {
             .into_iter()
             .filter(|id| self.catalog_ids.contains("place", id))
             .collect();
+        let valid_bookmarked_routes: Vec<String> = bookmarked_routes
+            .into_iter()
+            .filter(|id| self.catalog_ids.contains("route", id))
+            .collect();
+        let valid_bookmarked_places: Vec<String> = bookmarked_places
+            .into_iter()
+            .filter(|id| self.catalog_ids.contains("place", id))
+            .collect();
         let res = self
             .store
-            .sync_local(uid, valid_routes, valid_places, default_name)
+            .sync_local(
+                uid,
+                valid_routes,
+                valid_places,
+                valid_bookmarked_routes,
+                valid_bookmarked_places,
+                default_name,
+            )
             .await?;
-        self.invalidate_cache().await;
+        if affects_public {
+            self.invalidate_cache().await;
+        }
         Ok(res)
     }
 
@@ -1443,6 +1591,7 @@ mod tests {
                     liked: Some(true),
                     rode: Some(true),
                     been_here: None,
+                    bookmarked: None,
                 },
                 Some("Mike"),
             )
@@ -1450,6 +1599,7 @@ mod tests {
             .unwrap();
         assert_eq!(res.likes, 1);
         assert_eq!(res.rode_count, Some(1));
+        assert!(!res.bookmarked);
 
         let (res2, _) = svc
             .update_vote(
@@ -1460,6 +1610,7 @@ mod tests {
                     liked: Some(true),
                     rode: Some(true),
                     been_here: None,
+                    bookmarked: None,
                 },
                 Some("Mike"),
             )
@@ -1468,10 +1619,37 @@ mod tests {
         assert_eq!(res2.likes, 1);
         assert_eq!(res2.rode_count, Some(1));
 
-        // Sync local merges places without clearing likes and ignores unknown IDs
+        // Bookmark-only post and place should not affect public counts
+        let (post_bm, _) = svc
+            .update_vote(
+                "u1",
+                EntityKind::Post,
+                "post-1",
+                UpdateEngagementRequest {
+                    liked: None,
+                    rode: None,
+                    been_here: None,
+                    bookmarked: Some(true),
+                },
+                Some("Mike"),
+            )
+            .await
+            .unwrap();
+        assert!(post_bm.bookmarked);
+        assert!(!post_bm.liked);
+        assert_eq!(post_bm.likes, 0);
+
+        let (sum_bytes, _) = svc.get_summary_encoded().await.unwrap();
+        let summary_before_sync: EngagementSummaryResponse =
+            serde_json::from_slice(&sum_bytes).unwrap();
+        assert!(summary_before_sync.posts.is_empty());
+
+        // Sync local merges check-ins and bookmarks without clearing likes and ignores unknown IDs
         let (me, _) = svc
             .sync_local(
                 "u1",
+                vec!["r1".into(), "missing-route".into()],
+                vec!["p1".into()],
                 vec!["r1".into(), "missing-route".into()],
                 vec!["p1".into()],
                 Some("Mike"),
@@ -1480,7 +1658,46 @@ mod tests {
             .unwrap();
         assert!(me.routes["r1"].liked);
         assert!(me.routes["r1"].rode);
+        assert!(me.routes["r1"].bookmarked);
         assert!(me.places["p1"].been_here);
+        assert!(me.places["p1"].bookmarked);
+        assert!(me.posts["post-1"].bookmarked);
+
+        // Unbookmarking post-1 removes the empty entry cleanly
+        let (unbm, _) = svc
+            .update_vote(
+                "u1",
+                EntityKind::Post,
+                "post-1",
+                UpdateEngagementRequest {
+                    liked: None,
+                    rode: None,
+                    been_here: None,
+                    bookmarked: Some(false),
+                },
+                Some("Mike"),
+            )
+            .await
+            .unwrap();
+        assert!(!unbm.bookmarked);
+        let me_after = svc.get_user_state("u1", Some("Mike")).await.unwrap();
+        assert!(!me_after.posts.contains_key("post-1"));
+
+        // Bookmark-only route is deleted cleanly on delete_user without underflowing counts
+        svc.update_vote(
+            "u1",
+            EntityKind::Route,
+            "r1",
+            UpdateEngagementRequest {
+                liked: Some(false),
+                rode: Some(false),
+                been_here: None,
+                bookmarked: Some(true),
+            },
+            Some("Mike"),
+        )
+        .await
+        .unwrap();
 
         // Delete decrements public counters cleanly
         svc.delete_user("u1").await.unwrap();
@@ -1488,5 +1705,9 @@ mod tests {
         let summary: EngagementSummaryResponse = serde_json::from_slice(&bytes).unwrap();
         assert!(summary.routes.is_empty());
         assert!(summary.places.is_empty());
+        let me_deleted = svc.get_user_state("u1", Some("Mike")).await.unwrap();
+        assert!(me_deleted.routes.is_empty());
+        assert!(me_deleted.places.is_empty());
+        assert!(me_deleted.posts.is_empty());
     }
 }

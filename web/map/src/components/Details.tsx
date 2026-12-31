@@ -50,7 +50,6 @@ interface DetailsProps {
   detail: ObjectDetail | null;
   loading: boolean;
   error: string | null;
-  saved: boolean;
   hasReturnRoute: boolean;
   conditionsAlerts: RoadCondition[];
   deadZonesVisible?: boolean;
@@ -60,11 +59,10 @@ interface DetailsProps {
   onSelectPlace: (key: ObjectKey) => void;
   onFocusAlert: (lat: number, lon: number, id: string) => void;
   onRetry: () => void;
-  onToggleSave: (key: ObjectKey) => void;
 }
 
 export function Details(props: DetailsProps) {
-  const { detail, loading, error, saved, hasReturnRoute, conditionsAlerts } = props;
+  const { detail, loading, error, hasReturnRoute, conditionsAlerts } = props;
   const manualRef = useRef<HTMLInputElement>(null);
   const [shareStatus, setShareStatus] = useState('');
   const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null);
@@ -121,7 +119,6 @@ export function Details(props: DetailsProps) {
   };
 
   const isNotFound = error === 'Object not found';
-  const showSaveBtn = Boolean(detail || saved);
   const matchingAlerts =
     detail?.key.kind === 'route'
       ? matchingAlertsForRoute(
@@ -145,24 +142,7 @@ export function Details(props: DetailsProps) {
             ← Back to results
           </button>
         )}
-        {showSaveBtn ? (
-          <button
-            type="button"
-            class={saved ? 'btn-detail-save is-saved' : 'btn-detail-save'}
-            aria-label={
-              detail
-                ? saved
-                  ? `Remove ${detail.title} from saved`
-                  : `Save ${detail.title}`
-                : 'Remove object from saved'
-            }
-            onClick={() => detail && props.onToggleSave(detail.key)}
-          >
-            {saved ? '★ Saved' : '☆ Save'}
-          </button>
-        ) : (
-          <span class="detail-header-spacer" />
-        )}
+        <span class="detail-header-spacer" />
       </header>
 
       {loading && (

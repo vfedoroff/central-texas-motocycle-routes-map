@@ -3,6 +3,7 @@ import { isDevAuthAllowed } from './firebaseAuth';
 import {
   closeDialogs,
   deleteAccount,
+  getBookmarkCount,
   getEngagementSnapshot,
   getPublicCounts,
   getUserFlags,
@@ -12,6 +13,7 @@ import {
   signIn,
   signOut,
   submitReport,
+  toggleBookmark,
   toggleCheckin,
   toggleLike,
   updateProfile,
@@ -158,6 +160,25 @@ function CheckIcon() {
   );
 }
 
+function BookmarkIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      class="icon-bookmark"
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+    </svg>
+  );
+}
+
 function FlagIcon() {
   return (
     <svg
@@ -293,8 +314,10 @@ function SignInDialog() {
       </div>
       <p class="ra-dialog-lead">
         {snap.pendingCount > 0
-          ? 'Sign in with one tap to save your reaction and update the rider count.'
-          : 'Like routes and stops, sync your ridden checklist across devices, and send road reports without a GitHub account.'}
+          ? snap.pendingActionType === 'bookmark'
+            ? 'Sign in with one tap to bookmark this item and view it on My Bookmarks.'
+            : 'Sign in with one tap to save your reaction and update the rider count.'
+          : 'Bookmark rides and stops to your account, like routes, sync your ridden checklist across devices, and send road reports without a GitHub account.'}
       </p>
       <p class="ra-dialog-note">No passwords. Your email is never shown publicly.</p>
       <ProviderButtons autoFocusFirst />
@@ -354,6 +377,7 @@ function ProfileDialog() {
       Object.values(snap.me.places).filter((p) => p.liked).length +
       Object.values(snap.me.posts).filter((p) => p.liked).length
     : 0;
+  const bookmarksCount = getBookmarkCount(snap);
 
   const handleSave = async (e: Event) => {
     e.preventDefault();
@@ -400,6 +424,10 @@ function ProfileDialog() {
 
       <dl class="ra-profile-stats">
         <div>
+          <dt>Bookmarks</dt>
+          <dd>{bookmarksCount}</dd>
+        </div>
+        <div>
           <dt>Rides</dt>
           <dd>{riddenCount}</dd>
         </div>
@@ -412,6 +440,9 @@ function ProfileDialog() {
           <dd>{likesCount}</dd>
         </div>
       </dl>
+      <a href="/bookmarks/" class="ra-profile-bookmarks-link">
+        View my bookmarks &rarr;
+      </a>
 
       <form class="ra-dialog-form" onSubmit={handleSave}>
         <label class="ra-field">
@@ -675,19 +706,34 @@ function ToastNotice() {
 export function AccountHeaderControl() {
   const snap = useEngagement();
   const displayName = snap.me?.profile.display_name ?? snap.user?.displayName ?? 'Rider';
+  const bookmarksCount = getBookmarkCount(snap);
+  const isBookmarksPage =
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/bookmarks');
 
   return (
     <>
       {snap.user ? (
-        <button
-          type="button"
-          class="btn-account-pill is-signed-in"
-          onClick={openProfileDialog}
-          aria-label={`Rider profile: ${displayName}`}
-        >
-          <span class="account-dot" aria-hidden="true" />
-          <span class="account-label">{displayName}</span>
-        </button>
+        <>
+          <a
+            href="/bookmarks/"
+            class={isBookmarksPage ? 'btn-account-bookmarks is-active' : 'btn-account-bookmarks'}
+            aria-label={bookmarksCount > 0 ? `My Bookmarks (${bookmarksCount})` : 'My Bookmarks'}
+            aria-current={isBookmarksPage ? 'page' : undefined}
+            title="My Bookmarks"
+          >
+            <BookmarkIcon filled={isBookmarksPage || bookmarksCount > 0} />
+            {bookmarksCount > 0 && <span class="account-bookmark-count">{bookmarksCount}</span>}
+          </a>
+          <button
+            type="button"
+            class="btn-account-pill is-signed-in"
+            onClick={openProfileDialog}
+            aria-label={`Rider profile: ${displayName}`}
+          >
+            <span class="account-dot" aria-hidden="true" />
+            <span class="account-label">{displayName}</span>
+          </button>
+        </>
       ) : snap.authEnabled ? (
         <button
           type="button"
@@ -769,6 +815,16 @@ export function EngagementActionBar(props: {
         </button>
       )}
 
+      <button
+        type="button"
+        class={flags.bookmarked ? 'engagement-btn is-bookmarked' : 'engagement-btn'}
+        aria-pressed={flags.bookmarked ? 'true' : 'false'}
+        onClick={() => void toggleBookmark(kind, id)}
+      >
+        <BookmarkIcon filled={flags.bookmarked} />
+        <span>{flags.bookmarked ? 'Bookmarked' : 'Bookmark'}</span>
+      </button>
+
       {!isCompact && snap.reportsEnabled && (
         <button
           type="button"
@@ -821,6 +877,33 @@ export function QuickLikeButton(props: { kind: EntityKind; id: string; title?: s
     >
       <HeartIcon filled={flags.liked} />
       {counts.likes > 0 && <span class="card-like-count">{counts.likes}</span>}
+    </button>
+  );
+}
+
+export function QuickBookmarkButton(props: { kind: EntityKind; id: string; title?: string }) {
+  const { kind, id, title } = props;
+  const snap = useEngagement();
+  const flags = getUserFlags(snap, kind, id);
+  const label = title ? `Bookmark ${title}` : `Bookmark ${kind}`;
+
+  return (
+    <button
+      type="button"
+      class={flags.bookmarked ? 'btn-card-bookmark is-bookmarked' : 'btn-card-bookmark'}
+      aria-pressed={flags.bookmarked ? 'true' : 'false'}
+      aria-label={label}
+      title={flags.bookmarked ? 'Bookmarked' : 'Bookmark'}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        void toggleBookmark(kind, id);
+      }}
+      onKeyDown={(ev) => {
+        ev.stopPropagation();
+      }}
+    >
+      <BookmarkIcon filled={flags.bookmarked} />
     </button>
   );
 }

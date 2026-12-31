@@ -460,10 +460,10 @@ export function Controls(props: ControlsProps) {
             <button
               type="button"
               class="chip-active-category"
-              aria-label="Remove Saved only filter"
+              aria-label="Remove Bookmarked only filter"
               onClick={() => props.onSavedToggle(false)}
             >
-              Saved
+              Bookmarked
               <span class="chip-remove" aria-hidden="true">
                 {' '}
                 ✕
@@ -758,7 +758,7 @@ export function Controls(props: ControlsProps) {
                 checked={props.savedOnly}
                 onChange={(ev) => props.onSavedToggle((ev.currentTarget as HTMLInputElement).checked)}
               />
-              Saved only
+              Bookmarked only
             </label>
             <div class="filter-actions">
               <button

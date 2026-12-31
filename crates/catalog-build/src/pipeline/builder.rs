@@ -1488,6 +1488,26 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     let links_html = crate::pages::render_links_page_with_branding(production_url, &branding)?;
     fs::write(links_dir.join("index.html"), links_html)?;
 
+    // 9d-3. Emit /bookmarks/ account bookmarks page (noindex, excluded from sitemap)
+    let route_thumb_map: std::collections::BTreeMap<&str, String> = route_previews
+        .iter()
+        .map(|(id, p)| {
+            (
+                id.as_str(),
+                format!("/social/routes/{}", p.card_jpg_filename),
+            )
+        })
+        .collect();
+    let thumbs_json = serde_json::to_string(&serde_json::json!({
+        "routes": route_thumb_map,
+        "places": &place_thumbs,
+    }))?;
+    let bookmarks_dir = staging_root.join("bookmarks");
+    fs::create_dir_all(&bookmarks_dir)?;
+    let bookmarks_html =
+        crate::pages::render_bookmarks_page_with_branding(production_url, &branding, &thumbs_json)?;
+    fs::write(bookmarks_dir.join("index.html"), bookmarks_html)?;
+
     // 9e. Emit /build-info.json for production freshness verification
     let route_count = catalog
         .objects

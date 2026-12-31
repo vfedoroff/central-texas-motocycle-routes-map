@@ -84,6 +84,18 @@
     });
   }
 
+  async function clearSaved() {
+    const db = await getDB();
+    if (!db) return;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_SAVED, "readwrite");
+      const store = tx.objectStore(STORE_SAVED);
+      const req = store.clear();
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
   // --- Offline Route Packs ---
   function getPackCacheName(routeId) {
     return `ride-atlas-pack-route-${routeId}`;
@@ -428,6 +440,7 @@
     isSaved,
     saveObject,
     removeSaved,
+    clearSaved,
     getPackStatus,
     downloadPack,
     cancelDownload,
