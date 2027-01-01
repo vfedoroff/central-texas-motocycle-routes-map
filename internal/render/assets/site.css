@@ -476,27 +476,20 @@ a {
   margin-bottom: 18px;
 }
 
-.page-head-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-bottom: 6px;
-}
-
-.page-head-row .hero-title {
-  margin: 0;
+.page-head .hero-title {
+  margin: 0 0 6px;
 }
 
 .page-head .hero-lead {
   margin: 0;
 }
 
-.page-head-cta {
-  min-height: 34px;
-  padding: 6px 14px;
-  font-size: 13.5px;
+.page-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 .section-title {
@@ -728,19 +721,33 @@ a {
   padding-top: 10px;
   border-top: 1px solid var(--border);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   font-size: 13px;
 }
 
+.post-card-footer .section-link {
+  white-space: nowrap;
+}
+
 .blog-filter-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 10px 16px;
   flex-wrap: wrap;
+  padding-bottom: 16px;
   margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.blog-rss-link {
+  min-height: 32px;
+  padding: 6px 14px;
+  font-size: 13.5px;
+  line-height: 1.2;
 }
 
 .filter-tabs {
@@ -1444,25 +1451,6 @@ a {
   }
 }
 
-.alerts-head {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px 16px;
-  flex-wrap: wrap;
-  margin-bottom: 0.75rem;
-}
-
-.alerts-head h1 {
-  margin: 0;
-}
-
-.alerts-head .cta-open-map {
-  min-height: 34px;
-  padding: 6px 14px;
-  font-size: 13.5px;
-}
-
 .alerts-source-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1956,6 +1944,15 @@ a {
   }
 }
 
+@media (max-width: 560px) {
+  .header-search-slot {
+    display: none;
+  }
+  .header-account-slot {
+    margin-left: auto;
+  }
+}
+
 @media (max-width: 720px) {
   .site-header-inner {
     height: 54px;
@@ -2225,7 +2222,9 @@ a {
 
 .route-card-actions {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
   padding: 8px 16px 12px;
   border-top: 1px solid var(--border);
   font-size: 13px;

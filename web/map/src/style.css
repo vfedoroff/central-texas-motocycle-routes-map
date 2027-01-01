@@ -210,6 +210,20 @@ body.map-page-body {
   }
 }
 
+@media (max-width: 560px) {
+  .map-header-search,
+  .header-search-slot {
+    display: none;
+  }
+  .header-account-slot {
+    margin-left: auto;
+  }
+  .btn-account-pill {
+    max-width: 112px;
+    overflow: hidden;
+  }
+}
+
 /* Shared SearchBox */
 .site-search {
   position: relative;

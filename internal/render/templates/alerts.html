@@ -31,11 +31,11 @@
     </nav>
 
     <header class="detail-header">
-      <div class="alerts-head">
-        <h1>{{.Heading}}</h1>
+      <h1>{{.Heading}}</h1>
+      <p class="summary">{{.Description}}</p>
+      <div class="detail-actions">
         <a class="btn btn-primary cta-open-map" href="/map/?tab=alerts" rel="nofollow">Open on map</a>
       </div>
-      <p class="summary">{{.Description}}</p>
       <div class="alerts-source-summary">
         <div class="alerts-source-card">
           <span class="source-type-badge is-live">Live {{.LiveFeedShort}}</span>

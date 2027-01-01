@@ -35,11 +35,11 @@
     </nav>
     <section>
       <div class="page-head">
-        <div class="page-head-row">
-          <h1 class="hero-title">{{.Branding.RegionShort}} Motorcycle Rides</h1>
-          <a id="routes-open-map-cta" href="/map/?tab=routes" class="btn btn-primary page-head-cta" data-analytics-event="catalog_open_map_click" data-analytics-kind="routes_index" data-analytics-id="header">Open on map</a>
-        </div>
+        <h1 class="hero-title">{{.Branding.RegionShort}} Motorcycle Rides</h1>
         <p class="hero-lead">{{.RouteCount}} curated loops and scenic corridors, each with ride notes, maps, and free GPX downloads.</p>
+        <div class="page-head-actions">
+          <a id="routes-open-map-cta" href="/map/?tab=routes" class="btn btn-primary" data-analytics-event="catalog_open_map_click" data-analytics-kind="routes_index" data-analytics-id="header">Open on map</a>
+        </div>
       </div>
 
       <div data-routes-directory>
