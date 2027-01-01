@@ -148,4 +148,7 @@ The full catalog is generated directly from `content/` on every build so this RE
 
 ## License
 
-MIT — Copyright (c) 2026 Vadym Fedorov.
+- Code: MIT — Copyright (c) 2026 Vadym Fedorov. See [LICENSE](LICENSE).
+- Route descriptions and other catalog texts in `content/`: [Creative Commons Attribution 4.0 (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/). Quote or reuse them with a link back to Ride Atlas.
+- Route geometry and GPX downloads: derived from [OpenStreetMap](https://www.openstreetmap.org/copyright) road data and available under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/), the same license as OpenStreetMap itself.
+- External datasets (FCC, USGS, TxDOT, basemaps, and others) keep their own licenses. They are listed on the [Data Sources](https://ride.v79tx.com/sources/) page.
