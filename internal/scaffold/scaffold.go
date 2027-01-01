@@ -108,12 +108,20 @@ func resolveDate(date string) (string, error) {
 func stateContentDir(root, state string) string {
 	st := strings.ToLower(strings.TrimSpace(state))
 	if st != "" {
-		cand := filepath.Join(root, "content", "states", st)
-		if _, err := os.Stat(cand); err == nil {
-			return cand
+		return filepath.Join(root, "content", "states", st)
+	}
+	txDir := filepath.Join(root, "content", "states", "tx")
+	if _, err := os.Stat(txDir); err == nil {
+		return txDir
+	}
+	if entries, err := os.ReadDir(filepath.Join(root, "content", "states")); err == nil {
+		for _, e := range entries {
+			if e.IsDir() {
+				return filepath.Join(root, "content", "states", e.Name())
+			}
 		}
 	}
-	return filepath.Join(root, "content")
+	return txDir
 }
 
 func writeExclusive(path string, data []byte, dryRun bool) error {

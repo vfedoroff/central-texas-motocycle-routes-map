@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "bean-road-bell",
+  "title": "Bean Road (Bell County)",
+  "summary": "Confirmed caliche gravel road running from Gooseneck Road to FM 2115 in Bell County.",
+  "body_markdown": "Bean Road runs from Gooseneck Road to FM 2115 — the same farm road that Hare Road, the Granger network's named leg, runs from.\n\n**Know Before You Go**\n\nThe gravel is real: TxDOT and OpenStreetMap both show it, and from the satellite the surface is bright white caliche. It crosses no creeks, and nobody writes about it. A quiet 2.4-mile local road, one of five separate named gravel roads on the Salado-Holland side, each off on its own.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer (gravel, cross-checked 2026-12-23)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — Bean Road",
+      "url": "https://www.openstreetmap.org/#map=14/30.89434/-97.53988",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 2.4,
+  "waypoints": [
+    "Gooseneck Road",
+    "FM 2115"
+  ],
+  "via": "Gooseneck Rd -> Bean Rd -> FM 2115",
+  "geometry_path": "content/states/tx/geometry/routes/bean-road-bell.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

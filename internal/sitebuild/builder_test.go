@@ -102,7 +102,7 @@ func createFixtureRepo(t *testing.T) string {
 }`)
 	mustWrite("content/states/tx/jurisdictions.json", `{"schema_version": 1, "jurisdictions": []}`)
 	mustWrite("content/states/tx/overlays/hill-country.geojson", `{"type":"FeatureCollection","features":[]}`)
-	mustWrite("content/routes/demo-loop.json", `{
+	mustWrite("content/states/tx/routes/demo-loop.json", `{
   "schema_version": 1,
   "id": "demo-loop",
   "title": "Demo Loop",
@@ -114,7 +114,7 @@ func createFixtureRepo(t *testing.T) string {
   "route_type": "loop",
   "waypoints": ["Start", "Finish"],
   "via": "FM 1431",
-  "geometry_path": "content/geometry/routes/demo-loop.geojson",
+  "geometry_path": "content/states/tx/geometry/routes/demo-loop.geojson",
   "tags": [],
   "sources": [],
   "photos": [],
@@ -123,8 +123,8 @@ func createFixtureRepo(t *testing.T) string {
   "stops": [{"place_id": "demo-stop"}],
   "updated_on": "2026-12-31"
 }`)
-	mustWrite("content/geometry/routes/demo-loop.geojson", `{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-98.5,30.2],[-98.45,30.25],[-98.4,30.2],[-98.5,30.2]]}}`)
-	mustWrite("content/places/demo-stop.json", `{
+	mustWrite("content/states/tx/geometry/routes/demo-loop.geojson", `{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-98.5,30.2],[-98.45,30.25],[-98.4,30.2],[-98.5,30.2]]}}`)
+	mustWrite("content/states/tx/places/demo-stop.json", `{
   "schema_version": 1,
   "id": "demo-stop",
   "title": "Demo Stop",
@@ -140,7 +140,7 @@ func createFixtureRepo(t *testing.T) string {
   "related": [],
   "updated_on": "2026-12-31"
 }`)
-	mustWrite("content/road-advisories.json", `{"schema_version": 1, "advisories": []}`)
+	mustWrite("content/states/tx/road-advisories.json", `{"schema_version": 1, "advisories": []}`)
 	mustWrite("content/posts/2026-12-31-hello.md", "---\nschema_version: 1\nid: 2026-12-31-hello\nkind: story\ntitle: \"Hello\"\nsummary: \"Intro\"\npublished_on: 2026-12-31\npinned: false\ndraft: false\nrelated_routes:\n  - demo-loop\nrelated_places: []\ntags:\n  - story\n---\n\nHello riders.\n")
 
 	// Seed offline caches so zero HTTP calls happen.

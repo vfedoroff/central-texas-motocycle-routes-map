@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "baby-head-road",
+  "title": "Baby Head Road (Llano CR 436 / 435 / 226)",
+  "summary": "Canyon road south of Cherokee with nine low-water crossings on Wrights Creek — mostly dirt, whatever the surface database says.",
+  "body_markdown": "A ford around every bend: the Baby Head chain — CR 436 into CR 435 into CR 226 — crosses Wrights Creek and its branches nine times (eight vented fords, one unvented), tied for the most crossings of any road here.\n\nA [2009 ride report](https://www.twtex.com/forums/threads/4-guys-ride-oakalla-kempner-adamsville-lometa-bend-cherokee-burnet.44719/) describes a canyon \"crowded with trees and creeks\": \"a nice picturesque ride,\" and, from [another report](https://www.twtex.com/forums/threads/post-your-day-rides-here.65052/page-159), \"long, fairly interesting and mostly dirt... worth running again for sure.\" The [TreXcursion](https://www.facebook.com/TreXcursion/posts/pfbid02uHXeSX1jNt8tmKNW33LM2uMYyDVT6sckJbAJ5szLwGoUWzQMeP79L9k2psqRq9sTl) overland route runs this corridor on its Day 2, and the road carries the Baby Head name — the same name as [the cemetery on SH 16](/places/baby-head-cemetery/) that is already a place on this map.\n\n**Know Before You Go**\n\nThe surface is where the records and the riders disagree, and the riders win. [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) lists only 0.2 miles of CR 226 as gravel, but from the satellite the canyon reads as tan dirt at four of the five spots checked, which backs the ride reports, so the road is shown as dirt here. A [2009 report](https://www.twtex.com/forums/threads/4-guys-ride-oakalla-kempner-adamsville-lometa-bend-cherokee-burnet.44719/) notes the last few miles at one end are paved. A look in person is still the final word, and after heavy rain the creek crossings decide whether you get through.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TWTEX — 4 guys ride Oakalla… Burnet (2009)",
+      "url": "https://www.twtex.com/forums/threads/4-guys-ride-oakalla-kempner-adamsville-lometa-bend-cherokee-burnet.44719/",
+      "accessed_on": "2026-12-23"
+    },
+    {
+      "title": "TWTEX — Post your day rides here (Dirt Search ride report)",
+      "url": "https://www.twtex.com/forums/threads/post-your-day-rides-here.65052/page-159",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 12.1,
+  "waypoints": [
+    "Wrights Creek",
+    "Little Llano River"
+  ],
+  "via": "CR 436 -> CR 435 -> CR 226 (Baby Head Rd)",
+  "geometry_path": "content/states/tx/geometry/routes/baby-head-road.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

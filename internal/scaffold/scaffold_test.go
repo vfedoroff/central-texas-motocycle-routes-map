@@ -8,7 +8,7 @@ import (
 
 func TestScaffoldRoutePlacePostAdvisoryState(t *testing.T) {
 	root := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(root, "content"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root, "content", "states", "tx"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 

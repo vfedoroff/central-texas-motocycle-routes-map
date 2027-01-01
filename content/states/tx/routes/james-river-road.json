@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "james-river-road",
+  "title": "James River Road (Mason County)",
+  "summary": "Dirt road south of Mason that starts at the James River crossing and runs north through a string of concrete-bottom low-water crossings.",
+  "body_markdown": "Every other road here crosses creeks. James River Road is the one built around crossing a river: it finishes across the James River itself on a flat limestone slab.\n\n[onX](https://www.onxmaps.com/offroad/trails/us/texas/james-river-road-m3qxr44d3q09) lists the full road at 12.8 miles — the first 1.7 miles lightly paved, then dirt — with a string of concrete-bottom low-water crossings along the way. The 2026 [onX condition reports](https://www.onxmaps.com/offroad/trails/us/texas/james-river-road-m3qxr44d3q09) are encouraging: \"very easy going,\" water six to eight inches at the deepest points and usually under a foot. It is the most beginner-friendly real river crossing of the lot, and at about two hours from Leander, also the farthest.\n\n**Know Before You Go**\n\nThe map covers the southern stretch, 5.8 miles from the junction by the river crossing. A short break in the OpenStreetMap line cuts off the northern stretch, which is not shown; the road itself continues, and every OSM way named James River Road is shown as unpaved. One warning: a June 2026 [onX report](https://www.onxmaps.com/offroad/trails/us/texas/james-river-road-m3qxr44d3q09) claims \"Permanently Closed / Posted Private Property / Locked Gate,\" which conflicts with reports before and after it, and satellite imagery could not settle the question. Verify before driving two hours for it.\n\nPhoto: [James River Crossing](https://commons.wikimedia.org/wiki/File:James_River_Crossing_-_panoramio.jpg) — © KenB, CC BY-SA 3.0",
+  "tags": [],
+  "sources": [
+    {
+      "title": "onX Offroad — James River Road",
+      "url": "https://www.onxmaps.com/offroad/trails/us/texas/james-river-road-m3qxr44d3q09",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 5.8,
+  "waypoints": [
+    "James River crossing",
+    "East Mill Road"
+  ],
+  "via": "James River Road (Mason County)",
+  "geometry_path": "content/states/tx/geometry/routes/james-river-road.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

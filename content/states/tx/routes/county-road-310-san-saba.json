@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "county-road-310-san-saba",
+  "title": "County Road 310 (San Saba County)",
+  "summary": "Dirt road south of Richland Springs — the longest continuous mapped stretch of San Saba County Road 310.",
+  "body_markdown": "This is the dirt the [Dirt Search ride report](https://www.twtex.com/forums/threads/post-your-day-rides-here.65052/page-159) found after crossing the Regency Bridge: \"miles and miles of dirt\" south of San Saba. Six continuous miles of unpaved county road in Colorado River country is reason enough on its own.\n\nThat report is the road's whole reputation: the [state inventory](https://feature.geographic.texas.gov/arcgis/rest/services/Basemap/Low_Water_Crossing/MapServer/0) shows no fords on CR 310, and no other rider has written the road up.\n\n**Know Before You Go**\n\nOpenStreetMap draws the road in separate pieces with real gaps between them; what is mapped here is the longest continuous piece. Two shorter fragments (about 1.0 and 0.1 miles) are not shown. It pairs naturally with the Regency Bridge entries a short ride north: cross the bridge, then take the dirt south.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TWTEX — Post your day rides here (Dirt Search ride report)",
+      "url": "https://www.twtex.com/forums/threads/post-your-day-rides-here.65052/page-159",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 5.9,
+  "waypoints": [
+    "San Saba County"
+  ],
+  "via": "CR 310 (San Saba County)",
+  "geometry_path": "content/states/tx/geometry/routes/county-road-310-san-saba.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

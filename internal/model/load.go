@@ -20,8 +20,8 @@ type loadJob struct {
 	relPath    string
 	kind       ObjectKind
 	directory  string
-	stateCode  string // "" when loaded from legacy flat content/
-	geomPrefix string // e.g. "content/geometry" or "content/states/tx/geometry"
+	stateCode  string
+	geomPrefix string // e.g. "content/states/tx/geometry"
 }
 
 type loadJobResult struct {
@@ -354,10 +354,9 @@ func LoadCatalogForStates(rootPath string, registry *StateRegistry, stateFilter 
 	stateFilter = strings.ToLower(strings.TrimSpace(stateFilter))
 
 	var (
-		jobs        []loadJob
-		geomDirs    []string
-		diags       []Diagnostic
-		hasStateDir = false
+		jobs     []loadJob
+		geomDirs []string
+		diags    []Diagnostic
 	)
 
 	// Discover per-state content directories under content/states/{code}/
@@ -376,7 +375,6 @@ func LoadCatalogForStates(rootPath string, registry *StateRegistry, stateFilter 
 				!dirExists(fsys, path.Join(base, "places")) {
 				continue
 			}
-			hasStateDir = true
 			geomPrefix := path.Join(base, "geometry")
 			for _, spec := range []struct {
 				dir  string
@@ -398,30 +396,6 @@ func LoadCatalogForStates(rootPath string, registry *StateRegistry, stateFilter 
 			}
 			geomDirs = append(geomDirs, path.Join(geomPrefix, "routes"), path.Join(geomPrefix, "roads"))
 		}
-	}
-
-	// Temporary fallback to flat content/ layout for Texas during Stages 1–4.
-	if !hasStateDir && (stateFilter == "" || stateFilter == "tx") {
-		geomPrefix := "content/geometry"
-		for _, spec := range []struct {
-			dir  string
-			kind ObjectKind
-		}{
-			{"routes", ObjectKindRoute},
-			{"roads", ObjectKindRoad},
-			{"places", ObjectKindPlace},
-		} {
-			for _, f := range listContentDir(fsys, path.Join("content", spec.dir), &diags) {
-				jobs = append(jobs, loadJob{
-					relPath:    f,
-					kind:       spec.kind,
-					directory:  spec.dir,
-					stateCode:  "",
-					geomPrefix: geomPrefix,
-				})
-			}
-		}
-		geomDirs = append(geomDirs, "content/geometry/routes", "content/geometry/roads")
 	}
 
 	results := make([]loadJobResult, len(jobs))

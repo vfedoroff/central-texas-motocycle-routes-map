@@ -8,12 +8,16 @@ import (
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
 )
 
+// Version is overridden at link time via -ldflags "-X .../internal/cli.Version=...".
+var Version = "dev"
+
 func NewRootCmd() *cobra.Command {
 	var rootPath string
 
 	cmd := &cobra.Command{
 		Use:          "atlas",
 		Short:        "Ride Atlas catalog validator, builder, and policy CLI",
+		Version:      Version,
 		SilenceUsage: true,
 	}
 	cmd.PersistentFlags().StringVar(&rootPath, "root", ".", "repository root path")

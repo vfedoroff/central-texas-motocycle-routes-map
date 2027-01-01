@@ -8,13 +8,16 @@ import (
 	"math"
 	"os"
 	"path"
+	"slices"
 	"strings"
 )
 
 const (
 	RouteMetricsSchemaVersion uint32 = 1
-	RouteMetricsRelPath              = "content/route-metrics.json"
-	RouteOverridesRelPath            = "content/route-overrides.json"
+	RouteMetricsFilename             = "route-metrics.json"
+	RouteOverridesFilename           = "route-overrides.json"
+	RouteMetricsRelPath              = "content/states/tx/route-metrics.json"
+	RouteOverridesRelPath            = "content/states/tx/route-overrides.json"
 )
 
 type RouteMetricsFile struct {
@@ -98,14 +101,27 @@ func DefaultRouteOverridesFile() RouteOverridesFile {
 	}
 }
 
-func resolveStateFilePath(root *os.Root, stateCode, filename, flatFallback string) string {
-	if stateCode != "" {
-		cand := path.Join(StatesDirRelPath, stateCode, filename)
-		if _, err := root.Stat(cand); err == nil {
-			return cand
+func discoverStateCodes(root *os.Root, stateFilter string) []string {
+	stateFilter = strings.ToLower(strings.TrimSpace(stateFilter))
+	if stateFilter != "" {
+		return []string{stateFilter}
+	}
+	entries, err := fs.ReadDir(root.FS(), StatesDirRelPath)
+	if err != nil {
+		return nil
+	}
+	codes := make([]string, 0, len(entries))
+	for _, e := range entries {
+		if e.IsDir() {
+			codes = append(codes, e.Name())
 		}
 	}
-	return flatFallback
+	slices.Sort(codes)
+	return codes
+}
+
+func stateFilePath(stateCode, filename string) string {
+	return path.Join(StatesDirRelPath, stateCode, filename)
 }
 
 func LoadRouteOverrides(rootPath string) (RouteOverridesFile, error) {
@@ -119,25 +135,29 @@ func LoadRouteOverridesForState(rootPath, stateCode string) (RouteOverridesFile,
 	}
 	defer func() { _ = root.Close() }()
 
-	rel := resolveStateFilePath(root, stateCode, "route-overrides.json", RouteOverridesRelPath)
-	data, err := root.ReadFile(rel)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return DefaultRouteOverridesFile(), nil
+	merged := DefaultRouteOverridesFile()
+	for _, code := range discoverStateCodes(root, stateCode) {
+		rel := stateFilePath(code, RouteOverridesFilename)
+		data, err := root.ReadFile(rel)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			return RouteOverridesFile{}, fmt.Errorf("failed to read %s: %w", rel, err)
 		}
-		return RouteOverridesFile{}, fmt.Errorf("failed to read %s: %w", rel, err)
+		var parsed RouteOverridesFile
+		if err := json.Unmarshal(data, &parsed); err != nil {
+			return RouteOverridesFile{}, fmt.Errorf("failed to parse %s: %w", rel, err)
+		}
+		if parsed.SchemaVersion != RouteMetricsSchemaVersion {
+			return RouteOverridesFile{}, fmt.Errorf("unsupported route-overrides schema_version %d in %s (expected %d)", parsed.SchemaVersion, rel, RouteMetricsSchemaVersion)
+		}
+		merged.FavoriteFuelStops = append(merged.FavoriteFuelStops, parsed.FavoriteFuelStops...)
+		for k, v := range parsed.Routes {
+			merged.Routes[k] = v
+		}
 	}
-	var parsed RouteOverridesFile
-	if err := json.Unmarshal(data, &parsed); err != nil {
-		return RouteOverridesFile{}, fmt.Errorf("failed to parse %s: %w", rel, err)
-	}
-	if parsed.SchemaVersion != RouteMetricsSchemaVersion {
-		return RouteOverridesFile{}, fmt.Errorf("unsupported route-overrides schema_version %d (expected %d)", parsed.SchemaVersion, RouteMetricsSchemaVersion)
-	}
-	if parsed.Routes == nil {
-		parsed.Routes = make(map[string]RouteOverrideEntry)
-	}
-	return parsed, nil
+	return merged, nil
 }
 
 func LoadRouteMetrics(rootPath string) (RouteMetricsFile, error) {
@@ -151,25 +171,28 @@ func LoadRouteMetricsForState(rootPath, stateCode string) (RouteMetricsFile, err
 	}
 	defer func() { _ = root.Close() }()
 
-	rel := resolveStateFilePath(root, stateCode, "route-metrics.json", RouteMetricsRelPath)
-	data, err := root.ReadFile(rel)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return DefaultRouteMetricsFile(), nil
+	merged := DefaultRouteMetricsFile()
+	for _, code := range discoverStateCodes(root, stateCode) {
+		rel := stateFilePath(code, RouteMetricsFilename)
+		data, err := root.ReadFile(rel)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			return RouteMetricsFile{}, fmt.Errorf("failed to read %s: %w", rel, err)
 		}
-		return RouteMetricsFile{}, fmt.Errorf("failed to read %s: %w", rel, err)
+		var parsed RouteMetricsFile
+		if err := json.Unmarshal(data, &parsed); err != nil {
+			return RouteMetricsFile{}, fmt.Errorf("failed to parse %s: %w", rel, err)
+		}
+		if parsed.SchemaVersion != RouteMetricsSchemaVersion {
+			return RouteMetricsFile{}, fmt.Errorf("unsupported route-metrics schema_version %d in %s (expected %d)", parsed.SchemaVersion, rel, RouteMetricsSchemaVersion)
+		}
+		for k, v := range parsed.Routes {
+			merged.Routes[k] = v
+		}
 	}
-	var parsed RouteMetricsFile
-	if err := json.Unmarshal(data, &parsed); err != nil {
-		return RouteMetricsFile{}, fmt.Errorf("failed to parse %s: %w", rel, err)
-	}
-	if parsed.SchemaVersion != RouteMetricsSchemaVersion {
-		return RouteMetricsFile{}, fmt.Errorf("unsupported route-metrics schema_version %d (expected %d)", parsed.SchemaVersion, RouteMetricsSchemaVersion)
-	}
-	if parsed.Routes == nil {
-		parsed.Routes = make(map[string]RouteMetricsEntry)
-	}
-	return parsed, nil
+	return merged, nil
 }
 
 func SaveRouteMetrics(rootPath string, file RouteMetricsFile) error {
@@ -183,7 +206,15 @@ func SaveRouteMetricsForState(rootPath, stateCode string, file RouteMetricsFile)
 	}
 	defer func() { _ = root.Close() }()
 
-	rel := resolveStateFilePath(root, stateCode, "route-metrics.json", RouteMetricsRelPath)
+	code := strings.ToLower(strings.TrimSpace(stateCode))
+	if code == "" {
+		if _, err := root.Stat(path.Join(StatesDirRelPath, "tx")); err == nil {
+			code = "tx"
+		} else {
+			return fmt.Errorf("state code is required to save %s", RouteMetricsFilename)
+		}
+	}
+	rel := stateFilePath(code, RouteMetricsFilename)
 	data, err := json.MarshalIndent(file, "", "  ")
 	if err != nil {
 		return fmt.Errorf("failed to serialize route metrics: %w", err)

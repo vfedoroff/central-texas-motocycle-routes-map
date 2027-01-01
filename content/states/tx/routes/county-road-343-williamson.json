@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "county-road-343-williamson",
+  "title": "County Road 343 (Williamson County)",
+  "summary": "Confirmed gravel stretch of Williamson CR 343 between CR 301 and CR 302, southwest of Granger Lake.",
+  "body_markdown": "CR 343 runs between CR 301 and CR 302 on the Williamson County side, southwest of Granger Lake — 2.7 miles of confirmed gravel, and one of the longer Williamson pieces of the network.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.78499/-97.48705) both show it. The road is one of roughly 95 miles of gravel around the lake. Flat, open farm country, and it never crosses water.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer — segment CR24600343 (gravel)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — County Road 343",
+      "url": "https://www.openstreetmap.org/#map=14/30.78499/-97.48705",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 2.7,
+  "waypoints": [
+    "CR 301",
+    "CR 302"
+  ],
+  "via": "CR 301 -> CR 343 -> CR 302",
+  "geometry_path": "content/states/tx/geometry/routes/county-road-343-williamson.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

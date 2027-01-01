@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "county-road-438-milam",
+  "title": "County Road 438 (Milam County)",
+  "summary": "Short confirmed-gravel stretch of Milam CR 438 off CR 439.",
+  "body_markdown": "A short stretch off CR 439, on the north side of the network.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.6608/-97.21795) both show it, and the road is one of roughly 95 miles of gravel around Granger Lake. Flat farm grid, no creek crossings. A link between CR 439 and the rest of the north-side roads, not a destination.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer — segment CR16600438 (gravel)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — County Road 438",
+      "url": "https://www.openstreetmap.org/#map=14/30.6608/-97.21795",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 1.9,
+  "waypoints": [
+    "CR 439"
+  ],
+  "via": "CR 439 -> CR 438",
+  "geometry_path": "content/states/tx/geometry/routes/county-road-438-milam.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

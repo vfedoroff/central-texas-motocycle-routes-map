@@ -1,8 +1,12 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
+	"path"
+	"path/filepath"
 
 	"github.com/spf13/cobra"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
@@ -40,6 +44,27 @@ func newValidateCmd(rootPath *string) *cobra.Command {
 			advisoriesFile, advLoadDiags := model.LoadRoadAdvisoriesForState(root, state)
 			errCount += printDiagnostics(advLoadDiags)
 			if len(advLoadDiags) == 0 {
+				if registry != nil {
+					for _, st := range registry.States {
+						if state != "" && st.Code != state {
+							continue
+						}
+						rel := path.Join(model.StatesDirRelPath, st.Code, model.RoadAdvisoriesFilename)
+						rawAdv, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+						if err != nil {
+							if errors.Is(err, fs.ErrNotExist) {
+								continue
+							}
+							fmt.Fprintf(os.Stderr, "[ERROR] invalid_road_advisories_schema (%s): %v\n", rel, err)
+							errCount++
+							continue
+						}
+						if err := model.ValidateRoadAdvisoriesSchema(root, rawAdv); err != nil {
+							fmt.Fprintf(os.Stderr, "[ERROR] invalid_road_advisories_schema (%s): %v\n", rel, err)
+							errCount++
+						}
+					}
+				}
 				_, advValDiags := model.ValidateRoadAdvisoriesAt(advisoriesFile, catalog, registry, model.CurrentUTCDateOnly())
 				errCount += printDiagnostics(advValDiags)
 			}

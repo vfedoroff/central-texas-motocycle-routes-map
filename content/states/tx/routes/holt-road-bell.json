@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "holt-road-bell",
+  "title": "Holt Road (Bell County)",
+  "summary": "Confirmed caliche gravel road running from State Highway 95 to Round Hall Road in Bell County.",
+  "body_markdown": "Holt Road drops off TX-95 to Round Hall Road — the only one of the five Bell County gravel roads that starts on a state highway.\n\n**Know Before You Go**\n\nThe gravel checks out in both TxDOT and OpenStreetMap, and from the satellite the surface is bright white caliche. It crosses no creeks, and no rider has mentioned it. One of five separate named gravel roads on the Salado-Holland side; together they work as a loose network linked by pavement, not a loop.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer (gravel, cross-checked 2026-12-23)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — Holt Road",
+      "url": "https://www.openstreetmap.org/#map=14/30.84172/-97.38876",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 2.6,
+  "waypoints": [
+    "State Highway 95",
+    "Round Hall Road"
+  ],
+  "via": "TX-95 -> Holt Rd -> Round Hall Rd",
+  "geometry_path": "content/states/tx/geometry/routes/holt-road-bell.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

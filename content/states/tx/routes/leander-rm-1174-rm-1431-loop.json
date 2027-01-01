@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "leander-rm-1174-rm-1431-loop",
+  "title": "Leander, RM 1174 & RM 1431 Loop",
+  "summary": "Ranch-country loop west of Leander on RM 1174 and RM 1431, with a food stop at Dahlia Cafe in Liberty Hill.",
+  "body_markdown": "Local rider Paul Zuniga shared this loop in the [Austin Riders Motorcycle Group](https://facebook.com/groups/AustinRidersMotorcycleGroup/permalink/3815648465256225/) as one of his regular rides west of Leander. From West New Hope Drive in Cedar Park it takes US 183 and TX-29 to Liberty Hill, then RM 1869 northwest to RM 1174. RM 1174 runs south to Smithwick, where the loop turns east on RM 1431 through Lago Vista and Jonestown back to West New Hope Drive. Dahlia Cafe, on RM 1869 in Liberty Hill, is the food stop on the loop.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "Paul Zuniga, 'Just a few of my favorite north Austin area rides' — Austin Riders Motorcycle Group",
+      "url": "https://facebook.com/groups/AustinRidersMotorcycleGroup/permalink/3815648465256225/",
+      "accessed_on": "2026-12-29"
+    },
+    {
+      "title": "OpenStreetMap road geometry via OSRM (waypoint spurs trimmed)",
+      "url": "https://router.project-osrm.org/route/v1/driving/-97.85847810546,30.526179766318;-97.9103853,30.6686947;-98.0735086,30.6595221;-98.097242,30.599208;-98.13024,30.57822;-97.9750137,30.4777266;-97.85847810546,30.526179766318?overview=full&geometries=geojson&steps=true",
+      "accessed_on": "2026-12-29"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-29",
+  "author_note": null,
+  "category": "Plains & Ranchlands",
+  "color": "#C2410C",
+  "distance_mi": 53.9,
+  "waypoints": [
+    "West New Hope Drive",
+    "US 183",
+    "TX 29 / Liberty Hill",
+    "RM 1174",
+    "RM 1431"
+  ],
+  "via": "US 183 North -> TX 29 West -> RM 1869 -> RM 1174 South -> RM 1431 East -> West New Hope Drive",
+  "geometry_path": "content/states/tx/geometry/routes/leander-rm-1174-rm-1431-loop.geojson",
+  "route_type": "loop",
+  "navigation_junctions": [],
+  "stops": [
+    {
+      "place_id": "dahlia-cafe",
+      "note": "Country cooking on RM 1869 in Liberty Hill, just off TX-29. Open daily; brunch from 8 AM on weekends."
+    }
+  ]
+}

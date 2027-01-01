@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "county-road-417-milam",
+  "title": "County Road 417 (Milam County)",
+  "summary": "One of the longest confirmed gravel roads in the Granger network, running from FM 487 to CR 421 east of Granger Lake.",
+  "body_markdown": "At 4.6 miles, CR 417 is one of the longest confirmed gravel roads in the Granger network, running from FM 487 east of the lake to CR 421.\n\n**Know Before You Go**\n\nThe gravel is real: TxDOT and OpenStreetMap both show it. The road is one of roughly 95 miles of gravel within 15 miles of Granger Lake, the densest block near home. What it does not have is water: [the inventory](https://feature.geographic.texas.gov/arcgis/rest/services/Basemap/Low_Water_Crossing/MapServer/0) lists no fords on it. Straight, flat farm country — ride it as mileage in a Granger Lake gravel loop, strung together with CR 418 and CR 414.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer — segment CR16600417 (gravel)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — County Road 417",
+      "url": "https://www.openstreetmap.org/#map=14/30.73128/-97.24037",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 4.6,
+  "waypoints": [
+    "FM 487",
+    "CR 421"
+  ],
+  "via": "FM 487 -> CR 417 -> CR 421",
+  "geometry_path": "content/states/tx/geometry/routes/county-road-417-milam.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

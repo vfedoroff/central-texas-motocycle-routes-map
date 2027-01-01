@@ -1680,9 +1680,6 @@ func buildFuelStopFeatures(routes []*model.CatalogObject, metrics model.RouteMet
 func loadRepairShopFeatures(canonRoot, stateCode string) ([]map[string]any, error) {
 	cand := filepath.Join(canonRoot, "content", "states", stateCode, "repair-shops.geojson")
 	if !fileExists(cand) {
-		cand = filepath.Join(canonRoot, "content", "repair-shops.geojson")
-	}
-	if !fileExists(cand) {
 		return []map[string]any{}, nil
 	}
 	raw, err := os.ReadFile(cand)

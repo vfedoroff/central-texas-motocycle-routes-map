@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "county-road-418-north-milam",
+  "title": "County Road 418 — North (Milam County)",
+  "summary": "The northern mapped gravel stretch of Milam CR 418 — at 4.8 miles, the longest single stretch in the Granger network.",
+  "body_markdown": "At 4.8 miles, this northern stretch of CR 418 is the longest single piece of gravel in the Granger network, running from CR 417 up to FM 487.\n\n**Know Before You Go**\n\nCR 418's gravel comes in two stretches that don't join up; the southern stretch, between CR 421 and CR 417, is mapped separately. The gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.74039/-97.26793) both show it, and the road is one of roughly 95 miles of gravel around Granger Lake. It never crosses water. Flat, straight farm country: loop mileage, not a destination.",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TxDOT Roadbed Surface layer — segment CR16600418 (gravel)",
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer",
+      "accessed_on": "2026-12-27"
+    },
+    {
+      "title": "OpenStreetMap — County Road 418 — North",
+      "url": "https://www.openstreetmap.org/#map=14/30.74039/-97.26793",
+      "accessed_on": "2026-12-27"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 4.8,
+  "waypoints": [
+    "CR 417",
+    "FM 487"
+  ],
+  "via": "CR 417 -> CR 418 -> FM 487",
+  "geometry_path": "content/states/tx/geometry/routes/county-road-418-north-milam.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "cow-creek-road",
+  "title": "Cow Creek Road (CR 328)",
+  "summary": "Narrow creek-valley road between FM 1174 and FM 1431 that crosses Cow Creek about six times over low-water fords.",
+  "body_markdown": "Thirty-five minutes from Leander, Cow Creek Road is the closest thing to a dirt ride that starts practically at home — and the road riders have pointed newcomers to for twenty years. Ride Texas put it at #1 on its [Top 10 Dual Sport Roads list](https://www.twtex.com/forums/threads/top-10-dual-sport-roads-in-texas.7554/) in 2006, and a [TWTEX thread](https://www.twtex.com/forums/threads/austin-area-riders-what-roads-do-you-like.141331/) was still recommending the \"Cow Creek lollipop\" — FM 1431 to Cow Creek to FM 1174 and back to 1431 — in October 2026.\n\nThe character is the Cow Creek valley. The road twists along the creek and crosses it about six times on natural gravel and rock fords, including an algae-slick low-water slab near FM 1174 that catches riders out. The short CR 328A spur off it is the real gravel here; both [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and OpenStreetMap show it as gravel.\n\n**Know Before You Go**\n\nBe clear about what it is: mostly narrow chip and asphalt with gravel patches and dirt shoulders — a character road, not a dirt road. Conditions change fast: in October 2026 a rider entering from FM 1174 reported turning back at a low-water crossing washed out after summer floods. Check conditions after heavy rain before counting on getting through.\n\nPhoto: [Mapillary street-level view](https://www.mapillary.com/app/?pKey=1789121964620304) — © anabioze (Mapillary), CC BY-SA 4.0",
+  "tags": [],
+  "sources": [
+    {
+      "title": "TWTEX — Top 10 Dual Sport Roads in Texas (Ride Texas list)",
+      "url": "https://www.twtex.com/forums/threads/top-10-dual-sport-roads-in-texas.7554/",
+      "accessed_on": "2026-12-23"
+    },
+    {
+      "title": "TWTEX — Austin area riders, what roads do you like",
+      "url": "https://www.twtex.com/forums/threads/austin-area-riders-what-roads-do-you-like.141331/",
+      "accessed_on": "2026-12-23"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-27",
+  "author_note": null,
+  "category": "Dirt Roads",
+  "color": "#9A3412",
+  "distance_mi": 8.4,
+  "waypoints": [
+    "FM 1174",
+    "Cow Creek",
+    "FM 1431"
+  ],
+  "via": "FM 1174 -> CR 328 (Cow Creek Rd) -> FM 1431",
+  "geometry_path": "content/states/tx/geometry/routes/cow-creek-road.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

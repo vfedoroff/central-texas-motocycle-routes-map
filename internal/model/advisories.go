@@ -17,7 +17,8 @@ import (
 )
 
 const (
-	RoadAdvisoriesRelPath       = "content/road-advisories.json"
+	RoadAdvisoriesFilename      = "road-advisories.json"
+	RoadAdvisoriesRelPath       = "content/states/tx/road-advisories.json"
 	RoadAdvisoriesSchemaRelPath = "config/road-advisories.schema.json"
 	MaxValidityDays             = 180
 )
@@ -149,23 +150,47 @@ func LoadRoadAdvisories(rootPath string) (RoadAdvisoriesFile, []Diagnostic) {
 func LoadRoadAdvisoriesForState(rootPath, stateCode string) (RoadAdvisoriesFile, []Diagnostic) {
 	root, err := os.OpenRoot(rootPath)
 	if err != nil {
-		return RoadAdvisoriesFile{}, []Diagnostic{advisoryDiag(SeverityError, "unreadable_road_advisories", RoadAdvisoriesRelPath, "", err.Error())}
+		return RoadAdvisoriesFile{}, []Diagnostic{advisoryDiag(SeverityError, "unreadable_road_advisories", StatesDirRelPath, "", err.Error())}
 	}
 	defer func() { _ = root.Close() }()
 
-	rel := resolveStateFilePath(root, stateCode, "road-advisories.json", RoadAdvisoriesRelPath)
-	raw, err := root.ReadFile(rel)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return RoadAdvisoriesFile{SchemaVersion: 1, Advisories: []RoadAdvisoryInput{}}, nil
+	merged := RoadAdvisoriesFile{SchemaVersion: 1, Advisories: []RoadAdvisoryInput{}}
+	var diags []Diagnostic
+	for _, code := range discoverStateCodes(root, stateCode) {
+		rel := stateFilePath(code, RoadAdvisoriesFilename)
+		raw, err := root.ReadFile(rel)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			diags = append(diags, advisoryDiag(SeverityError, "unreadable_road_advisories", rel, "", fmt.Sprintf("failed to read %s: %v", rel, err)))
+			continue
 		}
-		return RoadAdvisoriesFile{}, []Diagnostic{advisoryDiag(SeverityError, "unreadable_road_advisories", rel, "", fmt.Sprintf("failed to read %s: %v", rel, err))}
+		var parsed RoadAdvisoriesFile
+		if err := decodeStrictJSON(raw, &parsed); err != nil {
+			diags = append(diags, advisoryDiag(SeverityError, "invalid_road_advisories_json", rel, "", fmt.Sprintf("invalid %s: %v", rel, err)))
+			continue
+		}
+		if parsed.SchemaVersion != 1 {
+			diags = append(diags, advisoryDiag(SeverityError, "unsupported_advisories_schema_version", rel, "/schema_version",
+				fmt.Sprintf("expected schema_version 1 in %s, got %d", rel, parsed.SchemaVersion)))
+			continue
+		}
+		if parsed.Comment != nil && utf8.RuneCountInString(*parsed.Comment) > 1000 {
+			diags = append(diags, advisoryDiag(SeverityError, "advisory_comment_too_long", rel, "/comment",
+				"file-level comment must be <= 1000 characters"))
+		}
+		for _, a := range parsed.Advisories {
+			if strings.TrimSpace(a.State) == "" {
+				a.State = code
+			}
+			merged.Advisories = append(merged.Advisories, a)
+		}
 	}
-	var parsed RoadAdvisoriesFile
-	if err := decodeStrictJSON(raw, &parsed); err != nil {
-		return RoadAdvisoriesFile{}, []Diagnostic{advisoryDiag(SeverityError, "invalid_road_advisories_json", rel, "", fmt.Sprintf("invalid %s: %v", rel, err))}
+	if len(diags) > 0 {
+		return RoadAdvisoriesFile{}, diags
 	}
-	return parsed, nil
+	return merged, nil
 }
 
 func ValidateRoadAdvisories(file RoadAdvisoriesFile, catalog *Catalog) ([]ResolvedRoadAdvisory, []Diagnostic) {
