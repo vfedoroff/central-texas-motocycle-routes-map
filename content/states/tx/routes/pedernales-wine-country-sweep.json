@@ -4,13 +4,14 @@
   "title": "Pedernales Wine Country Sweep",
   "summary": "Rolling valley tour through the heart of the Texas Wine Trail, Tivydale German heritage settlements, and Stonewall peach orchards.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "German Towns & Culture",
   "color": "#A21CAF",
   "distance_mi": 77.7,
   "waypoints": [

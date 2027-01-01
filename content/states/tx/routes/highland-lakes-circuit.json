@@ -4,13 +4,14 @@
   "title": "Highland Lakes Scenic Run",
   "summary": "Lake-hopping ride around Lake Buchanan and Inks Lake, navigating scenic park roads and rugged granite outcroppings.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Lakes & Rivers",
   "color": "#047857",
   "distance_mi": 43.2,
   "waypoints": [

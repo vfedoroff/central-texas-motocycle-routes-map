@@ -4,13 +4,14 @@
   "title": "Lake Victor & Burnet Backcountry Sweep",
   "summary": "Peaceful back-country loop through the rolling oak savannah and farmland north of Burnet.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Plains & Ranchlands",
   "color": "#C2410C",
   "distance_mi": 25,
   "waypoints": [

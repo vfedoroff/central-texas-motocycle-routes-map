@@ -4,7 +4,9 @@
   "title": "County Road 413 (Milam County)",
   "summary": "Short confirmed-gravel stretch of Milam CR 413 ending at FM 487.",
   "body_markdown": "A short 1.9-mile stretch ending at FM 487, next door to the longer CR 414.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.74224/-97.189) both show it, one piece of the roughly 95 miles of gravel around Granger Lake. Flat farm grid, no creek crossings. A connector in the network rather than a ride in itself.",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TxDOT Roadbed Surface layer — segment CR16600413 (gravel)",
@@ -21,7 +23,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 1.9,
   "waypoints": [

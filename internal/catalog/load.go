@@ -78,7 +78,6 @@ func routeToObject(r AuthoredRoute, relPath, stateOwner string) Object {
 		Region:        r.Region,
 		Season:        r.Season,
 		Route: &RoutePayload{
-			Category:            r.Category,
 			Color:               r.Color,
 			DistanceMi:          r.DistanceMi,
 			Waypoints:           r.Waypoints,
@@ -148,7 +147,6 @@ func placeToObject(p AuthoredPlace, relPath, stateOwner string) Object {
 		States:        states,
 		State:         state,
 		Place: &PlacePayload{
-			PlaceCategory:  p.PlaceCategory,
 			Coordinates:    p.Coordinates,
 			Address:        p.Address,
 			GooglePlaceID:  p.GooglePlaceID,

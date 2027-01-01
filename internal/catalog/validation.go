@@ -180,8 +180,14 @@ func ValidateWithOptions(catalog *Collection, auditSpurs bool) []Diagnostic {
 
 		switch {
 		case obj.Place != nil:
+			if len(PlaceCanonicalTags(obj.Tags)) == 0 {
+				diags = append(diags, errDiag("missing_place_tag", obj.SourcePath, &keyCopy, "place must include at least one canonical tag (landmarks, views, stops, food)"))
+			}
 			validateCoordinate(obj.Place.Coordinates, obj.SourcePath, keyCopy, &diags)
 		case obj.Route != nil:
+			if len(RouteCanonicalTags(obj.Tags)) == 0 {
+				diags = append(diags, errDiag("missing_route_tag", obj.SourcePath, &keyCopy, "route must include at least one canonical tag (paved, dirt)"))
+			}
 			if HasPathEscape(obj.Route.GeometryPath) {
 				diags = append(diags, errDiag("path_traversal", obj.SourcePath, &keyCopy, fmt.Sprintf("geometry path escapes permitted directory: %q", obj.Route.GeometryPath)))
 			}

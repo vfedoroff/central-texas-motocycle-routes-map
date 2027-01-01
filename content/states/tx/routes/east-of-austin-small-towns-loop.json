@@ -1,7 +1,9 @@
 {
   "schema_version": 1,
   "body_markdown": "East of Austin the country flattens into farm and ranch land dotted with small towns, and riders in the Austin Riders Facebook group singled it out as the overlooked direction (unverified route suggestion): Smithville, Winchester and Lexington are all worth the ride, and Lockhart — the barbecue capital of Texas — anchors the south end. Snow's BBQ in Lexington (Saturdays only) is the stop to plan the day around. The loop starts and ends in Bastrop.",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [
     {
       "title": "Austin Riders Motorcycle Group — route recommendation thread",
@@ -28,7 +30,6 @@
   "id": "east-of-austin-small-towns-loop",
   "title": "East of Austin Small Towns Loop",
   "summary": "A full-day loop through the small-town east of Austin: Bastrop, Smithville, Winchester, Lexington and Lockhart.",
-  "category": "Plains & Ranchlands",
   "color": "#0F766E",
   "distance_mi": 163.7,
   "waypoints": [

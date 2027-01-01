@@ -174,11 +174,11 @@ func isTwoLetterUpper(s string) bool {
 }
 
 // DeriveSurfaceKind determines paved vs dirt surface classification for a route summary.
-func DeriveSurfaceKind(explicit *catalog.RouteSurfaceKind, category string, distanceMi, unpavedMi float64) catalog.RouteSurfaceKind {
+func DeriveSurfaceKind(explicit *catalog.RouteSurfaceKind, tags []string, distanceMi, unpavedMi float64) catalog.RouteSurfaceKind {
 	if explicit != nil {
 		return *explicit
 	}
-	if strings.Contains(strings.ToLower(category), "dirt") {
+	if catalog.IsDirtTags(tags) {
 		return catalog.RouteSurfaceDirt
 	}
 	if distanceMi > 0 && unpavedMi/distanceMi >= 0.25 {
@@ -266,11 +266,19 @@ func BuildCatalogIndex(cat *catalog.Collection, metrics catalog.RouteMetricsFile
 		}
 
 		searchParts := []string{obj.Title, obj.Summary, strings.Join(obj.Tags, " ")}
-		if obj.Route != nil && obj.Route.Via != "" {
-			searchParts = append(searchParts, obj.Route.Via)
+		if obj.Route != nil {
+			searchParts = append(searchParts, catalog.RouteTagLabel(catalog.PrimaryRouteTag(obj.Tags)))
+			if obj.Route.Via != "" {
+				searchParts = append(searchParts, obj.Route.Via)
+			}
 		}
-		if obj.Place != nil && obj.Place.Address != nil {
-			searchParts = append(searchParts, *obj.Place.Address)
+		if obj.Place != nil {
+			if labels := catalog.FormatPlaceTagLabels(obj.Tags); labels != "" {
+				searchParts = append(searchParts, labels)
+			}
+			if obj.Place.Address != nil {
+				searchParts = append(searchParts, *obj.Place.Address)
+			}
 		}
 		baseSearch := strings.ToLower(strings.Join(searchParts, " "))
 		if extra := ExpandRoadTokens(baseSearch, prefixes); extra != "" {
@@ -301,7 +309,6 @@ func BuildCatalogIndex(cat *catalog.Collection, metrics catalog.RouteMetricsFile
 			s.OverviewURL = new(fmt.Sprintf("/data/overview/routes/%s.geojson", obj.Key.ID))
 			s.GeometryURL = new(fmt.Sprintf("/data/geometry/routes/%s.geojson", obj.Key.ID))
 			if obj.Route != nil {
-				s.Category = new(obj.Route.Category)
 				s.Color = new(obj.Route.Color)
 				s.DistanceMi = new(obj.Route.DistanceMi)
 				s.RouteType = new(obj.Route.RouteType)
@@ -317,7 +324,7 @@ func BuildCatalogIndex(cat *catalog.Collection, metrics catalog.RouteMetricsFile
 						unpavedMi = entry.Surface.UnpavedMi
 					}
 				}
-				surf := DeriveSurfaceKind(obj.Route.Surface, obj.Route.Category, obj.Route.DistanceMi, unpavedMi)
+				surf := DeriveSurfaceKind(obj.Route.Surface, obj.Tags, obj.Route.DistanceMi, unpavedMi)
 				s.SurfaceKind = new(surf)
 				s.EstimatedRideTimeMin = EstimateRideTimeMin(obj.Route.DistanceMi, s.Curviness, surf)
 
@@ -336,7 +343,6 @@ func BuildCatalogIndex(cat *catalog.Collection, metrics catalog.RouteMetricsFile
 			s.GeometryURL = new(fmt.Sprintf("/data/geometry/roads/%s.geojson", obj.Key.ID))
 		case catalog.ObjectKindPlace:
 			if obj.Place != nil {
-				s.PlaceCategory = new(obj.Place.PlaceCategory)
 				s.Address = obj.Place.Address
 				s.Town = NormalizePlaceTown(obj.Place.Address, st)
 			}
@@ -367,24 +373,21 @@ func BuildSearchIndex(idx catalog.Index, advisories []catalog.ResolvedRoadAdviso
 			if s.DistanceMi != nil {
 				dist = *s.DistanceMi
 			}
-			cat := ""
-			if s.Category != nil {
-				cat = *s.Category
-			}
+			tagLabel := catalog.RouteTagLabel(catalog.PrimaryRouteTag(s.Tags))
 			items = append(items, SearchIndexItem{
 				Kind:       "route",
 				ID:         s.Key.ID,
 				Title:      stripMarkdownStars(s.Title),
-				Subtitle:   fmt.Sprintf("%.1f mi · %s", dist, cat),
+				Subtitle:   fmt.Sprintf("%.1f mi · %s", dist, tagLabel),
 				SearchText: s.SearchText,
 				URL:        fmt.Sprintf("/map/?kind=route&id=%s", s.Key.ID),
 				PageURL:    s.PageURL,
 			})
 		case catalog.ObjectKindPlace:
-			catLabel := placeCatLabel(s.PlaceCategory)
-			sub := catLabel
+			tagLabel := catalog.FormatPlaceTagLabels(s.Tags)
+			sub := tagLabel
 			if s.Town != nil && *s.Town != "" {
-				sub = *s.Town + " · " + catLabel
+				sub = *s.Town + " · " + tagLabel
 			}
 			items = append(items, SearchIndexItem{
 				Kind:       "place",
@@ -461,30 +464,6 @@ func BuildSearchIndex(idx catalog.Index, advisories []catalog.ResolvedRoadAdviso
 func stripMarkdownStars(s string) string {
 	cleaned := strings.ReplaceAll(s, "*", "")
 	return strings.Join(strings.Fields(cleaned), " ")
-}
-
-func placeCatLabel(cat *catalog.PlaceCategory) string {
-	if cat == nil {
-		return "Other"
-	}
-	switch *cat {
-	case catalog.PlaceCategoryViewpoint:
-		return "Viewpoint"
-	case catalog.PlaceCategoryFood:
-		return "Food & Drink"
-	case catalog.PlaceCategoryLandmark:
-		return "Landmark"
-	case catalog.PlaceCategoryStop:
-		return "Stop"
-	case catalog.PlaceCategoryNature:
-		return "Nature"
-	case catalog.PlaceCategoryHistory:
-		return "History"
-	case catalog.PlaceCategoryFilm:
-		return "Film Locations"
-	default:
-		return "Other"
-	}
 }
 
 func humanDateShort(iso string) string {

@@ -4,7 +4,9 @@
   "title": "Leander, RM 1174 & RM 1431 Loop",
   "summary": "Ranch-country loop west of Leander on RM 1174 and RM 1431, with a food stop at Dahlia Cafe in Liberty Hill.",
   "body_markdown": "Local rider Paul Zuniga shared this loop in the [Austin Riders Motorcycle Group](https://facebook.com/groups/AustinRidersMotorcycleGroup/permalink/3815648465256225/) as one of his regular rides west of Leander. From West New Hope Drive in Cedar Park it takes US 183 and TX-29 to Liberty Hill, then RM 1869 northwest to RM 1174. RM 1174 runs south to Smithwick, where the loop turns east on RM 1431 through Lago Vista and Jonestown back to West New Hope Drive. Dahlia Cafe, on RM 1869 in Liberty Hill, is the food stop on the loop.",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [
     {
       "title": "Paul Zuniga, 'Just a few of my favorite north Austin area rides' — Austin Riders Motorcycle Group",
@@ -21,7 +23,6 @@
   "related": [],
   "updated_on": "2026-12-29",
   "author_note": null,
-  "category": "Plains & Ranchlands",
   "color": "#C2410C",
   "distance_mi": 53.9,
   "waypoints": [

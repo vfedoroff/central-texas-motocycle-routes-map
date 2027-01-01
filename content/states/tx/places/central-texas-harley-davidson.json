@@ -5,11 +5,11 @@
   "summary": "Harley-Davidson dealership and rider stop on I-35 in Round Rock.",
   "body_markdown": "Located on the northbound I-35 frontage road in Round Rock, Central Texas Harley-Davidson carries new and pre-owned motorcycles, parts, riding gear, and apparel.",
   "tags": [
+    "stops",
     "dealership",
     "harley-davidson",
     "round-rock",
-    "i-35",
-    "stop"
+    "i-35"
   ],
   "sources": [
     {
@@ -37,7 +37,6 @@
     "text": "A good stop to stretch your legs and explore the store.",
     "updated_on": "2026-10-31"
   },
-  "place_category": "stop",
   "coordinates": [
     -97.6909629,
     30.5393519

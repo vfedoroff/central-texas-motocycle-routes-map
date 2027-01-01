@@ -5,6 +5,7 @@
   "summary": "A 24-hour Exxon on the TX 16 corridor through Bandera (1507 Cypress St) with all grades plus diesel — the reliable fuel stop at the end of day two.",
   "body_markdown": "This Exxon at 1507 Cypress St sits on the TX 16 corridor through Bandera and is a common group fuel stop: regular, midgrade, premium and diesel, open 24 hours. Coming off the Sisters via Medina, it is the dependable fill-up before the TX 46 run east. Phone: (830) 796-4313.\n\nNearest town: Bandera.",
   "tags": [
+    "stops",
     "fuel",
     "bandera"
   ],
@@ -23,7 +24,6 @@
     "text": "24-hour Exxon on TX 16 in Bandera — all grades plus diesel. Practical notes: the reliable late fill-up in Bandera; the O.S.T. Restaurant is a few blocks away for food.",
     "updated_on": "2026-12-16"
   },
-  "place_category": "stop",
   "coordinates": [
     -99.07091,
     29.7244

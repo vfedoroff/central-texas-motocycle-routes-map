@@ -94,19 +94,6 @@ type AuthorNote struct {
 	UpdatedOn      string          `json:"updated_on"`
 }
 
-type PlaceCategory string
-
-const (
-	PlaceCategoryViewpoint PlaceCategory = "viewpoint"
-	PlaceCategoryFood      PlaceCategory = "food"
-	PlaceCategoryLandmark  PlaceCategory = "landmark"
-	PlaceCategoryStop      PlaceCategory = "stop"
-	PlaceCategoryNature    PlaceCategory = "nature"
-	PlaceCategoryHistory   PlaceCategory = "history"
-	PlaceCategoryFilm      PlaceCategory = "film"
-	PlaceCategoryOther     PlaceCategory = "other"
-)
-
 type RouteType string
 
 const (
@@ -309,28 +296,27 @@ type RouteSeason struct {
 }
 
 type AuthoredPlace struct {
-	SchemaVersion  uint32        `json:"schema_version"`
-	ID             string        `json:"id"`
-	Title          string        `json:"title"`
-	Summary        string        `json:"summary"`
-	BodyMarkdown   string        `json:"body_markdown"`
-	Tags           []string      `json:"tags"`
-	Sources        []Source      `json:"sources"`
-	Photos         []Photo       `json:"photos"`
-	Related        []ObjectKey   `json:"related"`
-	UpdatedOn      *string       `json:"updated_on"`
-	AuthorNote     *AuthorNote   `json:"author_note"`
-	PlaceCategory  PlaceCategory `json:"place_category"`
-	Coordinates    Coordinate    `json:"coordinates"`
-	Address        *string       `json:"address"`
-	GooglePlaceID  *string       `json:"google_place_id"`
-	PhotosURL      *string       `json:"photos_url"`
-	Hours          *string       `json:"hours"`
-	Phone          *string       `json:"phone"`
-	Website        *string       `json:"website"`
-	State          string        `json:"state,omitempty"`
-	County         string        `json:"county,omitempty"`
-	JurisdictionID string        `json:"jurisdiction_id,omitempty"`
+	SchemaVersion  uint32      `json:"schema_version"`
+	ID             string      `json:"id"`
+	Title          string      `json:"title"`
+	Summary        string      `json:"summary"`
+	BodyMarkdown   string      `json:"body_markdown"`
+	Tags           []string    `json:"tags"`
+	Sources        []Source    `json:"sources"`
+	Photos         []Photo     `json:"photos"`
+	Related        []ObjectKey `json:"related"`
+	UpdatedOn      *string     `json:"updated_on"`
+	AuthorNote     *AuthorNote `json:"author_note"`
+	Coordinates    Coordinate  `json:"coordinates"`
+	Address        *string     `json:"address"`
+	GooglePlaceID  *string     `json:"google_place_id"`
+	PhotosURL      *string     `json:"photos_url"`
+	Hours          *string     `json:"hours"`
+	Phone          *string     `json:"phone"`
+	Website        *string     `json:"website"`
+	State          string      `json:"state,omitempty"`
+	County         string      `json:"county,omitempty"`
+	JurisdictionID string      `json:"jurisdiction_id,omitempty"`
 }
 
 type AuthoredRoad struct {
@@ -363,7 +349,6 @@ type AuthoredRoute struct {
 	Related             []ObjectKey          `json:"related"`
 	UpdatedOn           *string              `json:"updated_on"`
 	AuthorNote          *AuthorNote          `json:"author_note"`
-	Category            string               `json:"category"`
 	Color               string               `json:"color"`
 	DistanceMi          float64              `json:"distance_mi"`
 	Waypoints           []string             `json:"waypoints"`
@@ -383,7 +368,6 @@ type Collection struct {
 }
 
 type RoutePayload struct {
-	Category            string
 	Color               string
 	DistanceMi          float64
 	Waypoints           []string
@@ -406,7 +390,6 @@ type RoadPayload struct {
 }
 
 type PlacePayload struct {
-	PlaceCategory  PlaceCategory
 	Coordinates    Coordinate
 	Address        *string
 	GooglePlaceID  *string
@@ -466,13 +449,11 @@ type Summary struct {
 	SearchText           string                 `json:"search_text"`
 	Bounds               Bounds                 `json:"bounds"`
 	Point                *Coordinate            `json:"point,omitempty"`
-	Category             *string                `json:"category,omitempty"`
 	Color                *string                `json:"color,omitempty"`
 	DistanceMi           *float64               `json:"distance_mi,omitempty"`
 	Curviness            *RouteCurviness        `json:"curviness,omitempty"`
 	Elevation            *RouteElevationSummary `json:"elevation,omitempty"`
 	Safety               *RouteSafetySummary    `json:"safety,omitempty"`
-	PlaceCategory        *PlaceCategory         `json:"place_category,omitempty"`
 	Address              *string                `json:"address,omitempty"`
 	Town                 *string                `json:"town,omitempty"`
 	SurfaceKind          *RouteSurfaceKind      `json:"surface_kind,omitempty"`
@@ -564,7 +545,6 @@ type ObjectDetail struct {
 	NearbyPlaces         []NearbyPlace        `json:"nearby_places"`
 	Bounds               Bounds               `json:"bounds"`
 	Coordinates          *Coordinate          `json:"coordinates,omitempty"`
-	Category             *string              `json:"category,omitempty"`
 	Color                *string              `json:"color,omitempty"`
 	DistanceMi           *float64             `json:"distance_mi,omitempty"`
 	Curviness            *RouteCurviness      `json:"curviness,omitempty"`
@@ -579,7 +559,6 @@ type ObjectDetail struct {
 	StartLabel           *string              `json:"start_label,omitempty"`
 	SurfaceKind          *RouteSurfaceKind    `json:"surface_kind,omitempty"`
 	EstimatedRideTimeMin *uint32              `json:"estimated_ride_time_min,omitempty"`
-	PlaceCategory        *PlaceCategory       `json:"place_category,omitempty"`
 	Address              *string              `json:"address,omitempty"`
 	Town                 *string              `json:"town,omitempty"`
 	Hours                *string              `json:"hours,omitempty"`

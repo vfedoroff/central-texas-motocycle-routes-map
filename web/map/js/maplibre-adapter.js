@@ -1450,7 +1450,7 @@
       let idx = 1;
       overviewMap.forEach(function (entry) {
         const props = entry.feature.properties || {};
-        const isDirt = Boolean(props.is_dirt || props.category === 'Dirt Roads');
+        const isDirt = Boolean(props.is_dirt || props.primary_tag === 'dirt');
         const feat = Object.assign({}, entry.feature, {
           id: idx++,
           properties: Object.assign({}, props, {
@@ -1478,7 +1478,8 @@
           geometry: { type: 'Point', coordinates: [pt.coordinates[0], pt.coordinates[1]] },
           properties: {
             title: pt.title || '',
-            place_category: pt.place_category || '',
+            primary_tag: pt.primary_tag || 'stops',
+            primary_tag_label: pt.primary_tag_label || '',
             summary: pt.summary || '',
             _keyKind: pt.key ? pt.key.kind : 'place',
             _keyId: pt.key ? pt.key.id : ''
@@ -1515,7 +1516,7 @@
         if (ptSrc) ptSrc.setData(emptyFC());
         const props = feat.properties || {};
         const color = props.color ? props.color : '#2563eb';
-        const isDirt = Boolean(props.is_dirt || props.category === 'Dirt Roads');
+        const isDirt = Boolean(props.is_dirt || props.primary_tag === 'dirt');
         const lineFeat = Object.assign({}, feat, {
           properties: Object.assign({}, props, { color: color, is_dirt: isDirt })
         });
@@ -2973,14 +2974,11 @@
           filter: ['!', ['has', 'point_count']],
           paint: {
             'circle-color': [
-              'match', ['get', 'place_category'],
-              'viewpoint', '#0284c7',
-              'nature', '#16a34a',
+              'match', ['get', 'primary_tag'],
+              'views', '#16a34a',
               'food', '#ea580c',
-              'stop', '#d97706',
-              'history', '#7c3aed',
-              'landmark', '#db2777',
-              'film', '#dc2626',
+              'stops', '#d97706',
+              'landmarks', '#7c3aed',
               '#2563eb'
             ],
             'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 6, 10, 7.5, 13, 9],
@@ -3042,10 +3040,10 @@
               titleEl.className = 'place-hover-title';
               titleEl.textContent = props.title;
               header.appendChild(titleEl);
-              if (props.place_category) {
+              if (props.primary_tag_label) {
                 const catEl = document.createElement('span');
                 catEl.className = 'place-hover-category';
-                catEl.textContent = props.place_category;
+                catEl.textContent = props.primary_tag_label;
                 header.appendChild(catEl);
               }
               wrap.appendChild(header);

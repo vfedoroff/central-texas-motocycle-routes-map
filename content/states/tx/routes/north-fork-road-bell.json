@@ -4,7 +4,9 @@
   "title": "North Fork Road (Bell County)",
   "summary": "Confirmed caliche gravel road between Harold Clark Road and Romberg Road in Bell County.",
   "body_markdown": "North Fork Road runs between Harold Clark Road and Romberg Road — both it and Kelsoville Road run off Harold Clark Road, the closest pairing among the five Bell County gravel roads.\n\n**Know Before You Go**\n\nThe gravel is real: both [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.82235/-97.44563) show it, and the satellite shows bright white caliche. No creek crossings, and nobody writes about it. A quiet local road, one of a separate set that links up only over paved stretches.",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TxDOT Roadbed Surface layer (gravel, cross-checked 2026-12-23)",
@@ -21,7 +23,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 2.5,
   "waypoints": [

@@ -40,9 +40,9 @@
 
     <header class="detail-header">
       <h1>{{.Title}}</h1>
-      {{if .CategoryLabel}}
+      {{if .PlaceTags}}
       <div class="detail-badge-row">
-        <span class="place-card-category">{{.CategoryLabel}}</span>
+        {{range .PlaceTags}}<a href="{{.URL}}" class="place-card-category" style="text-decoration: none;">{{.Label}}</a>{{end}}
       </div>
       {{end}}
       <p class="summary">{{.Detail.Summary}}</p>

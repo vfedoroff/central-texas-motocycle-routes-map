@@ -1,9 +1,7 @@
 import { DEFAULT_LAYER_STATE } from './state';
+import { mapLegacyCategoryToTag } from './tags';
 import type { Coordinate, ObjectKey } from './types';
 
-export type DistanceBucket = 'lt50' | '50-100' | '100-200' | '200p';
-export type RideCharacter = 'twisty' | 'technical' | 'flowing' | 'cruising';
-export type SurfaceFilter = 'paved' | 'dirt';
 export type UrlTab = 'routes' | 'places' | 'alerts' | 'fuel' | 'repair';
 
 export const RADIUS_OPTIONS_MI = [10, 25, 50, 100] as const;
@@ -32,17 +30,10 @@ export interface ParsedMapUrlState {
   zip: string | null;
   near: Coordinate | null; // [lon, lat]
   radiusMi: RadiusMi | null;
-  distBucket: DistanceBucket | null;
-  characters: RideCharacter[];
-  surface: SurfaceFilter | null;
-  placeCategories: string[];
-  town: string | null;
+  tags: string[];
   selection: ObjectKey | null;
 }
 
-const VALID_DIST: ReadonlySet<string> = new Set(['lt50', '50-100', '100-200', '200p']);
-const VALID_CHAR: ReadonlySet<string> = new Set(['twisty', 'technical', 'flowing', 'cruising']);
-const VALID_SURFACE: ReadonlySet<string> = new Set(['paved', 'dirt']);
 const VALID_RADII: ReadonlySet<number> = new Set(RADIUS_OPTIONS_MI);
 
 function parseFinite(raw: string | null): number | null {
@@ -140,18 +131,20 @@ export function parseMapUrlState(search: string): ParsedMapUrlState {
   const radiusMi =
     rawRadius !== null && VALID_RADII.has(rawRadius) ? (rawRadius as RadiusMi) : null;
 
-  const rawDist = params.get('dist')?.trim().toLowerCase() ?? '';
-  const distBucket = VALID_DIST.has(rawDist) ? (rawDist as DistanceBucket) : null;
-
-  const characters = parseList(params.get('char'))
-    .map((c) => c.toLowerCase())
-    .filter((c): c is RideCharacter => VALID_CHAR.has(c));
-
-  const rawSurface = params.get('surface')?.trim().toLowerCase() ?? '';
-  const surface = VALID_SURFACE.has(rawSurface) ? (rawSurface as SurfaceFilter) : null;
-
-  const placeCategories = parseList(params.get('pcat')).map((c) => c.toLowerCase());
-  const town = params.get('town')?.trim() || null;
+  const tags: string[] = [];
+  const pushTag = (raw: string) => {
+    const mapped = mapLegacyCategoryToTag(raw) ?? raw.trim().toLowerCase();
+    if (mapped && !tags.includes(mapped)) tags.push(mapped);
+  };
+  for (const t of parseList(params.get('tag'))) pushTag(t);
+  for (const s of parseList(params.get('surface'))) {
+    const mapped = mapLegacyCategoryToTag(s);
+    if (mapped && !tags.includes(mapped)) tags.push(mapped);
+  }
+  for (const c of parseList(params.get('pcat'))) {
+    const mapped = mapLegacyCategoryToTag(c);
+    if (mapped && !tags.includes(mapped)) tags.push(mapped);
+  }
 
   const kind = params.get('kind');
   const id = params.get('id');
@@ -168,11 +161,7 @@ export function parseMapUrlState(search: string): ParsedMapUrlState {
     zip,
     near,
     radiusMi,
-    distBucket,
-    characters,
-    surface,
-    placeCategories,
-    town,
+    tags,
     selection,
   };
 }
@@ -185,11 +174,7 @@ export interface SerializeMapUrlInput {
   zip?: string | null;
   near?: Coordinate | null;
   radiusMi?: RadiusMi | null;
-  distBucket?: DistanceBucket | null;
-  characters?: RideCharacter[];
-  surface?: SurfaceFilter | null;
-  placeCategories?: string[];
-  town?: string | null;
+  tags?: string[];
   selection?: ObjectKey | null;
 }
 
@@ -224,20 +209,8 @@ export function serializeMapUrlParams(input: SerializeMapUrlInput): URLSearchPar
   if ((input.zip || input.near) && input.radiusMi) {
     params.set('radius', String(input.radiusMi));
   }
-  if (input.distBucket) {
-    params.set('dist', input.distBucket);
-  }
-  if (input.characters && input.characters.length > 0) {
-    params.set('char', input.characters.join(','));
-  }
-  if (input.surface) {
-    params.set('surface', input.surface);
-  }
-  if (input.placeCategories && input.placeCategories.length > 0) {
-    params.set('pcat', input.placeCategories.join(','));
-  }
-  if (input.town) {
-    params.set('town', input.town);
+  if (input.tags && input.tags.length > 0) {
+    params.set('tag', input.tags.join(','));
   }
   return params;
 }

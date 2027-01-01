@@ -5,7 +5,7 @@
   "summary": "The beaver sign and storefront on Austin Street — a human-scale Buc-ee's portrait.",
   "body_markdown": "Not every Buc-ee's is a mega-store, and Giddings is the proof. This classic location on US 290 — Austin Street, right through town — is one of the chain's older, smaller stops, but it keeps the essentials: fuel, brisket, jerky and restrooms clean enough to plan a route around. It serves the US 290 corridor between Austin and Houston, a natural pause on the ride out toward Brenham and Washington-on-the-Brazos. No car wash and no hundred-pump fuel field — just the beaver, done at human scale.\n\nPractical notes: Open 24/7; smaller-format store with no car wash; street-side small-town setting rather than an interstate interchange.",
   "tags": [
-    "landmark",
+    "landmarks",
     "giddings"
   ],
   "sources": [
@@ -19,7 +19,6 @@
   "related": [],
   "updated_on": "2026-11-27",
   "author_note": null,
-  "place_category": "landmark",
   "coordinates": [
     -96.9139,
     30.1797

@@ -5,6 +5,7 @@
   "summary": "An 81.5-mile highway loop from Liberty Hill through Lampasas and Burnet, with a stop at the World’s Largest Spur.",
   "body_markdown": "Start at the US 183 and TX 29 crossing in Liberty Hill and head north on US 183 to Lampasas. Stop at the World’s Largest Spur for a shot of your bike, then follow US 281 south to Burnet and TX 29 east back to Liberty Hill.",
   "tags": [
+    "paved",
     "highway-loop",
     "lampasas",
     "burnet",
@@ -33,7 +34,6 @@
     "text": "I call this route Triangle. It follows highways, but I haven’t found them busy. A good route to put miles on the bike and enjoy a relaxed ride at highway speeds.",
     "updated_on": "2026-10-09"
   },
-  "category": "Plains & Ranchlands",
   "color": "#BE185D",
   "distance_mi": 81.5,
   "waypoints": [

@@ -4,7 +4,9 @@
   "title": "Hare Road (Bell County)",
   "summary": "Bell County gravel road — the named final leg of the Granger Dam → San Gabriel → Hare run riders recommend for learning gravel.",
   "body_markdown": "Hare Road is the one Granger-network road with a rider thread behind it: a [TWTEX discussion](https://www.twtex.com/forums/threads/how-do-i-pavement-gravel-rough-roads.125511/page-3) on moving from pavement to gravel recommends the run \"Granger Dam to San Gabriel and back to Hare,\" and this road — FM 2115 to Hill Road — is that run's named final leg.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.86665/-97.55659) both show it, and the road is one of roughly 95 miles of gravel around Granger Lake. The country is the network's usual flat farm grid; what sets Hare Road apart is simply that riders actually named it.",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TWTEX — How do I: pavement -> gravel -> rough roads",
@@ -26,7 +28,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 1.8,
   "waypoints": [

@@ -27,8 +27,7 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 	feed := BuildStateFeedInfo(branding, []catalog.StateConfig{{Code: "tx", Name: "Texas"}})
 	base := "https://ride.v79tx.com"
 
-	cat := "Twisties & Canyons"
-	col := "#b91c1c"
+	col := "#1e3a8a"
 	dist := 42.5
 	rt := catalog.RouteTypeLoop
 	gpx := "/downloads/routes/demo.gpx"
@@ -37,7 +36,7 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 		Key:             catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "demo"},
 		Title:           "Demo *Twisty* Ride",
 		Summary:         "Great hill country loop",
-		Category:        &cat,
+		Tags:            []string{"paved"},
 		Color:           &col,
 		DistanceMi:      &dist,
 		RouteType:       &rt,
@@ -45,16 +44,15 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 		GeometryURL:     &geom,
 		NavigationLinks: []catalog.NavigationLink{{Label: "Open", URL: "https://www.google.com/maps/dir/?api=1", Mode: catalog.NavigationModeStage}},
 	}
-	pc := catalog.PlaceCategoryViewpoint
 	coord := catalog.Coordinate{-98.5, 30.2}
 	addr := "123 Main St, Fredericksburg, TX"
 	placeDetail := &catalog.ObjectDetail{
-		Key:           catalog.ObjectKey{Kind: catalog.ObjectKindPlace, ID: "demo-place"},
-		Title:         "Demo Overlook",
-		Summary:       "Scenic stop",
-		PlaceCategory: &pc,
-		Coordinates:   &coord,
-		Address:       &addr,
+		Key:         catalog.ObjectKey{Kind: catalog.ObjectKindPlace, ID: "demo-place"},
+		Title:       "Demo Overlook",
+		Summary:     "Scenic stop",
+		Tags:        []string{"views"},
+		Coordinates: &coord,
+		Address:     &addr,
 	}
 	roadDetail := &catalog.ObjectDetail{
 		Key:     catalog.ObjectKey{Kind: catalog.ObjectKindRoad, ID: "demo-road"},
@@ -73,7 +71,7 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 		ID: "a1", Road: "RM 336", Kind: "Z", Desc: "Closed", SourceLabel: "County", VerifiedOn: "2026-12-01", ValidUntil: "2027-01-01",
 	}}
 	card := FeaturedRouteCard{
-		ID: "demo", Title: "Demo", Summary: "S", Category: cat, Color: col,
+		ID: "demo", Title: "Demo", Summary: "S", Category: "Paved", Color: col,
 		DistanceLabel: "42.5 mi", RouteTypeLabel: "Loop", PageURL: "/routes/demo/", MapURL: "/map/?kind=route&id=demo",
 		GPXURL: gpx, CardImageURL: "/social/routes/demo-card.abc.jpg", FullImageURL: "/social/routes/demo.abc.jpg",
 	}
@@ -94,7 +92,7 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 		}, []string{`data-routes-directory`, `/routes/page/2/`, `/static/site.`}},
 		{"route", func() ([]byte, error) {
 			return r.RenderRoutePage(branding, base, routeDetail, base+"/social/routes/demo-og.abc.jpg", "/social/routes/demo.abc.jpg", nil, nil)
-		}, []string{`og:image:type" content="image/jpeg"`, `#b91c1c`, `id="btn-share-route"`, `data-engagement-bar`, `FM / RM / RR`}},
+		}, []string{`og:image:type" content="image/jpeg"`, `#1e3a8a`, `id="btn-share-route"`, `data-engagement-bar`, `FM / RM / RR`}},
 		{"places_index", func() ([]byte, error) {
 			return r.RenderPlacesIndex(branding, base, 1, 2, 30, []PlaceDirectoryCard{{ID: "p", Title: "P", PageURL: "/places/p/", MapURL: "/map/"}})
 		}, []string{`data-places-directory`, `/places/page/2/`, `/static/site.`}},
@@ -139,12 +137,12 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 func TestRelatedRoutesForRoutePrioritizesState(t *testing.T) {
 	txTarget := &catalog.Object{
 		Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "tx-a"}, Title: "TX A", State: "tx", Region: "hill-country",
-		Route: &catalog.RoutePayload{Category: "Twisties"}, Geometry: []catalog.Coordinate{{-98.5, 30.2}},
+		Tags: []string{"paved"}, Route: &catalog.RoutePayload{}, Geometry: []catalog.Coordinate{{-98.5, 30.2}},
 	}
 	all := []catalog.Object{
 		*txTarget,
-		{Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "fl-twisty"}, Title: "FL Twisty", State: "fl", Route: &catalog.RoutePayload{Category: "Twisties"}, Geometry: []catalog.Coordinate{{-81.5, 29.0}}},
-		{Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "tx-cruise"}, Title: "TX Cruise", State: "tx", Region: "hill-country", Route: &catalog.RoutePayload{Category: "Cruising"}, Geometry: []catalog.Coordinate{{-98.6, 30.3}}},
+		{Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "fl-twisty"}, Title: "FL Twisty", State: "fl", Tags: []string{"paved"}, Route: &catalog.RoutePayload{}, Geometry: []catalog.Coordinate{{-81.5, 29.0}}},
+		{Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "tx-cruise"}, Title: "TX Cruise", State: "tx", Region: "hill-country", Tags: []string{"dirt"}, Route: &catalog.RoutePayload{}, Geometry: []catalog.Coordinate{{-98.6, 30.3}}},
 	}
 	got := RelatedRoutes(txTarget, all, 2)
 	if len(got) != 2 || got[0].Key.ID != "tx-cruise" {

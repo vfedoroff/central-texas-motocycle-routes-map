@@ -12,10 +12,15 @@ import {
 } from '../conditions';
 import { placeGoogleMapsUrl } from '../search';
 import {
+  placeCanonicalTags,
+  placeTagLabel,
+  routeCanonicalTags,
+  routeTagColor,
+  routeTagLabel,
+} from '../tags';
+import {
   JARGON_DEFINITIONS,
   formatRideTime,
-  placeCategoryDescription,
-  placeCategoryLabel,
   stripMarkdownInline,
 } from '../text';
 import type { ObjectDetail, ObjectKey, RoadCondition } from '../types';
@@ -27,23 +32,6 @@ function capitalizeFirst(s: string): string {
 
 function curvinessLabel(level: string): string {
   return capitalizeFirst(level);
-}
-
-function routeBadgeColor(cat: string, fallback: string): string {
-  switch (cat) {
-    case 'Twisties & Canyons':
-      return '#b91c1c';
-    case 'Lakes & Rivers':
-      return '#1d4ed8';
-    case 'German Towns & Culture':
-      return '#7e22ce';
-    case 'Plains & Ranchlands':
-      return '#15803d';
-    case 'Dirt Roads':
-      return '#9a3412';
-    default:
-      return fallback;
-  }
 }
 
 interface DetailsProps {
@@ -171,22 +159,22 @@ export function Details(props: DetailsProps) {
         <div class="detail-content">
           <div class="detail-header-info">
             <h2 class="detail-title">{stripMarkdownInline(detail.title)}</h2>
-            {detail.category && (
-              <span
-                class="detail-category-badge"
-                style={`background-color: ${routeBadgeColor(detail.category, detail.color ?? '#3b82f6')};`}
-              >
-                {detail.category}
-              </span>
-            )}
-            {detail.place_category && (
-              <span
-                class="detail-place-category-badge"
-                title={placeCategoryDescription(detail.place_category) ?? undefined}
-              >
-                {placeCategoryLabel(detail.place_category)}
-              </span>
-            )}
+            {detail.key.kind === 'route' &&
+              routeCanonicalTags(detail.tags).map((tid) => (
+                <span
+                  key={tid}
+                  class="detail-category-badge"
+                  style={`background-color: ${routeTagColor(tid)};`}
+                >
+                  {routeTagLabel(tid)}
+                </span>
+              ))}
+            {detail.key.kind === 'place' &&
+              placeCanonicalTags(detail.tags).map((tid) => (
+                <span key={tid} class="detail-place-category-badge">
+                  {placeTagLabel(tid)}
+                </span>
+              ))}
             <p class="detail-summary">{detail.summary}</p>
             {(detail.key.kind === 'route' || detail.key.kind === 'place') && (
               <EngagementActionBar

@@ -5,7 +5,7 @@
   "summary": "Texas' oldest continuously operating dance hall (built 1878) — original wood floor, no air conditioning by design, live music nearly every night and much of it free.",
   "body_markdown": "Built in 1878, Gruene Hall is Texas' oldest continuously operating dance hall — original wood floor, screened windows, and no air conditioning, by design. Live music plays nearly every night, much of it free, in a room where generations of Texans learned to two-step. The hall anchors the Gruene historic district on the Guadalupe, all brick storefronts and river shade. Ride in for an afternoon show, walk the district, and hear the band the way it sounded a hundred years ago.\n\nPractical notes: Open daily from 11 AM; big-name shows are ticketed and sell out; Gruene historic district parking fills on weekends.",
   "tags": [
-    "stop",
+    "stops",
     "new-braunfels",
     "ice-house-or-store"
   ],
@@ -20,7 +20,6 @@
   "related": [],
   "updated_on": "2026-11-27",
   "author_note": null,
-  "place_category": "stop",
   "coordinates": [
     -98.10444,
     29.73833

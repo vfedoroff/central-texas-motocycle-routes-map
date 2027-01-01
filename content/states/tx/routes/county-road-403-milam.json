@@ -4,7 +4,9 @@
   "title": "County Road 403 (Milam County)",
   "summary": "Short confirmed-gravel stretch of Milam CR 403 from FM 437.",
   "body_markdown": "A short stretch running from FM 437, just west of CR 402.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.80045/-97.26894) both show it, and the road is one of roughly 95 miles of gravel around Granger Lake. Flat farm grid. On its own it is a connector; pair it with CR 402 and you get this link west plus more creek crossings than anywhere else in the network, over on CR 402.",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TxDOT Roadbed Surface layer — segment CR16600403 (gravel)",
@@ -21,7 +23,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 1.7,
   "waypoints": [

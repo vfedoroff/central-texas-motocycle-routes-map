@@ -4,13 +4,14 @@
   "title": "Austin to Llano - Hill Country Blast",
   "summary": "Full-day Hill Country loop connecting Lake Travis, Llano granite country, and Inks Lake with the tight canyon curves of Cow Creek Road and Lime Creek Road.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Twisties & Canyons",
   "color": "#9F1239",
   "distance_mi": 179.7,
   "waypoints": [

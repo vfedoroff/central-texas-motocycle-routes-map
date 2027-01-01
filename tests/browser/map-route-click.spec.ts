@@ -15,7 +15,7 @@ test('route under the location marker remains selectable after clearing filters'
   await panel.locator('.btn-toggle-filters').click();
   await panel.locator('.btn-near-me').click();
   await expect(panel.locator('.btn-near-me')).toHaveClass(/is-active/);
-  await panel.locator('.cat-pill', { hasText: 'Twisties' }).click();
+  await panel.locator('.inline-category-pills .cat-pill', { hasText: 'Dirt' }).click();
   await panel.locator('.btn-clear-filters').first().click();
   await expect(panel.locator('.btn-near-me')).not.toHaveClass(/is-active/);
   await panel.locator('.btn-toggle-filters').click();

@@ -17,37 +17,37 @@ const sampleIndex: CatalogIndex = {
       key: { kind: 'route', id: 'sisters' },
       title: 'Three Twisted Sisters',
       summary: 'Classic canyon loop',
-      search_text: 'three twisted sisters rm 337 leakey',
+      tags: ['paved'],
+      search_text: 'three twisted sisters rm 337 leakey paved',
       bounds: [-99.9, 29.6, -99.5, 29.9],
-      category: 'Twisties & Canyons',
       distance_mi: 174,
     },
     {
       key: { kind: 'route', id: 'lime-creek' },
       title: 'Lime Creek Loop',
       summary: 'Short lake twisties',
-      search_text: 'lime creek lake travis austin',
+      tags: ['paved'],
+      search_text: 'lime creek lake travis austin paved',
       bounds: [-98.0, 30.4, -97.8, 30.5],
-      category: 'Twisties & Canyons',
       distance_mi: 26.7,
     },
     {
-      key: { kind: 'route', id: 'unmeasured' },
-      title: 'Alpha Unmeasured',
+      key: { kind: 'route', id: 'dirt-run' },
+      title: 'Alpha Dirt Run',
       summary: 'Missing distance',
-      search_text: 'alpha unmeasured',
+      tags: ['dirt'],
+      search_text: 'alpha dirt run',
       bounds: [-98.5, 30.0, -98.1, 30.3],
-      category: 'Plains & Ranchlands',
       distance_mi: null,
     },
     {
       key: { kind: 'place', id: 'overlook' },
       title: 'Canyon Overlook',
       summary: 'Scenic stop',
-      search_text: 'canyon overlook vista',
+      tags: ['views'],
+      search_text: 'canyon overlook vista views',
       bounds: [-99.7, 29.7, -99.7, 29.7],
       point: [-99.7, 29.7],
-      place_category: 'viewpoint',
     },
   ],
 };
@@ -66,15 +66,15 @@ describe('search', () => {
     expect(boundsIntersect([0, 0, 1, 1], [2, 2, 3, 3])).toBe(false);
   });
 
-  it('filters by query tokens, category, mileage, and saved keys', () => {
-    const filter = { ...defaultCatalogFilter(), query: 'rm 337', categories: ['twisties & canyons'] };
+  it('filters by query tokens, tag, and saved keys', () => {
+    const filter = { ...defaultCatalogFilter(), query: 'rm 337', tags: ['paved'] };
     expect(filterSummariesWithLocation(sampleIndex, filter, null, null)).toEqual([
       { kind: 'route', id: 'sisters' },
     ]);
 
-    const mileage = { ...defaultCatalogFilter(), minDistanceMi: 20, maxDistanceMi: 40 };
-    expect(filterSummariesWithLocation(sampleIndex, mileage, null, null)).toEqual([
-      { kind: 'route', id: 'lime-creek' },
+    const dirt = { ...defaultCatalogFilter(), tags: ['dirt'] };
+    expect(filterSummariesWithLocation(sampleIndex, dirt, null, null)).toEqual([
+      { kind: 'route', id: 'dirt-run' },
     ]);
 
     const saved = { ...defaultCatalogFilter(), savedOnly: true };
@@ -87,22 +87,22 @@ describe('search', () => {
     const keys = [
       { kind: 'route' as const, id: 'sisters' },
       { kind: 'route' as const, id: 'lime-creek' },
-      { kind: 'route' as const, id: 'unmeasured' },
+      { kind: 'route' as const, id: 'dirt-run' },
     ];
     expect(sortResultKeys(sampleIndex, keys, 'distance_ascending').map((k) => k.id)).toEqual([
       'lime-creek',
       'sisters',
-      'unmeasured',
+      'dirt-run',
     ]);
     expect(sortResultKeys(sampleIndex, keys, 'distance_descending').map((k) => k.id)).toEqual([
       'sisters',
       'lime-creek',
-      'unmeasured',
+      'dirt-run',
     ]);
   });
 
-  it('filters places overlay by category and bounds', () => {
-    expect(filterPlacesOverlay(sampleIndex, 'vista', [-100, 29, -99, 30], ['viewpoint'])).toEqual([
+  it('filters places overlay by tag and bounds', () => {
+    expect(filterPlacesOverlay(sampleIndex, 'vista', [-100, 29, -99, 30], ['views'])).toEqual([
       { kind: 'place', id: 'overlook' },
     ]);
     expect(filterPlacesOverlay(sampleIndex, '', null, ['food'])).toEqual([]);

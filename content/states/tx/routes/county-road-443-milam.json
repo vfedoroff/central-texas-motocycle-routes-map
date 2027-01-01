@@ -4,7 +4,9 @@
   "title": "County Road 443 (Milam County)",
   "summary": "Confirmed gravel stretch of Milam CR 443 on the south side of the Granger Lake gravel block.",
   "body_markdown": "CR 443 is a short stretch at the south edge of the Granger gravel block, ending at CR 437.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.64155/-97.23028) both show it, and the road is one of roughly 95 miles of gravel within 15 miles of Granger Lake. One naming quirk: OpenStreetMap calls this stretch County Road 443 while TxDOT numbers it differently; this page uses the posted name. Flat farm grid, no creek crossings. A link in the network, not a destination.",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TxDOT Roadbed Surface layer — segment CR16600164 (gravel)",
@@ -21,7 +23,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 2.5,
   "waypoints": [

@@ -10,7 +10,6 @@
   "id": "telegraph-store-and-post-office",
   "photos": [],
   "photos_url": "https://www.google.com/search?tbm=isch&q=Telegraph+Store+and+Post+Office+Texas",
-  "place_category": "history",
   "related": [],
   "schema_version": 1,
   "sources": [
@@ -27,7 +26,7 @@
   ],
   "summary": "Ghost-town store, post office and gas station in one building on US 377 SW of Junction — it did everything from 1900 to 2009; THC marker No. 5219.",
   "tags": [
-    "history",
+    "landmarks",
     "junction"
   ],
   "title": "Telegraph Store and Post Office",

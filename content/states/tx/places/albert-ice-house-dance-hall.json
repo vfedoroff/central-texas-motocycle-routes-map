@@ -5,7 +5,7 @@
   "summary": "A 1922 dance hall and ice-house beer garden under a giant oak in a near-ghost town founded by Albert Luckenbach — live music Wed–Sun and a food truck Thu–Sun.",
   "body_markdown": "Albert is a near-ghost town founded by Albert Luckenbach, and its 1922 dance hall and ice house are the town's living room. A giant oak shades the beer garden, live music runs Wednesday through Sunday, and a food truck feeds the crowd late in the week. There is not much else in Albert — that is the charm. From Stonewall it is a short hop, and the hall pairs naturally with a Luckenbach run for a full dance-hall double.\n\nPractical notes: Closed Mon–Tue; the rest of the \"town\" is private land — stay in the venue grounds.",
   "tags": [
-    "stop",
+    "stops",
     "albert",
     "ice-house-or-store"
   ],
@@ -20,7 +20,6 @@
   "related": [],
   "updated_on": "2026-11-27",
   "author_note": null,
-  "place_category": "stop",
   "coordinates": [
     -98.6017,
     30.1939

@@ -4,13 +4,14 @@
   "title": "Oakalla & Berry Creek Valley Run",
   "summary": "Relaxed rural cruise through the agricultural valleys and rolling hills between Burnet and Oakalla.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Plains & Ranchlands",
   "color": "#5B21B6",
   "distance_mi": 35.5,
   "waypoints": [

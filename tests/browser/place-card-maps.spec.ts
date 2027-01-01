@@ -6,9 +6,9 @@ test('place card Maps link opens separately without selecting the card', async (
     const index = await response.json();
     index.objects = [{
       key: { kind: 'place', id: 'test-lakeside-stop' },
-      title: 'Test Lakeside Stop', summary: 'A lakeside stop.', tags: [],
+      title: 'Test Lakeside Stop', summary: 'A lakeside stop.', tags: ['stops'],
       search_text: 'test lakeside stop', bounds: [-97.65, 31.01, -97.65, 31.01],
-      point: [-97.65, 31.01], place_category: 'stop',
+      point: [-97.65, 31.01],
       page_url: '/places/test-lakeside-stop/', detail_url: '/data/places/test-lakeside-stop.json',
     }];
     await route.fulfill({ response, json: index });
@@ -45,9 +45,9 @@ test('place details offer Maps listing and directions as separate actions', asyn
     const index = await response.json();
     index.objects = [{
       key: { kind: 'place', id: 'test-lakeside-stop' },
-      title: 'Test Lakeside Stop', summary: 'A lakeside stop.', tags: [],
+      title: 'Test Lakeside Stop', summary: 'A lakeside stop.', tags: ['stops'],
       search_text: 'test lakeside stop', bounds: [-97.65, 31.01, -97.65, 31.01],
-      point: [-97.65, 31.01], place_category: 'stop',
+      point: [-97.65, 31.01],
       page_url: '/places/test-lakeside-stop/', detail_url: '/data/places/test-lakeside-stop.json',
     }];
     await route.fulfill({ response, json: index });
@@ -55,9 +55,9 @@ test('place details offer Maps listing and directions as separate actions', asyn
   await page.route('**/data/places/test-lakeside-stop.json', (route) => route.fulfill({ json: {
     schema_version: 1, key: { kind: 'place', id: 'test-lakeside-stop' },
     title: 'Test Lakeside Stop', summary: 'A lakeside stop.', body_html: '',
-    tags: [], sources: [], photos: [], related: [], stops: [], nearby_places: [],
+    tags: ['stops'], sources: [], photos: [], related: [], stops: [], nearby_places: [],
     bounds: [-97.65, 31.01, -97.65, 31.01], coordinates: [-97.65, 31.01],
-    place_category: 'stop', navigation_links: [{
+    navigation_links: [{
       label: 'Directions to Test Lakeside Stop',
       url: 'https://www.google.com/maps/dir/?api=1&destination=31.01,-97.65', mode: 'destination',
     }],
@@ -93,7 +93,7 @@ test('Places has its own location action and optional nearby road paths', async 
     const index = await response.json();
     const base = index.objects.find((o: any) => o.key.kind === 'route');
     index.objects = [
-      { key: { kind: 'place', id: 'test-stop' }, title: 'Test Stop', summary: 'Stop', tags: [], search_text: 'test stop', bounds: [-97.65,31.01,-97.65,31.01], point: [-97.65,31.01], place_category: 'stop', page_url: '/places/test-stop/', detail_url: '/data/places/test-stop.json' },
+      { key: { kind: 'place', id: 'test-stop' }, title: 'Test Stop', summary: 'Stop', tags: ['stops'], search_text: 'test stop', bounds: [-97.65,31.01,-97.65,31.01], point: [-97.65,31.01], page_url: '/places/test-stop/', detail_url: '/data/places/test-stop.json' },
       { ...base, key: { kind: 'route', id: 'near-road' }, bounds: [-97.7,31.01,-97.6,31.01], color: '#123456', geometry_url: '/near-road.geojson', overview_url: '/near-road.geojson' },
       { ...base, key: { kind: 'route', id: 'far-road' }, bounds: [-97.7,30.9,-97.6,31.1], color: '#654321', geometry_url: '/far-road.geojson', overview_url: '/far-road.geojson' },
     ];

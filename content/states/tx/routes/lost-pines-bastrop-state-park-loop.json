@@ -4,13 +4,14 @@
   "title": "Lost Pines & Bastrop State Park Loop",
   "summary": "Forested ride through the loblolly pine canopy of Park Road 1 connecting Bastrop and Buescher State Parks.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Plains & Ranchlands",
   "color": "#4338CA",
   "distance_mi": 27.8,
   "waypoints": [

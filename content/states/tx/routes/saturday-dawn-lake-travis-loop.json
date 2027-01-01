@@ -4,13 +4,14 @@
   "title": "Saturday Dawn Lake Travis Loop",
   "summary": "Brisk morning loop around the southern rim of Lake Travis and Cypress Mill, taking in ridge vistas and lake crossings.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Lakes & Rivers",
   "color": "#A21CAF",
   "distance_mi": 99,
   "waypoints": [

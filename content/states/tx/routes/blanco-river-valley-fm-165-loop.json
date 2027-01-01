@@ -4,13 +4,14 @@
   "title": "Blanco River Valley & FM 165 Loop",
   "summary": "Scenic river valley ride tracing the Blanco River corridor between Wimberley and Blanco with sweeping hill country vistas.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Lakes & Rivers",
   "color": "#C2410C",
   "distance_mi": 70.6,
   "waypoints": [

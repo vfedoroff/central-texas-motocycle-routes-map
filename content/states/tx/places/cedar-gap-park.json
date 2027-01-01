@@ -5,6 +5,7 @@
   "summary": "A free stop on Stillhouse Hollow Lake with parking, lake views, and a restroom.",
   "body_markdown": "Cedar Gap Park is operated by the US Army Corps of Engineers on the north side of Stillhouse Hollow Lake. Access is free, with parking, lake views, a boat ramp, and a vault restroom.",
   "tags": [
+    "stops",
     "lake-view",
     "parking",
     "restroom",
@@ -26,7 +27,6 @@
   ],
   "updated_on": "2026-10-09",
   "author_note": null,
-  "place_category": "stop",
   "coordinates": [
     -97.650412,
     31.014464

@@ -4,13 +4,14 @@
   "title": "The Three Twisted Sisters",
   "summary": "Texas's premier motorcycling destination featuring steep canyon climbs, hairpins, and cliffside drops on RRs 335, 336, and 337.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Twisties & Canyons",
   "color": "#7E22CE",
   "distance_mi": 174,
   "waypoints": [

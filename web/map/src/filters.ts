@@ -1,59 +1,12 @@
 import { haversineDistanceMi } from './nearMe';
-import type { CatalogSummary, Coordinate } from './types';
 import {
-  type DistanceBucket,
-  type RadiusMi,
-  type RideCharacter,
-  type SurfaceFilter,
-} from './urlState';
-
-export const DISTANCE_BUCKET_OPTIONS: readonly { value: DistanceBucket; label: string }[] = [
-  { value: 'lt50', label: 'Under 50 mi' },
-  { value: '50-100', label: '50–100 mi' },
-  { value: '100-200', label: '100–200 mi' },
-  { value: '200p', label: '200+ mi' },
-];
-
-export const RIDE_CHARACTER_OPTIONS: readonly { value: RideCharacter; label: string }[] = [
-  { value: 'twisty', label: 'Twisty' },
-  { value: 'technical', label: 'Technical' },
-  { value: 'flowing', label: 'Flowing' },
-  { value: 'cruising', label: 'Cruising' },
-];
-
-export const SURFACE_OPTIONS: readonly { value: SurfaceFilter; label: string }[] = [
-  { value: 'paved', label: 'Paved' },
-  { value: 'dirt', label: 'Dirt' },
-];
-
-export function matchesDistanceBucket(distanceMi: number | null | undefined, bucket: DistanceBucket): boolean {
-  if (distanceMi == null || !Number.isFinite(distanceMi)) return false;
-  switch (bucket) {
-    case 'lt50':
-      return distanceMi < 50;
-    case '50-100':
-      return distanceMi >= 50 && distanceMi < 100;
-    case '100-200':
-      return distanceMi >= 100 && distanceMi < 200;
-    case '200p':
-      return distanceMi >= 200;
-  }
-}
-
-export function deriveSurfaceKind(summary: {
-  surface_kind?: string | null;
-  category?: string | null;
-  safety?: { unpaved_mi?: number | null } | null;
-  distance_mi?: number | null;
-}): SurfaceFilter {
-  if (summary.surface_kind === 'dirt') return 'dirt';
-  if (summary.surface_kind === 'paved') return 'paved';
-  if ((summary.category ?? '').toLowerCase().includes('dirt')) return 'dirt';
-  const unp = summary.safety?.unpaved_mi;
-  const dist = summary.distance_mi;
-  if (unp != null && dist != null && dist > 0 && unp / dist >= 0.25) return 'dirt';
-  return 'paved';
-}
+  PLACE_TAG_OPTIONS,
+  ROUTE_TAG_OPTIONS,
+  placeCanonicalTags,
+  routeCanonicalTags,
+} from './tags';
+import type { CatalogSummary, Coordinate } from './types';
+import type { RadiusMi } from './urlState';
 
 export function normalizePlaceTown(address?: string | null): string | null {
   if (!address) return null;
@@ -72,9 +25,7 @@ export function normalizePlaceTown(address?: string | null): string | null {
 
 export interface UnifiedRouteCriteria {
   query?: string;
-  distBucket?: DistanceBucket | null;
-  characters?: RideCharacter[];
-  surface?: SurfaceFilter | null;
+  tags?: string[];
   origin?: Coordinate | null;
   radiusMi?: RadiusMi | null;
   state?: string | null;
@@ -82,8 +33,7 @@ export interface UnifiedRouteCriteria {
 
 export interface UnifiedPlaceCriteria {
   query?: string;
-  placeCategories?: string[];
-  town?: string | null;
+  tags?: string[];
   origin?: Coordinate | null;
   radiusMi?: RadiusMi | null;
   state?: string | null;
@@ -114,17 +64,12 @@ export function filterRoutes(
   routes: CatalogSummary[],
   criteria: UnifiedRouteCriteria,
 ): CatalogSummary[] {
+  const required = criteria.tags?.map((t) => t.toLowerCase()) ?? [];
   const matched = routes.filter((r) => {
     if (!matchesTokens(r.search_text, criteria.query)) return false;
-    if (criteria.distBucket && !matchesDistanceBucket(r.distance_mi, criteria.distBucket)) {
-      return false;
-    }
-    if (criteria.characters && criteria.characters.length > 0) {
-      const lvl = r.curviness?.level?.toLowerCase() as RideCharacter | undefined;
-      if (!lvl || !criteria.characters.includes(lvl)) return false;
-    }
-    if (criteria.surface) {
-      if (deriveSurfaceKind(r) !== criteria.surface) return false;
+    if (required.length > 0) {
+      const rTags = routeCanonicalTags(r.tags);
+      if (!required.every((t) => rTags.includes(t))) return false;
     }
     if (criteria.state) {
       const target = criteria.state.toLowerCase();
@@ -148,17 +93,14 @@ export function filterPlaces(
   places: CatalogSummary[],
   criteria: UnifiedPlaceCriteria,
 ): CatalogSummary[] {
+  const required = criteria.tags?.map((t) => t.toLowerCase()) ?? [];
   const matched = places.filter((p) => {
     if (!matchesTokens(`${p.search_text} ${p.address ?? ''} ${p.town ?? ''}`, criteria.query)) {
       return false;
     }
-    if (criteria.placeCategories && criteria.placeCategories.length > 0) {
-      const cat = (p.place_category ?? '').toLowerCase();
-      if (!criteria.placeCategories.some((c) => c.toLowerCase() === cat)) return false;
-    }
-    if (criteria.town) {
-      const t = (p.town ?? normalizePlaceTown(p.address) ?? '').toLowerCase();
-      if (t !== criteria.town.toLowerCase()) return false;
+    if (required.length > 0) {
+      const pTags = placeCanonicalTags(p.tags);
+      if (!required.every((t) => pTags.includes(t))) return false;
     }
     if (criteria.state) {
       const target = criteria.state.toLowerCase();
@@ -181,25 +123,30 @@ export function filterPlaces(
 export interface CountedOption<T extends string = string> {
   value: T;
   label: string;
+  color?: string;
   count: number;
   disabled: boolean;
 }
 
-export function countRouteOptions(
+export function countRouteTagOptions(
   routes: CatalogSummary[],
   criteria: UnifiedRouteCriteria,
-) {
-  const distOptions: CountedOption<DistanceBucket>[] = DISTANCE_BUCKET_OPTIONS.map((opt) => {
-    const count = filterRoutes(routes, { ...criteria, distBucket: opt.value }).length;
-    return { ...opt, count, disabled: count === 0 };
+): CountedOption[] {
+  return ROUTE_TAG_OPTIONS.map((opt) => {
+    const count = filterRoutes(routes, { ...criteria, tags: [opt.id] }).length;
+    return { value: opt.id, label: opt.label, color: opt.color, count, disabled: count === 0 };
   });
-  const charOptions: CountedOption<RideCharacter>[] = RIDE_CHARACTER_OPTIONS.map((opt) => {
-    const count = filterRoutes(routes, { ...criteria, characters: [opt.value] }).length;
-    return { ...opt, count, disabled: count === 0 };
+}
+
+export function countPlaceTagOptions(
+  places: CatalogSummary[],
+  criteria: UnifiedPlaceCriteria,
+): CountedOption[] {
+  return PLACE_TAG_OPTIONS.map((opt) => {
+    const nextTags = criteria.tags?.includes(opt.id)
+      ? criteria.tags
+      : [...(criteria.tags ?? []), opt.id];
+    const count = filterPlaces(places, { ...criteria, tags: nextTags }).length;
+    return { value: opt.id, label: opt.label, color: opt.color, count, disabled: count === 0 };
   });
-  const surfaceOptions: CountedOption<SurfaceFilter>[] = SURFACE_OPTIONS.map((opt) => {
-    const count = filterRoutes(routes, { ...criteria, surface: opt.value }).length;
-    return { ...opt, count, disabled: count === 0 };
-  });
-  return { distOptions, charOptions, surfaceOptions };
 }

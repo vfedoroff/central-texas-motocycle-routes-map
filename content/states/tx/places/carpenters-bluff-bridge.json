@@ -10,7 +10,6 @@
   "id": "carpenters-bluff-bridge",
   "photos": [],
   "photos_url": "https://www.google.com/search?tbm=isch&q=Carpenter%27s+Bluff+Bridge+Texas",
-  "place_category": "landmark",
   "related": [],
   "schema_version": 1,
   "sources": [
@@ -22,7 +21,7 @@
   ],
   "summary": "1910 railroad truss bridge over the Red River at Denison — later a one-lane car bridge, now pedestrian-only beside its modern replacement; THC marker No. 12812.",
   "tags": [
-    "landmark",
+    "landmarks",
     "denison"
   ],
   "title": "Carpenter's Bluff Bridge",

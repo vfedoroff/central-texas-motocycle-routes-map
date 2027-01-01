@@ -28,9 +28,9 @@ test.describe('catalog analytics', () => {
     await panel.locator('.btn-back-to-results').click();
 
     await panel.locator('.btn-toggle-filters').click();
-    const twistiesPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Twisties' });
-    if (await twistiesPill.isVisible()) {
-      await twistiesPill.click();
+    const dirtPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Dirt' });
+    if (await dirtPill.isVisible()) {
+      await dirtPill.click();
     }
 
     const searchInput = panel.locator('.input-search');
@@ -341,15 +341,15 @@ test.describe('catalog analytics', () => {
     // 5. catalog_filter_apply event
     await page.evaluate(() => { window['__gtag_calls'] = []; });
     await panel.locator('.btn-toggle-filters').click();
-    const twistiesPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Twisties' });
-    await twistiesPill.click();
+    const dirtPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Dirt' });
+    await dirtPill.click();
 
     const filterEvents = await page.evaluate(() => {
       return (window['__gtag_calls'] || []).filter((call: any[]) => call[0] === 'event' && call[1] === 'catalog_filter_apply');
     });
     expect(filterEvents).toHaveLength(1);
     expect(filterEvents[0][2]).toEqual({
-      category: 'Twisties & Canyons',
+      category: 'dirt',
     });
 
     // 6. catalog_search_empty event

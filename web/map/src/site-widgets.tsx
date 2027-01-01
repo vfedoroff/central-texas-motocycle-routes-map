@@ -25,10 +25,10 @@ import {
 } from './engagement/store';
 import type { EntityKind } from './engagement/types';
 import {
-  countRouteOptions,
+  countPlaceTagOptions,
+  countRouteTagOptions,
   filterPlaces,
   filterRoutes,
-  normalizePlaceTown,
   summaryDistanceMi,
 } from './filters';
 import {
@@ -37,14 +37,16 @@ import {
   lookupZipInTable,
   requestBrowserLocation,
 } from './nearMe';
-import { formatRideTime, placeCategoryLabel, stripMarkdownInline } from './text';
+import {
+  formatPlaceTagLabels,
+  primaryRouteTag,
+  routeTagLabel,
+} from './tags';
+import { formatRideTime, stripMarkdownInline } from './text';
 import type { CatalogSummary, Coordinate } from './types';
 import {
-  type DistanceBucket,
   RADIUS_OPTIONS_MI,
   type RadiusMi,
-  type RideCharacter,
-  type SurfaceFilter,
   buildMapHref,
   parseMapUrlState,
   serializeMapUrlParams,
@@ -282,15 +284,11 @@ function DirectoryPagination({
 function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[] }) {
   const initial = useMemo(() => parseMapUrlState(window.location.search), []);
   const [query, setQuery] = useState(initial.query);
-  const [zipInput, setZipInput] = useState(initial.zip ?? '');
   const [activeZip, setActiveZip] = useState<string | null>(initial.zip);
   const [origin, setOrigin] = useState<Coordinate | null>(initial.near);
   const [radiusMi, setRadiusMi] = useState<RadiusMi>(initial.radiusMi ?? 50);
-  const [distBucket, setDistBucket] = useState<DistanceBucket | null>(initial.distBucket);
-  const [characters, setCharacters] = useState<RideCharacter[]>(initial.characters);
-  const [surface, setSurface] = useState<SurfaceFilter | null>(initial.surface);
+  const [tags, setTags] = useState<string[]>(initial.tags);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const [page, setPage] = useState(() => parsePageFromPath('/routes'));
   const didMountRef = useRef(false);
   const PAGE_SIZE = 24;
@@ -318,9 +316,7 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
       zip: activeZip,
       near: !activeZip ? origin : null,
       radiusMi: origin ? radiusMi : null,
-      distBucket,
-      characters,
-      surface,
+      tags,
     });
     const qs = params.toString();
     const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
@@ -333,23 +329,19 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
         zip: activeZip,
         near: !activeZip ? origin : null,
         radiusMi: origin ? radiusMi : null,
-        distBucket,
-        characters,
-        surface,
+        tags,
       });
     }
-  }, [query, activeZip, origin, radiusMi, distBucket, characters, surface]);
+  }, [query, activeZip, origin, radiusMi, tags]);
 
   const criteria = useMemo(
     () => ({
       query,
-      distBucket,
-      characters,
-      surface,
+      tags,
       origin,
       radiusMi: origin ? radiusMi : null,
     }),
-    [query, distBucket, characters, surface, origin, radiusMi],
+    [query, tags, origin, radiusMi],
   );
 
   const filtered = useMemo(
@@ -359,8 +351,8 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const slice = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const counts = useMemo(
-    () => countRouteOptions(initialRoutes, criteria),
+  const tagOptions = useMemo(
+    () => countRouteTagOptions(initialRoutes, criteria),
     [initialRoutes, criteria],
   );
   const lastEmptyQueryRef = useRef<string | null>(null);
@@ -379,8 +371,8 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
     return () => window.clearTimeout(timer);
   }, [query, filtered.length]);
 
-  const handleZip = async (raw?: string) => {
-    const z = (raw ?? zipInput).trim();
+  const handleZip = async (raw: string) => {
+    const z = raw.trim();
     if (!isValidZipFormat(z)) {
       setStatusMsg('Enter a 5-digit Texas ZIP code (for example, 78701).');
       return;
@@ -413,19 +405,14 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
 
   const clearAll = () => {
     setQuery('');
-    setZipInput('');
     setActiveZip(null);
     setOrigin(null);
     setRadiusMi(50);
-    setDistBucket(null);
-    setCharacters([]);
-    setSurface(null);
+    setTags([]);
     setStatusMsg(null);
   };
 
-  const hasFilters = Boolean(
-    query.trim() || origin || distBucket || characters.length > 0 || surface,
-  );
+  const hasFilters = Boolean(query.trim() || origin || tags.length > 0);
 
   return (
     <div>
@@ -434,12 +421,11 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
           <input
             type="search"
             class="directory-search-input"
-            placeholder="Search rides by name, road (1431, RM 337), or enter a TX ZIP…"
+            placeholder="Search rides by name, road (1431), town, or TX ZIP…"
             value={query}
             onInput={(e) => {
               const v = (e.currentTarget as HTMLInputElement).value;
               if (/^\d{5}$/.test(v.trim())) {
-                setZipInput(v.trim());
                 setQuery('');
                 handleZip(v.trim());
               } else {
@@ -449,173 +435,63 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
           />
           <button
             type="button"
-            class="btn btn-secondary dir-mobile-filters-btn"
-            onClick={() => setSheetOpen((v) => !v)}
+            class={origin ? 'btn btn-secondary dir-near-btn is-active' : 'btn btn-secondary dir-near-btn'}
+            aria-pressed={origin ? 'true' : 'false'}
+            onClick={() => {
+              if (origin) {
+                setOrigin(null);
+                setActiveZip(null);
+                setStatusMsg(null);
+              } else {
+                handleLocate();
+              }
+            }}
           >
-            Filters{hasFilters ? ' •' : ''}
+            {origin ? `${activeZip ? `ZIP ${activeZip}` : `Near me · ${radiusMi} mi`} ✕` : 'Near me'}
           </button>
-          <span class="directory-count" aria-live="polite">
-            Showing {filtered.length} of {initialRoutes.length} · Page {safePage} of {totalPages}
-          </span>
-        </div>
-
-        <div class={sheetOpen ? 'dir-filters-panel is-open' : 'dir-filters-panel'}>
-          <div class="dir-near-row">
-            <button type="button" class="btn btn-secondary" onClick={handleLocate}>
-              Near me
-            </button>
-            <form
-              class="hero-zip-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleZip();
-              }}
+          <div class="filter-tabs" role="group" aria-label="Filter rides by surface tag">
+            <button
+              type="button"
+              class={tags.length === 0 ? 'filter-tab is-active' : 'filter-tab'}
+              onClick={() => setTags([])}
             >
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={5}
-                class="hero-zip-input"
-                placeholder="TX ZIP (e.g. 78701)"
-                value={zipInput}
-                onInput={(e) => setZipInput((e.currentTarget as HTMLInputElement).value)}
-              />
-              <select
-                class="hero-radius-select"
-                value={radiusMi}
-                onChange={(e) =>
-                  setRadiusMi(Number((e.currentTarget as HTMLSelectElement).value) as RadiusMi)
-                }
-              >
-                {RADIUS_OPTIONS_MI.map((r) => (
-                  <option key={r} value={r}>
-                    {r} mi
-                  </option>
-                ))}
-              </select>
-              <button type="submit" class="btn btn-secondary">
-                Go
-              </button>
-            </form>
-          </div>
-          {statusMsg && (
-            <p class="hero-near-me-status" role="status">
-              {statusMsg} <a href="/map/">Explore the Central Texas map</a>
-            </p>
-          )}
-
-          <div class="dir-filter-groups">
-            <div class="filter-tabs" role="group" aria-label="Distance">
-              {counts.distOptions.map((opt) => {
-                const active = distBucket === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    disabled={opt.disabled && !active}
-                    class={active ? 'filter-tab is-active' : 'filter-tab'}
-                    onClick={() => {
-                      if (!active) trackFilterApply(`distance:${opt.value}`);
-                      setDistBucket(active ? null : opt.value);
-                    }}
-                  >
-                    {opt.label} ({opt.count})
-                  </button>
-                );
-              })}
-            </div>
-            <div class="filter-tabs" role="group" aria-label="Ride character">
-              {counts.charOptions.map((opt) => {
-                const active = characters.includes(opt.value);
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    disabled={opt.disabled && !active}
-                    class={active ? 'filter-tab is-active' : 'filter-tab'}
-                    onClick={() => {
-                      if (!active) trackFilterApply(`character:${opt.value}`);
-                      setCharacters(
-                        active
-                          ? characters.filter((c) => c !== opt.value)
-                          : [...characters, opt.value],
-                      );
-                    }}
-                  >
-                    {opt.label} ({opt.count})
-                  </button>
-                );
-              })}
-            </div>
-            <div class="filter-tabs" role="group" aria-label="Surface">
-              {counts.surfaceOptions.map((opt) => {
-                const active = surface === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    disabled={opt.disabled && !active}
-                    class={active ? 'filter-tab is-active' : 'filter-tab'}
-                    onClick={() => {
-                      if (!active) trackFilterApply(`surface:${opt.value}`);
-                      setSurface(active ? null : opt.value);
-                    }}
-                  >
-                    {opt.label} ({opt.count})
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {hasFilters && (
-            <div class="dir-active-chips">
-              {origin && (
+              All ({initialRoutes.length})
+            </button>
+            {tagOptions.map((opt) => {
+              const active = tags.includes(opt.value);
+              return (
                 <button
+                  key={opt.value}
                   type="button"
-                  class="chip-active-category"
+                  disabled={opt.disabled && !active}
+                  class={active ? 'filter-tab is-active' : 'filter-tab'}
                   onClick={() => {
-                    setOrigin(null);
-                    setActiveZip(null);
+                    if (!active) trackFilterApply(`tag:${opt.value}`);
+                    setTags(active ? [] : [opt.value]);
                   }}
                 >
-                  {activeZip ? `ZIP ${activeZip}` : 'Near me'} ({radiusMi} mi) ✕
+                  {opt.label} ({opt.count})
                 </button>
-              )}
-              {distBucket && (
-                <button
-                  type="button"
-                  class="chip-active-category"
-                  onClick={() => setDistBucket(null)}
-                >
-                  {counts.distOptions.find((o) => o.value === distBucket)?.label} ✕
-                </button>
-              )}
-              {characters.map((ch) => (
-                <button
-                  key={ch}
-                  type="button"
-                  class="chip-active-category"
-                  onClick={() => setCharacters(characters.filter((c) => c !== ch))}
-                >
-                  {counts.charOptions.find((o) => o.value === ch)?.label} ✕
-                </button>
-              ))}
-              {surface && (
-                <button
-                  type="button"
-                  class="chip-active-category"
-                  onClick={() => setSurface(null)}
-                >
-                  {surface === 'dirt' ? 'Dirt' : 'Paved'} ✕
-                </button>
-              )}
-              <button type="button" class="chip-clear-all" onClick={clearAll}>
-                Clear all
+              );
+            })}
+          </div>
+          <div class="dir-count-wrap">
+            <span class="directory-count" aria-live="polite">
+              Showing {filtered.length} of {initialRoutes.length} · Page {safePage} of {totalPages}
+            </span>
+            {hasFilters && (
+              <button type="button" class="dir-reset-btn" onClick={clearAll}>
+                Reset
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+
+        {statusMsg && (
+          <p class="hero-near-me-status" role="status">
+            {statusMsg} <a href="/map/">Explore the Central Texas map</a>
+          </p>
+        )}
       </div>
 
       {filtered.length === 0 ? (
@@ -674,7 +550,7 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
                   )}
                   <div class="route-card-body">
                     <div class="route-card-meta">
-                      <span>{route.category}</span>
+                      <span>{routeTagLabel(primaryRouteTag(route.tags, route.surface_kind))}</span>
                       {distFromOrigin !== null && (
                         <span class="badge badge-distance-away">
                           {distFromOrigin.toFixed(1)} mi away
@@ -749,12 +625,10 @@ interface DirPlaceItem extends CatalogSummary {
 function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[] }) {
   const initial = useMemo(() => parseMapUrlState(window.location.search), []);
   const [query, setQuery] = useState(initial.query);
-  const [zipInput, setZipInput] = useState(initial.zip ?? '');
   const [activeZip, setActiveZip] = useState<string | null>(initial.zip);
   const [origin, setOrigin] = useState<Coordinate | null>(initial.near);
   const [radiusMi, setRadiusMi] = useState<RadiusMi>(initial.radiusMi ?? 50);
-  const [cats, setCats] = useState<string[]>(initial.placeCategories);
-  const [town, setTown] = useState<string | null>(initial.town);
+  const [tags, setTags] = useState<string[]>(initial.tags);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [page, setPage] = useState(() => parsePageFromPath('/places'));
   const didMountRef = useRef(false);
@@ -784,8 +658,7 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
       zip: activeZip,
       near: !activeZip ? origin : null,
       radiusMi: origin ? radiusMi : null,
-      placeCategories: cats,
-      town,
+      tags,
     });
     const qs = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
@@ -797,62 +670,31 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
         zip: activeZip,
         near: !activeZip ? origin : null,
         radiusMi: origin ? radiusMi : null,
-        placeCategories: cats,
-        town,
+        tags,
       });
     }
-  }, [query, activeZip, origin, radiusMi, cats, town]);
+  }, [query, activeZip, origin, radiusMi, tags]);
 
-  const catOptions = useMemo(() => {
-    const all = Array.from(
-      new Set(
-        initialPlaces
-          .map((p) => (p.place_category ?? '').toLowerCase())
-          .filter(Boolean),
-      ),
-    ).sort();
-    return all.map((c) => {
-      const count = filterPlaces(initialPlaces, {
+  const tagOptions = useMemo(
+    () =>
+      countPlaceTagOptions(initialPlaces, {
         query,
-        placeCategories: [c],
-        town,
+        tags,
         origin,
         radiusMi: origin ? radiusMi : null,
-      }).length;
-      return { value: c, label: placeCategoryLabel(c), count, disabled: count === 0 };
-    });
-  }, [initialPlaces, query, town, origin, radiusMi]);
-
-  const townOptions = useMemo(() => {
-    const set = new Set<string>();
-    for (const p of initialPlaces) {
-      const t = p.town ?? normalizePlaceTown(p.address);
-      if (t) set.add(t);
-    }
-    return Array.from(set)
-      .sort((a, b) => a.localeCompare(b))
-      .map((t) => {
-        const count = filterPlaces(initialPlaces, {
-          query,
-          placeCategories: cats,
-          town: t,
-          origin,
-          radiusMi: origin ? radiusMi : null,
-        }).length;
-        return { value: t, label: t, count, disabled: count === 0 };
-      });
-  }, [initialPlaces, query, cats, origin, radiusMi]);
+      }),
+    [initialPlaces, query, tags, origin, radiusMi],
+  );
 
   const filtered = useMemo(
     () =>
       filterPlaces(initialPlaces, {
         query,
-        placeCategories: cats,
-        town,
+        tags,
         origin,
         radiusMi: origin ? radiusMi : null,
       }) as DirPlaceItem[],
-    [initialPlaces, query, cats, town, origin, radiusMi],
+    [initialPlaces, query, tags, origin, radiusMi],
   );
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -873,8 +715,8 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
     return () => window.clearTimeout(timer);
   }, [query, filtered.length]);
 
-  const handleZip = async (raw?: string) => {
-    const z = (raw ?? zipInput).trim();
+  const handleZip = async (raw: string) => {
+    const z = raw.trim();
     if (!isValidZipFormat(z)) {
       setStatusMsg('Enter a 5-digit Texas ZIP code (for example, 78701).');
       return;
@@ -907,16 +749,14 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
 
   const clearAll = () => {
     setQuery('');
-    setZipInput('');
     setActiveZip(null);
     setOrigin(null);
     setRadiusMi(50);
-    setCats([]);
-    setTown(null);
+    setTags([]);
     setStatusMsg(null);
   };
 
-  const hasFilters = Boolean(query.trim() || origin || cats.length > 0 || town);
+  const hasFilters = Boolean(query.trim() || origin || tags.length > 0);
 
   return (
     <div>
@@ -930,7 +770,6 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
             onInput={(e) => {
               const v = (e.currentTarget as HTMLInputElement).value;
               if (/^\d{5}$/.test(v.trim())) {
-                setZipInput(v.trim());
                 setQuery('');
                 handleZip(v.trim());
               } else {
@@ -938,75 +777,50 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
               }
             }}
           />
-          <span class="directory-count" aria-live="polite">
-            {filtered.length} stops · Page {page} of {totalPages}
-          </span>
+          <button
+            type="button"
+            class={origin ? 'btn btn-secondary dir-near-btn is-active' : 'btn btn-secondary dir-near-btn'}
+            aria-pressed={origin ? 'true' : 'false'}
+            onClick={() => {
+              if (origin) {
+                setOrigin(null);
+                setActiveZip(null);
+                setStatusMsg(null);
+              } else {
+                handleLocate();
+              }
+            }}
+          >
+            {origin ? `${activeZip ? `ZIP ${activeZip}` : `Near me · ${radiusMi} mi`} ✕` : 'Near me'}
+          </button>
+          <div class="dir-count-wrap">
+            <span class="directory-count" aria-live="polite">
+              {filtered.length} stops · Page {page} of {totalPages}
+            </span>
+            {hasFilters && (
+              <button type="button" class="dir-reset-btn" onClick={clearAll}>
+                Reset
+              </button>
+            )}
+          </div>
         </div>
 
-        <div class="dir-near-row">
-          <button type="button" class="btn btn-secondary" onClick={handleLocate}>
-            Near me
-          </button>
-          <form
-            class="hero-zip-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleZip();
-            }}
-          >
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={5}
-              class="hero-zip-input"
-              placeholder="TX ZIP (e.g. 78701)"
-              value={zipInput}
-              onInput={(e) => setZipInput((e.currentTarget as HTMLInputElement).value)}
-            />
-            <select
-              class="hero-radius-select"
-              value={radiusMi}
-              onChange={(e) =>
-                setRadiusMi(Number((e.currentTarget as HTMLSelectElement).value) as RadiusMi)
-              }
-            >
-              {RADIUS_OPTIONS_MI.map((r) => (
-                <option key={r} value={r}>
-                  {r} mi
-                </option>
-              ))}
-            </select>
-            <button type="submit" class="btn btn-secondary">
-              Go
-            </button>
-          </form>
-          <select
-            class="directory-select"
-            aria-label="Filter by town"
-            value={town ?? ''}
-            onChange={(e) => {
-              const val = (e.currentTarget as HTMLSelectElement).value || null;
-              if (val) trackFilterApply(`town:${val}`);
-              setTown(val);
-            }}
-          >
-            <option value="">All towns</option>
-            {townOptions.map((opt) => (
-              <option key={opt.value} value={opt.value} disabled={opt.disabled && town !== opt.value}>
-                {opt.label} ({opt.count})
-              </option>
-            ))}
-          </select>
-        </div>
         {statusMsg && (
           <p class="hero-near-me-status" role="status">
             {statusMsg} <a href="/map/?tab=places">Explore stops on the map</a>
           </p>
         )}
 
-        <div class="filter-tabs" role="group" aria-label="Filter stops by category">
-          {catOptions.map((opt) => {
-            const active = cats.includes(opt.value);
+        <div class="filter-tabs" role="group" aria-label="Filter stops by tag">
+          <button
+            type="button"
+            class={tags.length === 0 ? 'filter-tab is-active' : 'filter-tab'}
+            onClick={() => setTags([])}
+          >
+            All ({initialPlaces.length})
+          </button>
+          {tagOptions.map((opt) => {
+            const active = tags.includes(opt.value);
             return (
               <button
                 key={opt.value}
@@ -1014,8 +828,8 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                 disabled={opt.disabled && !active}
                 class={active ? 'filter-tab is-active' : 'filter-tab'}
                 onClick={() => {
-                  if (!active) trackFilterApply(`place_category:${opt.value}`);
-                  setCats(active ? cats.filter((c) => c !== opt.value) : [...cats, opt.value]);
+                  if (!active) trackFilterApply(`tag:${opt.value}`);
+                  setTags(active ? tags.filter((t) => t !== opt.value) : [...tags, opt.value]);
                 }}
               >
                 {opt.label} ({opt.count})
@@ -1023,41 +837,6 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
             );
           })}
         </div>
-
-        {hasFilters && (
-          <div class="dir-active-chips">
-            {origin && (
-              <button
-                type="button"
-                class="chip-active-category"
-                onClick={() => {
-                  setOrigin(null);
-                  setActiveZip(null);
-                }}
-              >
-                {activeZip ? `ZIP ${activeZip}` : 'Near me'} ({radiusMi} mi) ✕
-              </button>
-            )}
-            {town && (
-              <button type="button" class="chip-active-category" onClick={() => setTown(null)}>
-                {town} ✕
-              </button>
-            )}
-            {cats.map((c) => (
-              <button
-                key={c}
-                type="button"
-                class="chip-active-category"
-                onClick={() => setCats(cats.filter((x) => x !== c))}
-              >
-                {placeCategoryLabel(c)} ✕
-              </button>
-            ))}
-            <button type="button" class="chip-clear-all" onClick={clearAll}>
-              Clear all
-            </button>
-          </div>
-        )}
       </div>
 
       {slice.length === 0 ? (
@@ -1103,7 +882,7 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
                   )}
                   <div class="place-card-body">
                     <span class="place-card-category">
-                      {placeCategoryLabel(place.place_category)}
+                      {formatPlaceTagLabels(place.tags)}
                       {distFromOrigin !== null ? ` · ${distFromOrigin.toFixed(1)} mi away` : ''}
                     </span>
                     <h2 class="place-card-title">{stripMarkdownInline(place.title)}</h2>
@@ -1562,11 +1341,9 @@ function BookmarksPageWidget() {
                       </div>
                     )}
                     <div class="route-card-body">
-                      {summary.category && (
-                        <div class="route-card-meta">
-                          <span>{summary.category}</span>
-                        </div>
-                      )}
+                      <div class="route-card-meta">
+                        <span>{routeTagLabel(primaryRouteTag(summary.tags, summary.surface_kind))}</span>
+                      </div>
                       <h3 class="route-card-title">{stripMarkdownInline(summary.title)}</h3>
                       <p class="route-card-summary">{summary.summary}</p>
                     </div>
@@ -1663,7 +1440,7 @@ function BookmarksPageWidget() {
                     )}
                     <div class="place-card-body">
                       <span class="place-card-category">
-                        {placeCategoryLabel(summary.place_category)}
+                        {formatPlaceTagLabels(summary.tags)}
                       </span>
                       <h3 class="place-card-title">{stripMarkdownInline(summary.title)}</h3>
                       {summary.town && <p class="place-card-town">{summary.town}</p>}

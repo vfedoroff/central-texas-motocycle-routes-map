@@ -4,13 +4,14 @@
   "title": "Devil's Backbone Scenic Ridge",
   "summary": "Iconic ridgeline ride along RM 32 high above the Wimberley Valley, offering dramatic limestone bluff panoramas.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Twisties & Canyons",
   "color": "#A21CAF",
   "distance_mi": 34.3,
   "waypoints": [

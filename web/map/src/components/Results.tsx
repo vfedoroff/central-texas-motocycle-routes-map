@@ -5,7 +5,14 @@ import {
 } from '../engagement/components';
 import { openSignInDialog, toggleBookmark, useEngagement } from '../engagement/store';
 import { distanceToUserMi, placeGoogleMapsUrl } from '../search';
-import { formatRideTime, placeCategoryLabel, stripMarkdownInline } from '../text';
+import {
+  placeCanonicalTags,
+  placeTagLabel,
+  primaryRouteTag,
+  routeTagColor,
+  routeTagLabel,
+} from '../tags';
+import { formatRideTime, stripMarkdownInline } from '../text';
 import {
   type CatalogSummary,
   type Coordinate,
@@ -15,21 +22,8 @@ import {
   objectKeyStr,
 } from '../types';
 
-function categoryDarkTextColor(category: string): string {
-  switch (category) {
-    case 'Twisties & Canyons':
-      return '#991b1b';
-    case 'Lakes & Rivers':
-      return '#075985';
-    case 'German Towns & Culture':
-      return '#581c87';
-    case 'Plains & Ranchlands':
-      return '#14532d';
-    case 'Dirt Roads':
-      return '#7c2d12';
-    default:
-      return '#1e293b';
-  }
+function routeTagTextColor(tagId: string): string {
+  return tagId === 'dirt' ? '#7c2d12' : '#1e3a8a';
 }
 
 function curvinessLabel(level: string): string {
@@ -352,22 +346,26 @@ export function Results(props: ResultsProps) {
                               : ''}
                           </span>
                         )}
-                        {summary.category && (
-                          <span
-                            class="badge-category"
-                            ref={(el) => {
-                              if (el) {
-                                el.setAttribute(
-                                  'style',
-                                  `background-color: ${color}20; color: ${categoryDarkTextColor(summary.category!)};`,
-                                );
-                              }
-                            }}
-                          >
-                            <span class="badge-dot" style={`background-color: ${color};`} />
-                            {summary.category}
-                          </span>
-                        )}
+                        {(() => {
+                          const rTag = primaryRouteTag(summary.tags, summary.surface_kind);
+                          const rColor = routeTagColor(rTag);
+                          return (
+                            <span
+                              class="badge-category"
+                              ref={(el) => {
+                                if (el) {
+                                  el.setAttribute(
+                                    'style',
+                                    `background-color: ${rColor}20; color: ${routeTagTextColor(rTag)};`,
+                                  );
+                                }
+                              }}
+                            >
+                              <span class="badge-dot" style={`background-color: ${rColor};`} />
+                              {routeTagLabel(rTag)}
+                            </span>
+                          );
+                        })()}
                         {distMi !== null ? (
                           <span class="badge-proximity" title="Distance from your location">
                             📍 {distMi.toFixed(1)} mi away
@@ -430,9 +428,11 @@ export function Results(props: ResultsProps) {
                       </>
                     ) : (
                       <>
-                        {summary.place_category && (
-                          <span class="badge-place">{placeCategoryLabel(summary.place_category)}</span>
-                        )}
+                        {placeCanonicalTags(summary.tags).map((tid) => (
+                          <span key={tid} class="badge-place">
+                            {placeTagLabel(tid)}
+                          </span>
+                        ))}
                         {distMi !== null ? (
                           <span class="badge-proximity" title="Distance from your location">
                             📍 {distMi.toFixed(1)} mi away

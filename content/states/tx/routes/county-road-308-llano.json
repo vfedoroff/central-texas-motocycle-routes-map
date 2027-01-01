@@ -4,7 +4,9 @@
   "title": "County Road 308 (Llano County)",
   "summary": "Gravel road in the Sandy Creek complex with five low-water fords, run by riders together with CR 315.",
   "body_markdown": "CR 308 is the middle leg of the Sandy Creek complex, and riders treat it as the on-ramp to CR 315: [TWTEX day-trip reports](https://www.twtex.com/forums/threads/austin-texas-hill-country-dual-sport-day-trips.73658/page-8) run CR 308 into CR 315 as one outing, with photos of the Sandy Creek crossings.\n\n[TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and OpenStreetMap both show it as gravel, and five vented fords cross it, all listed in the [state inventory](https://feature.geographic.texas.gov/arcgis/rest/services/Basemap/Low_Water_Crossing/MapServer/0). A proper creek road in its own right, not just a connector.\n\n**Know Before You Go**\n\nOne mapping quirk: on current maps the road's line stops about 0.8 miles short of CR 310 and about 2.2 miles short of CR 315, so here it stands as its own corridor, even though riders chain the three together on the ground.\n\nPhoto: [Mapillary street-level view](https://www.mapillary.com/app/?pKey=396322604761933) — © lvl5 (Mapillary), CC BY-SA 4.0",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TWTEX — Austin Texas Hill Country Dual Sport Day Trips",
@@ -16,7 +18,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 8.5,
   "waypoints": [

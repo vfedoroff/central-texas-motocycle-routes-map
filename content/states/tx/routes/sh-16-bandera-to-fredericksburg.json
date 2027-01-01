@@ -1,7 +1,9 @@
 {
   "schema_version": 1,
   "body_markdown": "TX 16 is the spine of the Hill Country. It runs north out of Bandera — the Cowboy Capital of the World — through Medina, follows the Guadalupe River country into Kerrville, then climbs northeast across Gillespie County to Fredericksburg. Riders in the Austin Riders Facebook group named this exact run as the long-day recommendation out of Austin (unverified route suggestion). The Pecan Grove Store on TX 16 just north of Fredericksburg is the traditional ice-house stop at the far end.",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [
     {
       "title": "Austin Riders Motorcycle Group — route recommendation thread",
@@ -23,7 +25,6 @@
   "id": "sh-16-bandera-to-fredericksburg",
   "title": "SH 16: Bandera to Fredericksburg",
   "summary": "The classic Hill Country corridor: TX 16 climbs from cowboy Bandera through Medina and Kerrville to German Fredericksburg.",
-  "category": "German Towns & Culture",
   "color": "#B45309",
   "distance_mi": 68.0,
   "waypoints": [

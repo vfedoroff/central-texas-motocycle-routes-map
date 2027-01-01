@@ -5,7 +5,7 @@
   "summary": "A stop on Ranch Road 2241 for water, snacks, and a few photos.",
   "body_markdown": "A handy stop on Ranch Road 2241 in Bluffton. I like it for a break, some water, and a few photos. Maybe pick up some snacks before continuing the ride.",
   "tags": [
-    "stop",
+    "stops",
     "fuel",
     "water",
     "snacks",
@@ -27,7 +27,6 @@
     "text": "Nice place to stop, buy some water, and take a few photos. Maybe grab some snacks before getting back on the road.",
     "updated_on": "2026-10-09"
   },
-  "place_category": "stop",
   "coordinates": [
     -98.4918299,
     30.8208151

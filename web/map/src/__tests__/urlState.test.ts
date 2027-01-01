@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildMapHref, parseMapUrlState, serializeMapUrlParams } from '../urlState';
 
 describe('urlState', () => {
-  it('round-trips viewport, tab, layers delta, filters, and selection', () => {
+  it('round-trips viewport, tab, layers delta, tags, and selection', () => {
     const params = serializeMapUrlParams({
       viewport: { lat: 30.2672, lng: -97.7431, zoom: 10.5 },
       tab: 'places',
@@ -17,11 +17,7 @@ describe('urlState', () => {
       query: '1431',
       zip: '78641',
       radiusMi: 25,
-      distBucket: '50-100',
-      characters: ['twisty', 'technical'],
-      surface: 'paved',
-      placeCategories: ['viewpoint', 'film'],
-      town: 'Leander',
+      tags: ['views', 'food'],
       selection: { kind: 'place', id: 'lookout' },
     });
     const parsed = parseMapUrlState(`?${params.toString()}`);
@@ -32,12 +28,15 @@ describe('urlState', () => {
     expect(parsed.query).toBe('1431');
     expect(parsed.zip).toBe('78641');
     expect(parsed.radiusMi).toBe(25);
-    expect(parsed.distBucket).toBe('50-100');
-    expect(parsed.characters).toEqual(['twisty', 'technical']);
-    expect(parsed.surface).toBe('paved');
-    expect(parsed.placeCategories).toEqual(['viewpoint', 'film']);
-    expect(parsed.town).toBe('Leander');
+    expect(parsed.tags).toEqual(['views', 'food']);
     expect(parsed.selection).toEqual({ kind: 'place', id: 'lookout' });
+  });
+
+  it('maps legacy pcat and surface URL params to coarse tags', () => {
+    const parsedPlace = parseMapUrlState('?tab=places&pcat=viewpoint,film');
+    expect(parsedPlace.tags).toEqual(['views', 'landmarks']);
+    const parsedRoute = parseMapUrlState('?surface=dirt');
+    expect(parsedRoute.tags).toEqual(['dirt']);
   });
 
   it('omits layers param when default layers are active', () => {

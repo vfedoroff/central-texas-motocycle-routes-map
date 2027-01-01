@@ -4,13 +4,14 @@
   "title": "Kingsland & Lake LBJ Loop",
   "summary": "Waterfront loop circling Lake LBJ and Packsaddle Mountain with sweeping lake views and gentle shoreline curves.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Lakes & Rivers",
   "color": "#B45309",
   "distance_mi": 47.5,
   "waypoints": [

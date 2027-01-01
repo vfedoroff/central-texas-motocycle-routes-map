@@ -4,13 +4,14 @@
   "title": "North Gabriel River Sweep",
   "summary": "Pleasant country lane ride winding across the North Gabriel River low-water country near Liberty Hill.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Plains & Ranchlands",
   "color": "#7E22CE",
   "distance_mi": 22.1,
   "waypoints": [

@@ -4,7 +4,9 @@
   "title": "County Road 102 — Scott's Slab (Llano County)",
   "summary": "Short gravel road ending at Scott's Slab, a genuine Llano River low-water slab that floods and appears on closure lists.",
   "body_markdown": "Two miles of gravel road, and the destination is the whole point: Scott's Slab, a low-water slab crossing of the Llano River.\n\nA 2006 [TWTEX report](https://www.twtex.com/forums/threads/central-tex-06-the-search-for-forgotten-roads-and-old-stuff.9374/) described its broken, shifted concrete slabs as \"a concrete MX track,\" and the slab is serious enough to appear on [ATXFloods closure lists](https://media.psg.nexstardigital.net/kxan/traffic/road_closings.html?v=2) when the river is up. Two unvented fords cross CR 102, the slab among them; both are in the [state inventory](https://feature.geographic.texas.gov/arcgis/rest/services/Basemap/Low_Water_Crossing/MapServer/0). Ride it as part of the Castell set — CR 104 along the river and CR 103 on the south side are minutes away, and the three together are the core of the Llano River Loop.\n\n**Know Before You Go**\n\nAfter rain, check the closure lists before counting on the crossing.",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TWTEX — Central Tex '06: The Search for Forgotten Roads and Old Stuff",
@@ -21,7 +23,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 2.0,
   "waypoints": [

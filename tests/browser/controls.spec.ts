@@ -82,41 +82,24 @@ test.describe('catalog controls', () => {
     expect(count).toBeGreaterThan(1);
   });
 
-  test('category and mileage filters with inline validation errors', async ({ page, isMobile }) => {
+  test('tag filter toggles cleanly between Paved and Dirt', async ({ page, isMobile }) => {
     await page.goto('/map/');
     const panel = getPanel(page, isMobile);
     await expect(panel.locator('.results-list')).toBeVisible();
 
     await openFiltersIfMobile(panel, isMobile);
 
-    // Toggle category pill
-    const twistiesPill = panel.locator('.cat-pill', { hasText: 'Twisties' });
-    await expect(twistiesPill).toHaveAttribute('aria-pressed', 'false');
-    await twistiesPill.click();
-    await expect(twistiesPill).toHaveClass(/cat-active/);
-    await expect(twistiesPill).toHaveAttribute('aria-pressed', 'true');
+    // Toggle Paved pill, then switch cleanly to Dirt (single-select surface tags)
+    const pavedPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Paved' });
+    const dirtPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Dirt' });
+    await expect(pavedPill).toHaveAttribute('aria-pressed', 'false');
+    await pavedPill.click();
+    await expect(pavedPill).toHaveClass(/cat-active/);
+    await expect(pavedPill).toHaveAttribute('aria-pressed', 'true');
 
-    // Mileage inputs
-    const minInput = panel.locator('.input-mileage').first();
-    const maxInput = panel.locator('.input-mileage').nth(1);
-
-    // Enter inverted mileage (min 100, max 20)
-    await minInput.fill('100');
-    await minInput.dispatchEvent('change');
-    await maxInput.fill('20');
-    await maxInput.dispatchEvent('change');
-
-    // Expect inline error
-    const inlineError = panel.locator('.inline-error');
-    await expect(inlineError).toBeVisible();
-    await expect(inlineError).toContainText('cannot exceed');
-
-    // Correct mileage
-    await minInput.fill('10');
-    await minInput.dispatchEvent('change');
-    await maxInput.fill('150');
-    await maxInput.dispatchEvent('change');
-    await expect(inlineError).toBeHidden();
+    await dirtPill.click();
+    await expect(dirtPill).toHaveClass(/cat-active/);
+    await expect(pavedPill).not.toHaveClass(/cat-active/);
   });
 
   test('tab switching retains query and remembers route filters', async ({ page, isMobile }) => {
@@ -392,9 +375,9 @@ test.describe('catalog controls', () => {
     const disclosure = panel.locator('.filters-disclosure');
     await expect(disclosure).toBeVisible();
 
-    // Select a category
-    const canyonPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Twisties' });
-    await canyonPill.click();
+    // Select a surface tag
+    const dirtPill = panel.locator('.inline-category-pills .cat-pill', { hasText: 'Dirt' });
+    await dirtPill.click();
     await expect(filtersBtn).toHaveText('Filters (1)');
 
     // Close disclosure with Done button
@@ -404,23 +387,11 @@ test.describe('catalog controls', () => {
     await expect(filtersBtn).toBeFocused();
 
     // Verify filter is still active and chip is visible
-    const chip = panel.locator('.chip-active-category', { hasText: 'Twisties & Canyons' });
+    const chip = panel.locator('.chip-active-category', { hasText: 'Dirt' });
     await expect(chip).toBeVisible();
 
-    // Reopen and enter invalid mileage
+    // Reopen and clear filters
     await filtersBtn.click();
-    const minInput = disclosure.locator('.input-mileage').first();
-    const maxInput = disclosure.locator('.input-mileage').last();
-    await minInput.fill('150');
-    await maxInput.fill('50');
-    await maxInput.dispatchEvent('change');
-
-    // Inverted mileage error is displayed inside disclosure
-    const errorMsg = disclosure.locator('.inline-error');
-    await expect(errorMsg).toBeVisible();
-    await expect(errorMsg).toContainText('cannot exceed');
-
-    // Clear filters
     const clearBtn = disclosure.locator('.btn-clear-filters');
     await clearBtn.click();
     await expect(filtersBtn).toHaveText('Filters');
@@ -617,10 +588,10 @@ test.describe('catalog controls', () => {
     const badge = panel.locator('.badge-category').first();
     await expect(badge).toBeVisible();
 
-    // Check that list badge text color is dark high-contrast (e.g. #991b1b, #075985, etc.), not light/muted
+    // Check that list badge text color is dark high-contrast (#1e3a8a or #7c2d12), not light/muted
     const badgeStyle = await badge.getAttribute('style');
     expect(badgeStyle).not.toBeNull();
-    expect(badgeStyle).toContain('color: #991b1b');
+    expect(badgeStyle).toMatch(/color:\s*(#1e3a8a|#7c2d12)/i);
 
     // Check full-page static route badge
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
@@ -629,8 +600,8 @@ test.describe('catalog controls', () => {
     const fullBadge = staticPage.locator('.badge');
     await expect(fullBadge).toBeVisible();
     const fullBadgeStyle = await fullBadge.getAttribute('style');
-    // Twisties & Canyons full page badge uses high contrast #b91c1c
-    expect(fullBadgeStyle).toContain('#b91c1c');
+    // Paved route badge uses high contrast #1e3a8a
+    expect(fullBadgeStyle).toContain('#1e3a8a');
     await context.close();
   });
 

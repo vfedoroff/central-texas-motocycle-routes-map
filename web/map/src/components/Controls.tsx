@@ -1,39 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import {
-  type CountedOption,
-  type DISTANCE_BUCKET_OPTIONS,
-  type RIDE_CHARACTER_OPTIONS,
-  type SURFACE_OPTIONS,
-} from '../filters';
-import { type CatalogSort, validateMileage } from '../search';
+import type { CountedOption } from '../filters';
+import type { CatalogSort } from '../search';
 import type { PanelSection } from '../state';
-import { placeCategoryDescription, placeCategoryLabel } from '../text';
+import { PLACE_TAG_OPTIONS, ROUTE_TAG_OPTIONS, placeTagLabel, routeTagLabel } from '../tags';
 import type { ObjectKind } from '../types';
-import {
-  type DistanceBucket,
-  RADIUS_OPTIONS_MI,
-  type RadiusMi,
-  type RideCharacter,
-  type SurfaceFilter,
-} from '../urlState';
-
-export const ROUTE_CATEGORIES: Array<[string, string, string]> = [
-  ['Twisties & Canyons', '#9F1239', 'Twisties'],
-  ['Lakes & Rivers', '#0E7490', 'Lakes'],
-  ['German Towns & Culture', '#7E22CE', 'Towns'],
-  ['Plains & Ranchlands', '#0F766E', 'Plains'],
-  ['Dirt Roads', '#9A3412', 'Dirt'],
-];
-
-export const PLACE_CATEGORIES: Array<[string, string, string]> = [
-  ['viewpoint', 'Viewpoint', '#0284c7'],
-  ['nature', 'Nature', '#16a34a'],
-  ['food', 'Food & Drink', '#ea580c'],
-  ['stop', 'Stop', '#d97706'],
-  ['history', 'History', '#7c3aed'],
-  ['landmark', 'Landmark', '#db2777'],
-  ['film', 'Film Locations', '#dc2626'],
-];
+import { RADIUS_OPTIONS_MI, type RadiusMi } from '../urlState';
 
 interface ControlsProps {
   idPrefix: 'desktop' | 'mobile';
@@ -41,18 +12,9 @@ interface ControlsProps {
   panel: PanelSection;
   kind: ObjectKind;
   query: string;
-  categories: string[];
-  minDistance: number | null;
-  maxDistance: number | null;
-  distBucket: DistanceBucket | null;
-  characters: RideCharacter[];
-  surface: SurfaceFilter | null;
-  town: string | null;
-  townOptions: CountedOption<string>[];
-  distOptions: CountedOption<(typeof DISTANCE_BUCKET_OPTIONS)[number]['value']>[];
-  charOptions: CountedOption<(typeof RIDE_CHARACTER_OPTIONS)[number]['value']>[];
-  surfaceOptions: CountedOption<(typeof SURFACE_OPTIONS)[number]['value']>[];
-  placeCatOptions: CountedOption<string>[];
+  tags: string[];
+  routeTagOptions: CountedOption[];
+  placeTagOptions: CountedOption[];
   savedOnly: boolean;
   nearbyRoutes: boolean;
   hasPendingBounds: boolean;
@@ -67,12 +29,7 @@ interface ControlsProps {
   onPanelChange: (panel: PanelSection) => void;
   onKindChange: (kind: ObjectKind) => void;
   onQueryChange: (query: string) => void;
-  onCategoryToggle: (cat: string) => void;
-  onMileageChange: (min: number | null, max: number | null) => void;
-  onDistBucketChange: (bucket: DistanceBucket | null) => void;
-  onCharacterToggle: (char: RideCharacter) => void;
-  onSurfaceChange: (surface: SurfaceFilter | null) => void;
-  onTownChange: (town: string | null) => void;
+  onTagToggle: (tag: string) => void;
   onSavedToggle: (savedOnly: boolean) => void;
   onNearbyRoutesToggle: (visible: boolean) => void;
   onApplyBounds: () => void;
@@ -93,9 +50,6 @@ export function Controls(props: ControlsProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchText, setSearchText] = useState(props.query);
   const [zipText, setZipText] = useState(props.activeZip ?? '');
-  const [minText, setMinText] = useState(props.minDistance?.toString() ?? '');
-  const [maxText, setMaxText] = useState(props.maxDistance?.toString() ?? '');
-  const [mileageError, setMileageError] = useState<string | null>(null);
   const debounceRef = useRef<number | null>(null);
   const filtersBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -107,18 +61,8 @@ export function Controls(props: ControlsProps) {
     setZipText(props.activeZip ?? '');
   }, [props.activeZip]);
 
-  useEffect(() => {
-    setMinText(props.minDistance?.toString() ?? '');
-    setMaxText(props.maxDistance?.toString() ?? '');
-  }, [props.minDistance, props.maxDistance]);
-
   const activeFiltersCount =
-    props.categories.length +
-    (props.minDistance !== null || props.maxDistance !== null ? 1 : 0) +
-    (props.distBucket ? 1 : 0) +
-    props.characters.length +
-    (props.surface ? 1 : 0) +
-    (props.town ? 1 : 0) +
+    props.tags.length +
     (props.activeZip || props.isNearMe ? 1 : 0) +
     (props.savedOnly ? 1 : 0) +
     (props.hasAppliedBounds ? 1 : 0);
@@ -132,20 +76,6 @@ export function Controls(props: ControlsProps) {
       return;
     }
     debounceRef.current = window.setTimeout(() => props.onQueryChange(value), 120);
-  };
-
-  const applyMileageText = (nextMin: string, nextMax: string) => {
-    setMinText(nextMin);
-    setMaxText(nextMax);
-    const minVal = nextMin.trim() === '' ? null : Number(nextMin);
-    const maxVal = nextMax.trim() === '' ? null : Number(nextMax);
-    const err = validateMileage(minVal, maxVal);
-    if (err) {
-      setMileageError(err.message);
-      return;
-    }
-    setMileageError(null);
-    props.onMileageChange(minVal, maxVal);
   };
 
   const handleTabsKeyDown = (ev: KeyboardEvent) => {
@@ -190,6 +120,10 @@ export function Controls(props: ControlsProps) {
   const catalogActive = panel === 'catalog';
   const disclosureId = `${idPrefix}-filters-disclosure`;
   const resultsPanelId = `${idPrefix}-catalog-results-panel`;
+  const quickOptions = kind === 'place' ? PLACE_TAG_OPTIONS : ROUTE_TAG_OPTIONS;
+  const tagOptions = kind === 'place' ? props.placeTagOptions : props.routeTagOptions;
+
+  const formatTagLabel = (id: string) => (kind === 'place' ? placeTagLabel(id) : routeTagLabel(id));
 
   return (
     <div class="controls-container">
@@ -294,31 +228,31 @@ export function Controls(props: ControlsProps) {
             </button>
           </nav>
 
-          {catalogActive && kind === 'route' && (
-            <div class="inline-category-pills" role="group" aria-label="Quick route categories">
+          {catalogActive && (
+            <div class="inline-category-pills" role="group" aria-label={kind === 'place' ? 'Quick stop tags' : 'Quick route tags'}>
               <button
                 type="button"
-                class={props.categories.length === 0 ? 'cat-pill cat-active' : 'cat-pill'}
-                aria-pressed={props.categories.length === 0 ? 'true' : 'false'}
+                class={props.tags.length === 0 ? 'cat-pill cat-active' : 'cat-pill'}
+                aria-pressed={props.tags.length === 0 ? 'true' : 'false'}
                 onClick={() => {
-                  for (const c of props.categories) props.onCategoryToggle(c);
+                  for (const t of props.tags) props.onTagToggle(t);
                 }}
               >
                 All
               </button>
-              {ROUTE_CATEGORIES.map(([cat, color, shortLabel]) => {
-                const active = props.categories.some((c) => c.toLowerCase() === cat.toLowerCase());
+              {quickOptions.map((opt) => {
+                const active = props.tags.includes(opt.id);
                 return (
                   <button
-                    key={cat}
+                    key={opt.id}
                     type="button"
                     class={active ? 'cat-pill cat-active' : 'cat-pill'}
-                    style={{ '--cat-color': color } as Record<string, string>}
+                    style={{ '--cat-color': opt.color } as Record<string, string>}
                     aria-pressed={active ? 'true' : 'false'}
-                    onClick={() => props.onCategoryToggle(cat)}
+                    onClick={() => props.onTagToggle(opt.id)}
                   >
-                    <span class="cat-dot" style={{ backgroundColor: color }} />
-                    {shortLabel}
+                    <span class="cat-dot" style={{ backgroundColor: opt.color }} />
+                    {opt.label}
                   </button>
                 );
               })}
@@ -369,93 +303,21 @@ export function Controls(props: ControlsProps) {
               </span>
             </button>
           )}
-          {props.distBucket && (
+          {props.tags.map((tag) => (
             <button
+              key={tag}
               type="button"
               class="chip-active-category"
-              aria-label="Remove distance bucket filter"
-              onClick={() => props.onDistBucketChange(null)}
+              aria-label={`Remove ${formatTagLabel(tag)} filter`}
+              onClick={() => props.onTagToggle(tag)}
             >
-              {props.distOptions.find((o) => o.value === props.distBucket)?.label ??
-                props.distBucket}
-              <span class="chip-remove" aria-hidden="true">
-                {' '}
-                ✕
-              </span>
-            </button>
-          )}
-          {props.characters.map((ch) => (
-            <button
-              key={ch}
-              type="button"
-              class="chip-active-category"
-              aria-label={`Remove ${ch} filter`}
-              onClick={() => props.onCharacterToggle(ch)}
-            >
-              {props.charOptions.find((o) => o.value === ch)?.label ?? ch}
+              {formatTagLabel(tag)}
               <span class="chip-remove" aria-hidden="true">
                 {' '}
                 ✕
               </span>
             </button>
           ))}
-          {props.surface && (
-            <button
-              type="button"
-              class="chip-active-category"
-              aria-label={`Remove ${props.surface} surface filter`}
-              onClick={() => props.onSurfaceChange(null)}
-            >
-              {props.surface === 'dirt' ? 'Dirt' : 'Paved'}
-              <span class="chip-remove" aria-hidden="true">
-                {' '}
-                ✕
-              </span>
-            </button>
-          )}
-          {props.categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              class="chip-active-category"
-              aria-label={`Remove ${cat} filter`}
-              onClick={() => props.onCategoryToggle(cat)}
-            >
-              {kind === 'place' ? placeCategoryLabel(cat) : cat}
-              <span class="chip-remove" aria-hidden="true">
-                {' '}
-                ✕
-              </span>
-            </button>
-          ))}
-          {props.town && (
-            <button
-              type="button"
-              class="chip-active-category"
-              aria-label={`Remove ${props.town} town filter`}
-              onClick={() => props.onTownChange(null)}
-            >
-              {props.town}
-              <span class="chip-remove" aria-hidden="true">
-                {' '}
-                ✕
-              </span>
-            </button>
-          )}
-          {(props.minDistance !== null || props.maxDistance !== null) && (
-            <button
-              type="button"
-              class="chip-active-category"
-              aria-label="Remove distance range filter"
-              onClick={() => applyMileageText('', '')}
-            >
-              {props.minDistance ?? 0}–{props.maxDistance ?? '∞'} mi
-              <span class="chip-remove" aria-hidden="true">
-                {' '}
-                ✕
-              </span>
-            </button>
-          )}
           {props.savedOnly && (
             <button
               type="button"
@@ -487,10 +349,7 @@ export function Controls(props: ControlsProps) {
           <button
             type="button"
             class="chip-clear-all"
-            onClick={() => {
-              setMileageError(null);
-              props.onClearFilters();
-            }}
+            onClick={props.onClearFilters}
           >
             Clear all
           </button>
@@ -570,162 +429,26 @@ export function Controls(props: ControlsProps) {
             </select>
           </div>
 
-          {kind === 'route' ? (
-            <div class="route-filters">
-              <div class="filter-section">
-                <span class="filter-heading">Distance</span>
-                <div class="category-pills">
-                  {props.distOptions.map((opt) => {
-                    const active = props.distBucket === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        disabled={opt.disabled && !active}
-                        class={active ? 'cat-pill cat-active' : 'cat-pill'}
-                        aria-pressed={active ? 'true' : 'false'}
-                        onClick={() => props.onDistBucketChange(active ? null : opt.value)}
-                      >
-                        {opt.label} ({opt.count})
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div class="filter-section">
-                <span class="filter-heading">Ride character</span>
-                <div class="category-pills">
-                  {props.charOptions.map((opt) => {
-                    const active = props.characters.includes(opt.value);
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        disabled={opt.disabled && !active}
-                        class={active ? 'cat-pill cat-active' : 'cat-pill'}
-                        aria-pressed={active ? 'true' : 'false'}
-                        onClick={() => props.onCharacterToggle(opt.value)}
-                      >
-                        {opt.label} ({opt.count})
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div class="filter-section">
-                <span class="filter-heading">Surface</span>
-                <div class="category-pills">
-                  {props.surfaceOptions.map((opt) => {
-                    const active = props.surface === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        disabled={opt.disabled && !active}
-                        class={active ? 'cat-pill cat-active' : 'cat-pill'}
-                        aria-pressed={active ? 'true' : 'false'}
-                        onClick={() => props.onSurfaceChange(active ? null : opt.value)}
-                      >
-                        {opt.label} ({opt.count})
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div class="filter-section mileage-section">
-                <span class="filter-heading">Custom mileage</span>
-                <div class="mileage-inputs">
-                  <label class="mileage-label">
-                    <span class="sr-only">Min miles</span>
-                    <input
-                      type="number"
-                      class="input-mileage"
-                      placeholder="Min"
-                      value={minText}
-                      onInput={(ev) =>
-                        applyMileageText((ev.currentTarget as HTMLInputElement).value, maxText)
-                      }
-                    />
-                  </label>
-                  <span class="mileage-sep">–</span>
-                  <label class="mileage-label">
-                    <span class="sr-only">Max miles</span>
-                    <input
-                      type="number"
-                      class="input-mileage"
-                      placeholder="Max"
-                      value={maxText}
-                      onInput={(ev) =>
-                        applyMileageText(minText, (ev.currentTarget as HTMLInputElement).value)
-                      }
-                    />
-                  </label>
-                </div>
-                {mileageError && (
-                  <div class="inline-error" role="alert">
-                    {mileageError}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div class="place-filters">
-              <div class="filter-section">
-                <span class="filter-heading">Categories</span>
-                <div class="category-pills">
-                  {props.placeCatOptions.map((opt) => {
-                    const active = props.categories.some(
-                      (c) => c.toLowerCase() === opt.value.toLowerCase(),
-                    );
-                    const desc = placeCategoryDescription(opt.value);
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        disabled={opt.disabled && !active}
-                        title={desc ?? undefined}
-                        class={active ? 'cat-pill cat-active' : 'cat-pill'}
-                        aria-pressed={active ? 'true' : 'false'}
-                        onClick={() => props.onCategoryToggle(opt.value)}
-                      >
-                        {opt.label} ({opt.count})
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {props.townOptions.length > 0 && (
-                <div class="filter-section">
-                  <label for={`${idPrefix}-town-select`} class="filter-heading">
-                    Town
-                  </label>
-                  <select
-                    id={`${idPrefix}-town-select`}
-                    class="select-town"
-                    value={props.town ?? ''}
-                    onChange={(ev) =>
-                      props.onTownChange((ev.currentTarget as HTMLSelectElement).value || null)
-                    }
+          <div class="filter-section">
+            <span class="filter-heading">Tags</span>
+            <div class="category-pills">
+              {tagOptions.map((opt) => {
+                const active = props.tags.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={opt.disabled && !active}
+                    class={active ? 'cat-pill cat-active' : 'cat-pill'}
+                    aria-pressed={active ? 'true' : 'false'}
+                    onClick={() => props.onTagToggle(opt.value)}
                   >
-                    <option value="">All towns</option>
-                    {props.townOptions.map((opt) => (
-                      <option
-                        key={opt.value}
-                        value={opt.value}
-                        disabled={opt.disabled && props.town !== opt.value}
-                      >
-                        {opt.label} ({opt.count})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                    {opt.label} ({opt.count})
+                  </button>
+                );
+              })}
             </div>
-          )}
+          </div>
 
           <div class="overlay-and-actions">
             {kind === 'place' && (
@@ -783,10 +506,7 @@ export function Controls(props: ControlsProps) {
               <button
                 type="button"
                 class="btn-action btn-clear-filters"
-                onClick={() => {
-                  setMileageError(null);
-                  props.onClearFilters();
-                }}
+                onClick={props.onClearFilters}
               >
                 Clear all
               </button>

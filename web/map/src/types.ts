@@ -205,8 +205,6 @@ export interface CatalogSummary {
   search_text: string;
   bounds: Bounds;
   point?: Coordinate | null;
-  category?: string | null;
-  place_category?: PlaceCategory | null;
   color?: string | null;
   distance_mi?: number | null;
   curviness?: RouteCurviness | null;
@@ -275,7 +273,6 @@ export interface ObjectDetail {
   surface?: RouteSurface | null;
   water_crossings?: RouteWaterCrossings | null;
   coverage?: RouteCoverage | null;
-  category?: string | null;
   color?: string | null;
   waypoints?: string[] | null;
   via?: string | null;
@@ -283,7 +280,6 @@ export interface ObjectDetail {
   start_label?: string | null;
   surface_kind?: 'paved' | 'dirt' | null;
   estimated_ride_time_min?: number | null;
-  place_category?: PlaceCategory | null;
   address?: string | null;
   town?: string | null;
   hours?: string | null;

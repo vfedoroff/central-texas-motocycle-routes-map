@@ -4,13 +4,14 @@
   "title": "Balcones Escarpment Twisties",
   "summary": "Technical canyon run descending through the Balcones Canyonlands along the steep elevation drops and sharp bends of Cow Creek.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Twisties & Canyons",
   "color": "#0E7490",
   "distance_mi": 29.1,
   "waypoints": [

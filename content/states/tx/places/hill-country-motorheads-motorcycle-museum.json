@@ -5,6 +5,7 @@
   "summary": "Vintage motorcycle museum on TX-29 just west of Burnet.",
   "body_markdown": "Located on West Highway 29 (TX-29) just west of Burnet, Hill Country Motorheads Motorcycle Museum showcases classic and vintage motorcycles.",
   "tags": [
+    "landmarks",
     "museum",
     "motorcycles",
     "burnet",
@@ -35,7 +36,6 @@
   ],
   "updated_on": "2026-11-27",
   "author_note": null,
-  "place_category": "landmark",
   "coordinates": [
     -98.2540334,
     30.760202

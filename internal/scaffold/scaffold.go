@@ -27,7 +27,7 @@ type RouteOptions struct {
 	State     string
 	ID        string
 	Title     string
-	Category  string
+	Tags      []string
 	RouteType string // "loop" or "corridor"
 	Date      string
 	DryRun    bool
@@ -35,15 +35,15 @@ type RouteOptions struct {
 
 // PlaceOptions configures CreatePlace.
 type PlaceOptions struct {
-	Root     string
-	State    string
-	ID       string
-	Title    string
-	Lat      float64
-	Lon      float64
-	Category string
-	Date     string
-	DryRun   bool
+	Root   string
+	State  string
+	ID     string
+	Title  string
+	Lat    float64
+	Lon    float64
+	Tags   []string
+	Date   string
+	DryRun bool
 }
 
 // PostOptions configures CreatePost.
@@ -158,9 +158,14 @@ func CreateRoute(opts RouteOptions) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	category := strings.TrimSpace(opts.Category)
-	if category == "" {
-		category = "Twisties & Canyons"
+	tags := make([]string, 0, len(opts.Tags))
+	for _, t := range opts.Tags {
+		if norm := strings.ToLower(strings.TrimSpace(t)); norm != "" {
+			tags = append(tags, norm)
+		}
+	}
+	if len(tags) == 0 {
+		tags = []string{"paved"}
 	}
 	rtype := strings.ToLower(strings.TrimSpace(opts.RouteType))
 	if rtype == "" {
@@ -186,14 +191,13 @@ func CreateRoute(opts RouteOptions) (Report, error) {
 		"title":                strings.TrimSpace(opts.Title),
 		"summary":              "TODO: one short factual sentence describing this route.",
 		"body_markdown":        "",
-		"category":             category,
 		"color":                "#377eb8",
 		"distance_mi":          10.0,
 		"route_type":           rtype,
 		"waypoints":            []string{"Start", "Finish"},
 		"via":                  "TODO: main roads",
 		"geometry_path":        filepath.ToSlash(geomRelForJSON),
-		"tags":                 []string{},
+		"tags":                 tags,
 		"sources":              []map[string]string{{"title": "TODO source", "url": "https://www.openstreetmap.org/", "accessed_on": date}},
 		"photos":               []any{},
 		"related":              []any{},
@@ -258,9 +262,14 @@ func CreatePlace(opts PlaceOptions) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	category := strings.ToLower(strings.TrimSpace(opts.Category))
-	if category == "" {
-		category = "stop"
+	tags := make([]string, 0, len(opts.Tags))
+	for _, t := range opts.Tags {
+		if norm := strings.ToLower(strings.TrimSpace(t)); norm != "" {
+			tags = append(tags, norm)
+		}
+	}
+	if len(tags) == 0 {
+		tags = []string{"stops"}
 	}
 	baseDir := stateContentDir(opts.Root, opts.State)
 	placePath := filepath.Join(baseDir, "places", opts.ID+".json")
@@ -270,11 +279,10 @@ func CreatePlace(opts PlaceOptions) (Report, error) {
 		"title":           strings.TrimSpace(opts.Title),
 		"summary":         "TODO: one short factual sentence describing this place.",
 		"body_markdown":   "",
-		"place_category":  category,
 		"coordinates":     []float64{opts.Lon, opts.Lat},
 		"address":         nil,
 		"google_place_id": nil,
-		"tags":            []string{},
+		"tags":            tags,
 		"sources":         []map[string]string{{"title": "TODO source", "url": "https://www.openstreetmap.org/", "accessed_on": date}},
 		"photos":          []any{},
 		"related":         []any{},

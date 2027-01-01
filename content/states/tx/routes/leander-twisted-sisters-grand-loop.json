@@ -5,6 +5,7 @@
   "summary": "Planned, not yet ridden: a ~524-mile, 2–3 day loop from Leander through Fredericksburg and Kerrville to the full Twisted Sisters circuit, returning via Bandera, Boerne and Wimberley.",
   "body_markdown": "**Planned route — not yet ridden.** This is a planned loop drawn up in December 2026, inspired by a Twisted Sisters day-ride post in the Austin Riders Motorcycle Group. The geometry was generated with OSRM (driving profile), not recorded from a GPS track, and no part of this exact loop has been verified on the ground. Treat distances, times and road choices as a draft to check, not as a ridden report.\n\nThe full loop is about 524 miles with roughly 12.5 hours of pure riding time, so it is not a one-day ride. Planned over two to three days, it breaks down as: day one, Leander to Leakey (~200 mi); day two, the Sisters core and on to Bandera (~180 mi); day three, Bandera back to Leander (~145 mi).\n\nThe approach runs west on US 290 through Johnson City, Stonewall and Fredericksburg, then south on TX 16 to Kerrville and along the Guadalupe River on TX 39 through Ingram and Hunt. RR 187 drops south past Lost Maples to Vanderpool, where RR 337 turns west to Leakey. The core is the classic Sisters circuit in the usual order: RR 337 west from Leakey to Camp Wood, RR 335 north to SH 41, SH 41 east, then RR 336 south back into Leakey. RR 337 east through Medina and TX 16 to Bandera close out the canyon country, and the return runs TX 46 through Boerne and Bulverde to San Marcos, then RM 12 through Wimberley and Driftwood, finishing through Austin back to Leander.\n\n**Fuel — plan it, the core has none.** There is no fuel on RR 335, RR 336 or SH 41 — roughly 70 miles without services across the top of the loop — so the rule is: fill up in Leakey and top off in Camp Wood. In Leakey, rider groups use the Stripes at 844 US-83 (10+ pumps, store, listed open 24 hours); it is the only dependable fuel in town. In Camp Wood, the Shamrock at 103 E 4th St is the standard top-off before or after RR 335, though small-town hours can vary. Medina also has fuel on the way east. The Lost Maples Country Store in Vanderpool sells fuel at the FM 187 × RR 337 crossroads, but its hours are limited — don't rely on it. The Frio Canyon Motorcycle Stop in Leakey is food and gear only; it has no fuel. In Bandera, the large Exxon on TX 16 at the edge of town (1507 Cypress St, open 24 hours) is a common group fuel stop.\n\n**Overnights (rider-recommended, not a personal endorsement).** In Leakey, The Historic Leakey Inn is the motorcycle-friendly pick — cabins and its own bar & grill. In Bandera, riders recommend The Vaquero Motel (cabin-style units by Main Street) or the Best Western Bandera Suites & Saloon.",
   "tags": [
+    "paved",
     "planned"
   ],
   "sources": [
@@ -23,7 +24,6 @@
   "related": [],
   "updated_on": "2026-12-16",
   "author_note": null,
-  "category": "Twisties & Canyons",
   "color": "#0F766E",
   "distance_mi": 524.3,
   "waypoints": [

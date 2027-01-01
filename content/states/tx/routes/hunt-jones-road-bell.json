@@ -4,7 +4,9 @@
   "title": "Hunt Jones Road (Bell County)",
   "summary": "Confirmed caliche gravel road running from Old FM 487 to Alligator Road in Bell County.",
   "body_markdown": "Hunt Jones Road runs from Old FM 487 to Alligator Road on the Salado-Holland side.\n\n**Know Before You Go**\n\nThe gravel is real: both [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.77596/-97.32982) show it, and from the satellite the surface is bright white caliche. No creek crossings, and nobody writes about it. At 2.4 miles it is tied for the shortest of the five Bell County roads, and like the others it reaches its neighbours only over paved roads.",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TxDOT Roadbed Surface layer (gravel, cross-checked 2026-12-23)",
@@ -21,7 +23,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 2.4,
   "waypoints": [

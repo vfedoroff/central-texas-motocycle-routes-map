@@ -1,4 +1,4 @@
-import { deriveSurfaceKind, matchesDistanceBucket, normalizePlaceTown } from './filters';
+import { placeCanonicalTags, routeCanonicalTags } from './tags';
 import { stripMarkdownInline } from './text';
 import {
   type Bounds,
@@ -9,7 +9,7 @@ import {
   compareObjectKeys,
   objectKeyStr,
 } from './types';
-import { type DistanceBucket, type RadiusMi, type RideCharacter, type SurfaceFilter } from './urlState';
+import type { RadiusMi } from './urlState';
 
 export type MileageFilterError =
   | { code: 'negative'; message: 'Mileage cannot be negative' }
@@ -47,13 +47,7 @@ export type CatalogSort = 'title' | 'distance_ascending' | 'distance_descending'
 export interface CatalogFilter {
   kind: 'route' | 'place' | 'road';
   query: string;
-  categories: string[];
-  minDistanceMi: number | null;
-  maxDistanceMi: number | null;
-  distBucket: DistanceBucket | null;
-  characters: RideCharacter[];
-  surface: SurfaceFilter | null;
-  town: string | null;
+  tags: string[];
   radiusMi: RadiusMi | null;
   appliedBounds: Bounds | null;
   savedOnly: boolean;
@@ -63,13 +57,7 @@ export function defaultCatalogFilter(): CatalogFilter {
   return {
     kind: 'route',
     query: '',
-    categories: [],
-    minDistanceMi: null,
-    maxDistanceMi: null,
-    distBucket: null,
-    characters: [],
-    surface: null,
-    town: null,
+    tags: [],
     radiusMi: null,
     appliedBounds: null,
     savedOnly: false,
@@ -114,10 +102,6 @@ function compareTitleThenKey(a: CatalogSummary, b: CatalogSummary): number {
   const tb = b.title.toLowerCase();
   if (ta !== tb) return ta < tb ? -1 : 1;
   return compareObjectKeys(a.key, b.key);
-}
-
-function eqIgnoreAsciiCase(a: string, b: string): boolean {
-  return a.toLowerCase() === b.toLowerCase();
 }
 
 export function filterSummaries(index: CatalogIndex, filter: CatalogFilter): ObjectKey[] {
@@ -172,42 +156,18 @@ export function filterSummariesWithLocation(
     }
 
     if (summary.key.kind === 'route') {
-      if (filter.categories.length > 0) {
-        if (!summary.category) return false;
-        if (!filter.categories.some((c) => eqIgnoreAsciiCase(c, summary.category!))) {
+      if (filter.tags.length > 0) {
+        const rTags = routeCanonicalTags(summary.tags);
+        if (!filter.tags.every((t) => rTags.includes(t.toLowerCase()))) {
           return false;
         }
-      }
-      if (filter.minDistanceMi !== null) {
-        if (summary.distance_mi == null || summary.distance_mi < filter.minDistanceMi) {
-          return false;
-        }
-      }
-      if (filter.maxDistanceMi !== null) {
-        if (summary.distance_mi == null || summary.distance_mi > filter.maxDistanceMi) {
-          return false;
-        }
-      }
-      if (filter.distBucket && !matchesDistanceBucket(summary.distance_mi, filter.distBucket)) {
-        return false;
-      }
-      if (filter.characters.length > 0) {
-        const lvl = summary.curviness?.level?.toLowerCase() as RideCharacter | undefined;
-        if (!lvl || !filter.characters.includes(lvl)) return false;
-      }
-      if (filter.surface && deriveSurfaceKind(summary) !== filter.surface) {
-        return false;
       }
     } else if (summary.key.kind === 'place') {
-      if (filter.categories.length > 0) {
-        if (!summary.place_category) return false;
-        if (!filter.categories.some((c) => eqIgnoreAsciiCase(c, summary.place_category!))) {
+      if (filter.tags.length > 0) {
+        const pTags = placeCanonicalTags(summary.tags);
+        if (!filter.tags.every((t) => pTags.includes(t.toLowerCase()))) {
           return false;
         }
-      }
-      if (filter.town) {
-        const t = (summary.town ?? normalizePlaceTown(summary.address) ?? '').toLowerCase();
-        if (t !== filter.town.toLowerCase()) return false;
       }
     }
 
@@ -268,7 +228,7 @@ export function filterPlacesOverlay(
   index: CatalogIndex,
   query: string,
   appliedBounds: Bounds | null,
-  categories: string[],
+  tags: string[],
 ): ObjectKey[] {
   const tokens = query
     .trim()
@@ -278,9 +238,9 @@ export function filterPlacesOverlay(
 
   const matched = index.objects.filter((summary) => {
     if (summary.key.kind !== 'place') return false;
-    if (categories.length > 0) {
-      if (!summary.place_category) return false;
-      if (!categories.some((c) => eqIgnoreAsciiCase(c, summary.place_category!))) {
+    if (tags.length > 0) {
+      const pTags = placeCanonicalTags(summary.tags);
+      if (!tags.every((t) => pTags.includes(t.toLowerCase()))) {
         return false;
       }
     }
@@ -321,28 +281,11 @@ export function filterSummariesForOverview(
         if (!st.includes(token)) return false;
       }
     }
-    if (summary.key.kind === 'route' && filter.categories.length > 0) {
-      if (!summary.category || !filter.categories.includes(summary.category)) {
+    if (summary.key.kind === 'route' && filter.tags.length > 0) {
+      const rTags = routeCanonicalTags(summary.tags);
+      if (!filter.tags.every((t) => rTags.includes(t.toLowerCase()))) {
         return false;
       }
-    }
-    if (summary.key.kind === 'route' && summary.distance_mi != null) {
-      if (filter.minDistanceMi !== null && summary.distance_mi < filter.minDistanceMi) {
-        return false;
-      }
-      if (filter.maxDistanceMi !== null && summary.distance_mi > filter.maxDistanceMi) {
-        return false;
-      }
-    }
-    if (summary.key.kind === 'route' && filter.distBucket && !matchesDistanceBucket(summary.distance_mi, filter.distBucket)) {
-      return false;
-    }
-    if (summary.key.kind === 'route' && filter.characters.length > 0) {
-      const lvl = summary.curviness?.level?.toLowerCase() as RideCharacter | undefined;
-      if (!lvl || !filter.characters.includes(lvl)) return false;
-    }
-    if (summary.key.kind === 'route' && filter.surface && deriveSurfaceKind(summary) !== filter.surface) {
-      return false;
     }
     return boundsIntersect(summary.bounds, vpBounds);
   });

@@ -4,13 +4,14 @@
   "title": "Willow City Loop & Enchanted Rock Run",
   "summary": "Famous scenic canyon pass cutting through rugged ranch rangeland, steep granite ridges, and near Enchanted Rock.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Twisties & Canyons",
   "color": "#0E7490",
   "distance_mi": 35.7,
   "waypoints": [

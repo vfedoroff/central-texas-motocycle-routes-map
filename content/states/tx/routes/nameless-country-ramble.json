@@ -5,6 +5,7 @@
   "summary": "A short country ride from Leander to Liberty Hill via Nameless Road and Round Mountain Road.",
   "body_markdown": "It’s about 18 miles from Leander to Liberty Hill, following Hero Way, Nameless Road, and Round Mountain Road before finishing on TX-29.",
   "tags": [
+    "paved",
     "country-roads",
     "relaxed-ride"
   ],
@@ -29,7 +30,6 @@
     "text": "What I like most is the quieter roads and the country setting. Good pavement and a relaxed pace make this a personal favorite. I enjoy it without going particularly fast.",
     "updated_on": "2026-10-09"
   },
-  "category": "Plains & Ranchlands",
   "color": "#5B21B6",
   "distance_mi": 18.2,
   "waypoints": [

@@ -39,7 +39,8 @@ func printScaffoldReport(rep scaffold.Report, asJSON bool) error {
 }
 
 func newRouteScaffoldCmd(rootPath *string) *cobra.Command {
-	var title, category, routeType, date, state string
+	var title, routeType, date, state string
+	var tags []string
 	var dryRun, asJSON bool
 	cmd := &cobra.Command{
 		Use:   "route <id>",
@@ -48,7 +49,7 @@ func newRouteScaffoldCmd(rootPath *string) *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			rep, err := scaffold.CreateRoute(scaffold.RouteOptions{
 				Root: *rootPath, State: state, ID: args[0], Title: title,
-				Category: category, RouteType: routeType, Date: date, DryRun: dryRun,
+				Tags: tags, RouteType: routeType, Date: date, DryRun: dryRun,
 			})
 			if err != nil {
 				return err
@@ -57,7 +58,7 @@ func newRouteScaffoldCmd(rootPath *string) *cobra.Command {
 		},
 	}
 	cmd.Flags().StringVar(&title, "title", "", "Route title (required)")
-	cmd.Flags().StringVar(&category, "category", "Twisties & Canyons", "Route category")
+	cmd.Flags().StringSliceVar(&tags, "tags", []string{"paved"}, "Route tags (paved, dirt)")
 	cmd.Flags().StringVar(&routeType, "route-type", "loop", "Route type (loop or corridor)")
 	cmd.Flags().StringVar(&date, "date", "", "Date YYYY-MM-DD (defaults to UTC today)")
 	cmd.Flags().StringVar(&state, "state", "", "Optional state code")
@@ -68,7 +69,8 @@ func newRouteScaffoldCmd(rootPath *string) *cobra.Command {
 }
 
 func newPlaceScaffoldCmd(rootPath *string) *cobra.Command {
-	var title, category, date, state string
+	var title, date, state string
+	var tags []string
 	var lat, lon float64
 	var dryRun, asJSON bool
 	cmd := &cobra.Command{
@@ -78,7 +80,7 @@ func newPlaceScaffoldCmd(rootPath *string) *cobra.Command {
 		RunE: func(_ *cobra.Command, args []string) error {
 			rep, err := scaffold.CreatePlace(scaffold.PlaceOptions{
 				Root: *rootPath, State: state, ID: args[0], Title: title,
-				Lat: lat, Lon: lon, Category: category, Date: date, DryRun: dryRun,
+				Lat: lat, Lon: lon, Tags: tags, Date: date, DryRun: dryRun,
 			})
 			if err != nil {
 				return err
@@ -89,7 +91,7 @@ func newPlaceScaffoldCmd(rootPath *string) *cobra.Command {
 	cmd.Flags().StringVar(&title, "title", "", "Place title (required)")
 	cmd.Flags().Float64Var(&lat, "lat", 0, "Latitude (required)")
 	cmd.Flags().Float64Var(&lon, "lon", 0, "Longitude (required)")
-	cmd.Flags().StringVar(&category, "category", "stop", "Place category")
+	cmd.Flags().StringSliceVar(&tags, "tags", []string{"stops"}, "Place tags (landmarks, views, stops, food)")
 	cmd.Flags().StringVar(&date, "date", "", "Date YYYY-MM-DD")
 	cmd.Flags().StringVar(&state, "state", "", "Optional state code")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Preview without writing")

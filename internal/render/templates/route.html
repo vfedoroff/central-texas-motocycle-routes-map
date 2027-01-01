@@ -37,9 +37,9 @@
 
     <header class="detail-header">
       <h1>{{.PlainTitle}}</h1>
-      {{if .Category}}
+      {{if .RouteTags}}
       <div class="detail-badge-row">
-        <span class="badge badge-route-category" style="background-color: {{.CategoryColor}}; color: #ffffff;">{{.Category}}</span>
+        {{range .RouteTags}}<a href="{{.URL}}" class="badge badge-route-category" style="background-color: {{.Color}}; color: #ffffff; text-decoration: none;">{{.Label}}</a>{{end}}
       </div>
       {{end}}
       <p class="summary">{{.Detail.Summary}}</p>

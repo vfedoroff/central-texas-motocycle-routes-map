@@ -13,8 +13,6 @@ import (
 	"github.com/yuin/goldmark/ast"
 	ghtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
-
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 // IsSafeLink allows credential-free http/https URLs and root-relative paths (excluding //).
@@ -198,47 +196,12 @@ func SlugifyCategory(label string) string {
 	return strings.TrimSuffix(s, "-")
 }
 
-// PlaceCategoryLabel returns the display label for a place category.
-func PlaceCategoryLabel(cat catalog.PlaceCategory) string {
-	switch cat {
-	case catalog.PlaceCategoryViewpoint:
-		return "Viewpoint"
-	case catalog.PlaceCategoryFood:
-		return "Food & Drink"
-	case catalog.PlaceCategoryLandmark:
-		return "Landmark"
-	case catalog.PlaceCategoryStop:
-		return "Stop"
-	case catalog.PlaceCategoryNature:
-		return "Nature"
-	case catalog.PlaceCategoryHistory:
-		return "History"
-	case catalog.PlaceCategoryFilm:
-		return "Film Locations"
-	default:
-		return "Other"
-	}
-}
-
-// CategoryBadgeColor returns the pill background hex for known categories or falls back to routeColor.
-func CategoryBadgeColor(category, routeColor string) string {
-	switch category {
-	case "Twisties & Canyons":
-		return "#b91c1c"
-	case "Lakes & Rivers":
-		return "#1d4ed8"
-	case "German Towns & Culture":
-		return "#7e22ce"
-	case "Plains & Ranchlands":
-		return "#15803d"
-	case "Dirt Roads":
-		return "#9a3412"
-	default:
-		if strings.TrimSpace(routeColor) != "" {
-			return routeColor
-		}
-		return "#334155"
-	}
+// TagLink represents a clickable canonical tag badge.
+type TagLink struct {
+	ID    string
+	Label string
+	Color string
+	URL   string
 }
 
 // SerializeJSONLD marshals v as compact JSON escaping "</" as "<\/".

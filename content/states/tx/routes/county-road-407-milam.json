@@ -4,7 +4,9 @@
   "title": "County Road 407 (Milam County)",
   "summary": "Confirmed gravel road running the length of the network's west side, from FM 1915 to FM 487.",
   "body_markdown": "CR 407 runs the west side of the Milam County network, from FM 1915 to FM 487 — three miles of confirmed gravel and a useful north-south spine for stringing the Granger roads together.\n\n**Know Before You Go**\n\nThe gravel is real: [TxDOT](https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Roadbed_Surface/FeatureServer) and [OpenStreetMap](https://www.openstreetmap.org/#map=14/30.7718/-97.20818) both show it, and the road is one of roughly 95 miles of gravel around Granger Lake. No creek crossings; flat farm grid throughout.",
-  "tags": [],
+  "tags": [
+    "dirt"
+  ],
   "sources": [
     {
       "title": "TxDOT Roadbed Surface layer — segment CR16600407 (gravel)",
@@ -21,7 +23,6 @@
   "related": [],
   "updated_on": "2026-12-27",
   "author_note": null,
-  "category": "Dirt Roads",
   "color": "#9A3412",
   "distance_mi": 3.0,
   "waypoints": [

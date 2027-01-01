@@ -4,13 +4,14 @@
   "title": "Llano River & Castell Run",
   "summary": "Remote river run along FM 152 following the granite boulder-strewn Llano River to the historic hamlet of Castell.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Lakes & Rivers",
   "color": "#0F766E",
   "distance_mi": 43.2,
   "waypoints": [

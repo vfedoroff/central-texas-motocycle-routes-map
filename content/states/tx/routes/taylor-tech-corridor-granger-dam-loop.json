@@ -5,6 +5,7 @@
   "summary": "A 106-mile loop across the Williamson County plains past Taylor’s new tech parks and data centers, with a lakeside stop at Granger Dam.",
   "body_markdown": "Start at the US 183 and TX-29 crossing in Liberty Hill and head south on US 183 to Leander, then ride east on RM 2243 through Georgetown and south on FM 1460 / A.W. Grimes Boulevard into Round Rock. Follow US 79 east through Hutto and Taylor past the expanding semiconductor campus, new tech parks, and large data center developments.\n\nFrom Taylor, take FM 619 and FM 1331 northeast to Granger Dam Road for a stop atop Granger Dam overlooking Granger Lake. Continue west through Granger, Walburg, and Schwertner on FM 971, TX-95, FM 972, FM 1105, CR 145, and CR 311 to Ronald Reagan Boulevard, then return to Liberty Hill via FM 3405 and US 183.",
   "tags": [
+    "paved",
     "granger-dam",
     "taylor",
     "tech-corridor",
@@ -39,7 +40,6 @@
     "text": "This route follows moderate-traffic highways across the Williamson County plains, passing the new tech parks and data center developments around Taylor. Granger Dam is a great stop to relax and take in a beautiful view over the lake, especially at sunset.",
     "updated_on": "2026-10-31"
   },
-  "category": "Plains & Ranchlands",
   "color": "#9F1239",
   "distance_mi": 106.0,
   "waypoints": [

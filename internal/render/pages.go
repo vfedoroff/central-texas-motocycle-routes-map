@@ -85,13 +85,13 @@ type FeaturedRouteCard struct {
 	EagerHighPriority bool
 }
 
-// PlaceCategoryHighlight represents a category tile on the home page.
-type PlaceCategoryHighlight struct {
-	Label       string
-	Count       int
-	Description string
-	MapURL      string
-	ThumbURL    string
+// PlaceTagHighlight represents a coarse place tag tile on the home page.
+type PlaceTagHighlight struct {
+	TagID    string
+	Label    string
+	Count    int
+	URL      string
+	ThumbURL string
 }
 
 // PlaceDirectoryCard represents a stop card on /places/.
@@ -443,7 +443,7 @@ func (r *Renderer) RenderHome(
 	baseURL, ogImageURL, overviewImageURL, configJSON, mapHeadAssets string,
 	routeCount, placeCount, activeAdvisoryCount int,
 	featured []FeaturedRouteCard,
-	highlights []PlaceCategoryHighlight,
+	highlights []PlaceTagHighlight,
 	recentPosts []PostCardView,
 ) ([]byte, error) {
 	trimmed := strings.TrimRight(baseURL, "/")
@@ -481,7 +481,7 @@ func (r *Renderer) RenderHome(
 		ActiveAdvisoryCount int
 		AlertsFeedLabel     string
 		FeaturedRoutes      []FeaturedRouteCard
-		PlaceHighlights     []PlaceCategoryHighlight
+		PlaceHighlights     []PlaceTagHighlight
 		RecentPosts         []PostCardView
 	}{
 		Branding:            branding,
@@ -662,8 +662,10 @@ func (r *Renderer) RenderRoutePage(
 		"areaServed":          branding.RegionShort,
 		"provider":            map[string]any{"@type": "Organization", "name": branding.SiteTitle, "url": trimmed + "/"},
 	}
-	if detail.Category != nil {
-		attraction["additionalType"] = *detail.Category
+	primaryRouteTag := catalog.PrimaryRouteTag(detail.Tags)
+	routeTagLabel := catalog.RouteTagLabel(primaryRouteTag)
+	if routeTagLabel != "" {
+		attraction["additionalType"] = routeTagLabel
 	}
 	if detail.DistanceMi != nil {
 		attraction["additionalProperty"] = map[string]any{
@@ -681,13 +683,16 @@ func (r *Renderer) RenderRoutePage(
 		},
 	})
 
-	cat, catColor, routeColor := "", "", ""
-	if detail.Color != nil {
-		routeColor = *detail.Color
-	}
-	if detail.Category != nil {
-		cat = *detail.Category
-		catColor = CategoryBadgeColor(cat, routeColor)
+	cat := routeTagLabel
+	catColor := catalog.RouteTagColor(primaryRouteTag)
+	var routeTags []TagLink
+	for _, tid := range catalog.RouteCanonicalTags(detail.Tags) {
+		routeTags = append(routeTags, TagLink{
+			ID:    tid,
+			Label: catalog.RouteTagLabel(tid),
+			Color: catalog.RouteTagColor(tid),
+			URL:   "/routes/?tag=" + tid,
+		})
 	}
 	hasFirstNav, firstNavURL, firstNavLabel, showStart := false, "", "", false
 	var extraNav []catalog.NavigationLink
@@ -826,6 +831,7 @@ func (r *Renderer) RenderRoutePage(
 		Detail             *catalog.ObjectDetail
 		Category           string
 		CategoryColor      string
+		RouteTags          []TagLink
 		HasFirstNav        bool
 		FirstNavURL        string
 		FirstNavLabel      string
@@ -868,6 +874,7 @@ func (r *Renderer) RenderRoutePage(
 		Detail:             detail,
 		Category:           cat,
 		CategoryColor:      catColor,
+		RouteTags:          routeTags,
 		HasFirstNav:        hasFirstNav,
 		FirstNavURL:        firstNavURL,
 		FirstNavLabel:      firstNavLabel,
@@ -1036,9 +1043,15 @@ func (r *Renderer) RenderPlacePage(
 		},
 	})
 
-	catLabel := ""
-	if detail.PlaceCategory != nil {
-		catLabel = PlaceCategoryLabel(*detail.PlaceCategory)
+	catLabel := catalog.FormatPlaceTagLabels(detail.Tags)
+	var placeTags []TagLink
+	for _, tid := range catalog.PlaceCanonicalTags(detail.Tags) {
+		placeTags = append(placeTags, TagLink{
+			ID:    tid,
+			Label: catalog.PlaceTagLabel(tid),
+			Color: catalog.PlaceTagColor(tid),
+			URL:   "/places/?tag=" + tid,
+		})
 	}
 	firstNavURL := ""
 	if len(detail.NavigationLinks) > 0 {
@@ -1074,6 +1087,7 @@ func (r *Renderer) RenderPlacePage(
 		JSONLD              template.JS
 		Detail              *catalog.ObjectDetail
 		CategoryLabel       string
+		PlaceTags           []TagLink
 		FirstNavURL         string
 		GoogleMapsSearchURL string
 		HeroPhoto           *HeroPhotoView
@@ -1099,6 +1113,7 @@ func (r *Renderer) RenderPlacePage(
 		JSONLD:              template.JS(ld),
 		Detail:              detail,
 		CategoryLabel:       catLabel,
+		PlaceTags:           placeTags,
 		FirstNavURL:         firstNavURL,
 		GoogleMapsSearchURL: gmapsURL,
 		HeroPhoto:           hero,
@@ -1518,16 +1533,13 @@ func extractAuthorNote(note *catalog.AuthorNote) (has, visited bool, rec, visite
 }
 
 // RelatedRoutes ranks related routes for route pages (Phase 1):
-// same state -> same region -> geographic proximity -> same category -> lowercase title -> ID.
+// same state -> same region -> same surface tag -> geographic proximity -> lowercase title -> ID.
 func RelatedRoutes(target *catalog.Object, allObjects []catalog.Object, limit int) []catalog.Object {
 	if target == nil || limit <= 0 {
 		return nil
 	}
 	targetState := target.PrimaryState()
-	targetCat := ""
-	if target.Route != nil {
-		targetCat = target.Route.Category
-	}
+	targetTag := catalog.PrimaryRouteTag(target.Tags)
 	targetCenter := geometryCenter(target.Geometry)
 
 	type candidate struct {
@@ -1548,7 +1560,7 @@ func RelatedRoutes(target *catalog.Object, allObjects []catalog.Object, limit in
 			obj:       obj,
 			sameState: obj.PrimaryState() == targetState,
 			sameReg:   target.Region != "" && obj.Region == target.Region,
-			sameCat:   targetCat != "" && obj.Route.Category == targetCat,
+			sameCat:   targetTag != "" && catalog.PrimaryRouteTag(obj.Tags) == targetTag,
 			distDegSq: dx*dx + dy*dy,
 		})
 	}

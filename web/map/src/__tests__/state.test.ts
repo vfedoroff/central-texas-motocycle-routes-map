@@ -9,10 +9,9 @@ const sampleIndex: CatalogIndex = {
       key: { kind: 'route', id: 'sisters' },
       title: 'Three Sisters',
       summary: 'Twisty loop.',
-      tags: [],
-      search_text: 'three sisters twisty',
+      tags: ['paved'],
+      search_text: 'three sisters paved',
       bounds: [-99.8, 29.6, -99.5, 29.9],
-      category: 'Twisties & Canyons',
       page_url: '/routes/sisters/',
       detail_url: '/data/routes/sisters.json',
     },
@@ -20,11 +19,10 @@ const sampleIndex: CatalogIndex = {
       key: { kind: 'place', id: 'lookout' },
       title: 'Scenic Lookout',
       summary: 'Great ridge view.',
-      tags: [],
-      search_text: 'scenic lookout',
+      tags: ['views'],
+      search_text: 'scenic lookout views',
       bounds: [-99.7, 29.7, -99.7, 29.7],
       point: [-99.7, 29.7],
-      place_category: 'viewpoint',
       page_url: '/places/lookout/',
       detail_url: '/data/places/lookout.json',
     },
@@ -61,22 +59,18 @@ describe('CatalogState', () => {
     expect(state.placesOverlayVisible).toBe(true);
   });
 
-  it('remembers route filters and sort when switching to Places and back', () => {
+  it('remembers route tags and sort when switching to Places and back', () => {
     const state = new CatalogState();
-    state.setCategories(['Twisties & Canyons']);
-    expect(state.setMileage(10, 80)).toBeNull();
+    state.setTags(['dirt']);
     state.setSort('distance_ascending');
 
     state.setKind('place');
-    expect(state.filter.categories).toEqual([]);
-    expect(state.filter.minDistanceMi).toBeNull();
+    expect(state.filter.tags).toEqual([]);
     expect(state.sort).toBe('title');
 
-    state.setCategories(['viewpoint']);
+    state.setTags(['views']);
     state.setKind('route');
-    expect(state.filter.categories).toEqual(['Twisties & Canyons']);
-    expect(state.filter.minDistanceMi).toBe(10);
-    expect(state.filter.maxDistanceMi).toBe(80);
+    expect(state.filter.tags).toEqual(['dirt']);
     expect(state.sort).toBe('distance_ascending');
   });
 

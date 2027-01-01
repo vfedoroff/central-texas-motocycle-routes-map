@@ -4,13 +4,14 @@
   "title": "Lime Creek Road & Lake Travis Loop",
   "summary": "Classic Austin-area technical road hugging the Lake Travis shoreline with blind corners, camber shifts, and elevation changes.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Twisties & Canyons",
   "color": "#1D4ED8",
   "distance_mi": 26.7,
   "waypoints": [

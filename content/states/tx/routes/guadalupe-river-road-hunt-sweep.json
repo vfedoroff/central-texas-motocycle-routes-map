@@ -4,13 +4,14 @@
   "title": "Guadalupe River Road & Hunt Sweep",
   "summary": "Riverside ride following the cypress-lined North Fork of the Guadalupe River through Kerrville, Ingram, and Hunt.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Lakes & Rivers",
   "color": "#1D4ED8",
   "distance_mi": 54.6,
   "waypoints": [

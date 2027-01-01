@@ -27,10 +27,8 @@ import {
 } from './engagement/store';
 import { routeAlertSummaryMap } from './conditions';
 import {
-  type CountedOption,
-  countRouteOptions,
-  filterPlaces,
-  normalizePlaceTown,
+  countPlaceTagOptions,
+  countRouteTagOptions,
 } from './filters';
 import {
   LoaderState,
@@ -41,13 +39,14 @@ import {
 import { loadTexasZipTable, lookupZipInTable } from './nearMe';
 import { boundsIntersect, filterSummariesForOverview, routeNearPlaces } from './search';
 import { CatalogState, type PanelSection } from './state';
-import { placeCategoryLabel } from './text';
+import {
+  isDirtTags,
+  placeTagLabel,
+  primaryPlaceTag,
+} from './tags';
 import { SearchBox, type SearchIndexItem } from './components/SearchBox';
 import {
-  type DistanceBucket,
   type RadiusMi,
-  type RideCharacter,
-  type SurfaceFilter,
   type UrlTab,
   buildMapHref,
   parseMapUrlState,
@@ -103,11 +102,7 @@ function syncUrlFromState(
     zip: st.activeZip,
     near: !st.activeZip && st.sortByNearMe ? st.userLocation : null,
     radiusMi: st.filter.radiusMi,
-    distBucket: st.filter.distBucket,
-    characters: st.filter.characters,
-    surface: st.filter.surface,
-    placeCategories: st.filter.kind === 'place' ? st.filter.categories : [],
-    town: st.filter.town,
+    tags: st.filter.tags,
     selection: st.selectedKey,
   });
   const qs = params.toString();
@@ -236,7 +231,8 @@ export function App({ mode = 'full' }: AppProps) {
             geometry: { type: 'Point', coordinates: [lon, lat] },
             properties: {
               title: data.title,
-              place_category: data.place_category ?? '',
+              primary_tag: primaryPlaceTag(data.tags),
+              primary_tag_label: placeTagLabel(primaryPlaceTag(data.tags)),
               summary: data.summary ?? '',
             },
           });
@@ -266,7 +262,7 @@ export function App({ mode = 'full' }: AppProps) {
                   ...feat,
                   properties: {
                     ...props,
-                    is_dirt: Boolean(props.is_dirt ?? (data.category === 'Dirt Roads')),
+                    is_dirt: Boolean(props.is_dirt ?? isDirtTags(data.tags, data.surface_kind)),
                   },
                 };
                 mapRef.current.setSelection(key, enrichedFeat);
@@ -401,13 +397,7 @@ export function App({ mode = 'full' }: AppProps) {
       stateRef.current.placesOverlayVisible = true;
     }
     if (parsed.query) stateRef.current.setQuery(parsed.query);
-    if (parsed.distBucket) stateRef.current.setDistBucket(parsed.distBucket);
-    if (parsed.characters.length > 0) stateRef.current.setCharacters(parsed.characters);
-    if (parsed.surface) stateRef.current.setSurface(parsed.surface);
-    if (parsed.placeCategories.length > 0 && stateRef.current.filter.kind === 'place') {
-      stateRef.current.setCategories(parsed.placeCategories);
-    }
-    if (parsed.town) stateRef.current.setTown(parsed.town);
+    if (parsed.tags.length > 0) stateRef.current.setTags(parsed.tags);
     if (parsed.near) {
       stateRef.current.setOrigin(parsed.near, null, parsed.radiusMi ?? 50);
     } else if (parsed.zip) {
@@ -657,17 +647,21 @@ export function App({ mode = 'full' }: AppProps) {
     const points = keys
       .map((k) => byId.get(objectKeyStr(k)))
       .filter((o): o is NonNullable<typeof o> => Boolean(o && o.point))
-      .map((o) => ({
-        key: o.key,
-        title: o.title,
-        summary: o.summary,
-        lat: o.point![1],
-        lon: o.point![0],
-        point: o.point,
-        coordinates: o.point,
-        category: o.place_category ?? o.category ?? 'other',
-        place_category: o.place_category,
-      }));
+      .map((o) => {
+        const ptTag = primaryPlaceTag(o.tags);
+        return {
+          key: o.key,
+          title: o.title,
+          summary: o.summary,
+          lat: o.point![1],
+          lon: o.point![0],
+          point: o.point,
+          coordinates: o.point,
+          primary_tag: ptTag,
+          primary_tag_label: placeTagLabel(ptTag),
+          is_dirt: isDirtTags(o.tags, o.surface_kind),
+        };
+      });
     map.setPlaces(points);
   });
 
@@ -724,7 +718,7 @@ export function App({ mode = 'full' }: AppProps) {
           feat.properties = {
             ...(feat.properties ?? {}),
             color: r.color ?? '#2563eb',
-            is_dirt: Boolean(feat.properties?.is_dirt ?? (r.category === 'Dirt Roads')),
+            is_dirt: Boolean(feat.properties?.is_dirt ?? isDirtTags(r.tags, r.surface_kind)),
           };
           return { route: r, feat };
         } catch {
@@ -1055,75 +1049,35 @@ export function App({ mode = 'full' }: AppProps) {
     [index],
   );
 
-  const routeOptionCounts = useMemo(
+  const routeTagOptions = useMemo(
     () =>
-      countRouteOptions(routeCatalog, {
+      countRouteTagOptions(routeCatalog, {
         query: st.filter.query,
-        distBucket: st.filter.distBucket,
-        characters: st.filter.characters,
-        surface: st.filter.surface,
+        tags: st.filter.kind === 'route' ? st.filter.tags : [],
         origin: st.sortByNearMe ? st.userLocation : null,
         radiusMi: st.filter.radiusMi,
       }),
     [routeCatalog, st.filterGeneration, st.sortByNearMe, st.userLocation],
   );
 
-  const placeCatOptions: CountedOption<string>[] = useMemo(() => {
-    const cats = Array.from(
-      new Set(
-        placeCatalog
-          .map((p) => p.place_category?.toLowerCase())
-          .filter((c): c is string => Boolean(c)),
-      ),
-    ).sort();
-    return cats.map((cat) => {
-      const count = filterPlaces(placeCatalog, {
+  const placeTagOptions = useMemo(
+    () =>
+      countPlaceTagOptions(placeCatalog, {
         query: st.filter.query,
-        placeCategories: [cat],
-        town: st.filter.town,
+        tags: st.filter.kind === 'place' ? st.filter.tags : [],
         origin: st.sortByNearMe ? st.userLocation : null,
         radiusMi: st.filter.radiusMi,
-      }).length;
-      return { value: cat, label: placeCategoryLabel(cat), count, disabled: count === 0 };
-    });
-  }, [placeCatalog, st.filterGeneration, st.sortByNearMe, st.userLocation]);
-
-  const townOptions: CountedOption<string>[] = useMemo(() => {
-    const towns = new Set<string>();
-    for (const p of placeCatalog) {
-      const t = p.town ?? normalizePlaceTown(p.address);
-      if (t) towns.add(t);
-    }
-    return Array.from(towns)
-      .sort((a, b) => a.localeCompare(b))
-      .map((town) => {
-        const count = filterPlaces(placeCatalog, {
-          query: st.filter.query,
-          placeCategories: st.filter.kind === 'place' ? st.filter.categories : [],
-          town,
-          origin: st.sortByNearMe ? st.userLocation : null,
-          radiusMi: st.filter.radiusMi,
-        }).length;
-        return { value: town, label: town, count, disabled: count === 0 };
-      });
-  }, [placeCatalog, st.filterGeneration, st.sortByNearMe, st.userLocation]);
+      }),
+    [placeCatalog, st.filterGeneration, st.sortByNearMe, st.userLocation],
+  );
 
   const sharedControlsProps = {
     panel: st.panel,
     kind: st.filter.kind,
     query: st.filter.query,
-    categories: st.filter.categories,
-    minDistance: st.filter.minDistanceMi,
-    maxDistance: st.filter.maxDistanceMi,
-    distBucket: st.filter.distBucket,
-    characters: st.filter.characters,
-    surface: st.filter.surface,
-    town: st.filter.town,
-    townOptions,
-    distOptions: routeOptionCounts.distOptions,
-    charOptions: routeOptionCounts.charOptions,
-    surfaceOptions: routeOptionCounts.surfaceOptions,
-    placeCatOptions,
+    tags: st.filter.tags,
+    routeTagOptions,
+    placeTagOptions,
     savedOnly: st.filter.savedOnly,
     nearbyRoutes: st.nearbyRoutesVisible,
     hasPendingBounds: st.pendingBounds !== null,
@@ -1147,41 +1101,18 @@ export function App({ mode = 'full' }: AppProps) {
       if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, true);
       bump();
     },
-    onCategoryToggle: (cat: string) => {
-      const exists = st.filter.categories.some((c) => c.toLowerCase() === cat.toLowerCase());
-      const next = exists
-        ? st.filter.categories.filter((c) => c.toLowerCase() !== cat.toLowerCase())
-        : [...st.filter.categories, cat];
-      st.setCategories(next);
-      trackFilterApply(cat);
-      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
-      bump();
-    },
-    onMileageChange: (min: number | null, max: number | null) => {
-      st.setMileage(min, max);
-      bump();
-    },
-    onDistBucketChange: (bucket: DistanceBucket | null) => {
-      st.setDistBucket(bucket);
-      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
-      bump();
-    },
-    onCharacterToggle: (char: RideCharacter) => {
-      const exists = st.filter.characters.includes(char);
-      const next = exists
-        ? st.filter.characters.filter((c) => c !== char)
-        : [...st.filter.characters, char];
-      st.setCharacters(next);
-      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
-      bump();
-    },
-    onSurfaceChange: (surface: SurfaceFilter | null) => {
-      st.setSurface(surface);
-      if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
-      bump();
-    },
-    onTownChange: (town: string | null) => {
-      st.setTown(town);
+    onTagToggle: (tag: string) => {
+      const exists = st.filter.tags.includes(tag);
+      const next =
+        st.filter.kind === 'route'
+          ? exists
+            ? []
+            : [tag]
+          : exists
+            ? st.filter.tags.filter((t) => t !== tag)
+            : [...st.filter.tags, tag];
+      st.setTags(next);
+      trackFilterApply(tag);
       if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
       bump();
     },
@@ -1424,11 +1355,7 @@ export function App({ mode = 'full' }: AppProps) {
     zip: st.activeZip,
     near: !st.activeZip && st.sortByNearMe ? st.userLocation : null,
     radiusMi: st.filter.radiusMi,
-    distBucket: st.filter.distBucket,
-    characters: st.filter.characters,
-    surface: st.filter.surface,
-    placeCategories: st.filter.kind === 'place' ? st.filter.categories : [],
-    town: st.filter.town,
+    tags: st.filter.tags,
     selection: st.selectedKey,
   });
 

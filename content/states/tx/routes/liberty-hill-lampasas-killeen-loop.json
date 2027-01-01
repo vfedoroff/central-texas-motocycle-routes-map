@@ -5,6 +5,7 @@
   "summary": "A 102.8-mile highway and country-road loop from Liberty Hill north to Lampasas, east through Killeen, and back via Florence and Briggs.",
   "body_markdown": "",
   "tags": [
+    "paved",
     "highway-loop",
     "liberty-hill",
     "lampasas",
@@ -32,7 +33,6 @@
   "related": [],
   "updated_on": "2026-11-27",
   "author_note": null,
-  "category": "Plains & Ranchlands",
   "color": "#1D4ED8",
   "distance_mi": 102.8,
   "waypoints": [

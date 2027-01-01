@@ -129,17 +129,16 @@
     {{if .PlaceHighlights}}
     <section aria-labelledby="stops-highlights-heading">
       <div class="section-head">
-        <h2 id="stops-highlights-heading" class="section-title">Stops by Category</h2>
+        <h2 id="stops-highlights-heading" class="section-title">Explore Stops</h2>
         <a href="/places/" class="section-link">All {{.PlaceCount}} stops &rarr;</a>
       </div>
       <div class="highlights-grid">
         {{range .PlaceHighlights}}
-        <a href="{{.MapURL}}" class="highlight-card">
+        <a href="{{.URL}}" class="highlight-card">
           {{if .ThumbURL}}<img src="{{.ThumbURL}}" alt="{{.Label}} map preview" class="highlight-card-img" loading="lazy" decoding="async" width="640" height="336">{{end}}
           <div class="highlight-card-body">
             <h3 class="highlight-card-title">{{.Label}}</h3>
             <p class="highlight-card-meta">{{.Count}} stops on map</p>
-            {{if .Description}}<p class="highlight-card-desc">{{.Description}}</p>{{end}}
           </div>
         </a>
         {{end}}

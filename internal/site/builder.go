@@ -333,7 +333,7 @@ func BuildState(
 			if s, ok := summaryByKey[p.Key]; ok && s.Town != nil {
 				town = *s.Town
 			}
-			prev, err := media.RenderPlaceImage(mctx, p.Place.Coordinates, render.StripMarkdownInline(p.Title), render.PlaceCategoryLabel(p.Place.PlaceCategory), town, stateCfg.Name, placeOutDir, p.Key.ID, mapCacheDir, stateCfg.Code)
+			prev, err := media.RenderPlaceImage(mctx, p.Place.Coordinates, render.StripMarkdownInline(p.Title), catalog.PlaceTagLabel(catalog.PrimaryPlaceTag(p.Tags)), town, stateCfg.Name, placeOutDir, p.Key.ID, mapCacheDir, stateCfg.Code)
 			if err != nil {
 				return fmt.Errorf("social preview place %s: %w", p.Key.ID, err)
 			}
@@ -400,20 +400,22 @@ func BuildState(
 			if err != nil {
 				return err
 			}
-			isDirt := false
-			cat, col, via := "", "", ""
+			isDirt := catalog.IsDirtTags(r.Tags)
+			primaryTag := catalog.PrimaryRouteTag(r.Tags)
+			tagLabel := catalog.RouteTagLabel(primaryTag)
+			col, via := "", ""
 			var dist float64
 			var wps []string
 			var rtype catalog.RouteType
 			if r.Route != nil {
-				cat, col, via, dist, wps, rtype = r.Route.Category, r.Route.Color, r.Route.Via, r.Route.DistanceMi, r.Route.Waypoints, r.Route.RouteType
-				isDirt = cat == "Dirt Roads" || (r.Route.Surface != nil && *r.Route.Surface == catalog.RouteSurfaceDirt)
+				col, via, dist, wps, rtype = r.Route.Color, r.Route.Via, r.Route.DistanceMi, r.Route.Waypoints, r.Route.RouteType
+				isDirt = isDirt || (r.Route.Surface != nil && *r.Route.Surface == catalog.RouteSurfaceDirt)
 			}
 			geomURL := fmt.Sprintf("/data/geometry/routes/%s.geojson", r.Key.ID)
 			gpxURL := fmt.Sprintf("/downloads/routes/%s.gpx", r.Key.ID)
 			gpxRouteURL := fmt.Sprintf("/downloads/routes/%s-route.gpx", r.Key.ID)
 
-			props := map[string]any{"color": col, "title": r.Title, "category": cat, "is_dirt": isDirt}
+			props := map[string]any{"color": col, "title": r.Title, "primary_tag": primaryTag, "primary_tag_label": tagLabel, "is_dirt": isDirt}
 			geomFeat := map[string]any{"type": "Feature", "properties": props, "geometry": map[string]any{"type": "LineString", "coordinates": r.Geometry}}
 			if err := writeJSON(staging, strings.TrimPrefix(geomURL, "/"), geomFeat, false); err != nil {
 				return err
@@ -425,7 +427,7 @@ func BuildState(
 			}
 			ovBundle := map[string]any{
 				"type":       "Feature",
-				"properties": map[string]any{"id": r.Key.ID, "color": col, "title": r.Title, "category": cat, "is_dirt": isDirt},
+				"properties": map[string]any{"id": r.Key.ID, "color": col, "title": r.Title, "primary_tag": primaryTag, "primary_tag_label": tagLabel, "is_dirt": isDirt},
 				"geometry":   map[string]any{"type": "LineString", "coordinates": ovCoords},
 			}
 
@@ -471,7 +473,6 @@ func BuildState(
 				Bounds:               sum.Bounds,
 				NearbyRoutes:         []catalog.PlaceRouteBacklink{},
 				NavigationLinks:      export.NavigationLinksForObject(r),
-				Category:             &cat,
 				Color:                &col,
 				DistanceMi:           &dist,
 				Curviness:            sum.Curviness,
@@ -595,13 +596,10 @@ func BuildState(
 			}
 
 			var coordPtr *catalog.Coordinate
-			var pcatPtr *catalog.PlaceCategory
 			var addr, hours, phone, website, photosURL *string
 			if p.Place != nil {
 				c := p.Place.Coordinates
 				coordPtr = &c
-				pc := p.Place.PlaceCategory
-				pcatPtr = &pc
 				addr, hours, phone, website, photosURL = p.Place.Address, p.Place.Hours, p.Place.Phone, p.Place.Website, p.Place.PhotosURL
 			}
 			var nearLinks []render.NearbyPlaceLink
@@ -609,7 +607,7 @@ func BuildState(
 				type npCand struct {
 					id    string
 					title string
-					cat   catalog.PlaceCategory
+					tags  []string
 					dist  float64
 				}
 				var ncs []npCand
@@ -619,7 +617,7 @@ func BuildState(
 					}
 					d := export.HaversineDistanceM(p.Place.Coordinates, other.Place.Coordinates)
 					if d <= 80467.2 {
-						ncs = append(ncs, npCand{id: other.Key.ID, title: render.StripMarkdownInline(other.Title), cat: other.Place.PlaceCategory, dist: d})
+						ncs = append(ncs, npCand{id: other.Key.ID, title: render.StripMarkdownInline(other.Title), tags: other.Tags, dist: d})
 					}
 				}
 				slices.SortFunc(ncs, func(a, b npCand) int {
@@ -637,7 +635,7 @@ func BuildState(
 				for _, nc := range ncs {
 					nearLinks = append(nearLinks, render.NearbyPlaceLink{
 						Title: nc.title, PageURL: fmt.Sprintf("/places/%s/", nc.id),
-						CategoryLabel: render.PlaceCategoryLabel(nc.cat),
+						CategoryLabel: catalog.FormatPlaceTagLabels(nc.tags),
 						DistanceLabel: fmt.Sprintf("%.1f mi", nc.dist/1609.344),
 					})
 				}
@@ -660,7 +658,6 @@ func BuildState(
 				NearbyRoutes:    nonNilBacklinks(backlinks),
 				NavigationLinks: export.NavigationLinksForObject(p),
 				Coordinates:     coordPtr,
-				PlaceCategory:   pcatPtr,
 				Address:         addr,
 				Town:            sum.Town,
 				Hours:           hours,
@@ -1216,8 +1213,8 @@ func MergeGlobal(
 	// Build places directory pagination (24 per page).
 	var allPlaceCards []render.PlaceDirectoryCard
 	placeThumbs := make(map[string]string)
-	catCounts := make(map[catalog.PlaceCategory]int)
-	catThumb := make(map[catalog.PlaceCategory]string)
+	tagCounts := make(map[string]int)
+	tagThumb := make(map[string]string)
 	for _, s := range allSummaries {
 		if s.Key.Kind != catalog.ObjectKindPlace {
 			continue
@@ -1228,12 +1225,11 @@ func MergeGlobal(
 			thumb = "/social/places/" + prev.CardFilename
 			placeThumbs[s.Key.ID] = thumb
 		}
-		catLabel := "Other"
-		if s.PlaceCategory != nil {
-			catLabel = render.PlaceCategoryLabel(*s.PlaceCategory)
-			catCounts[*s.PlaceCategory]++
-			if catThumb[*s.PlaceCategory] == "" && thumb != "" {
-				catThumb[*s.PlaceCategory] = thumb
+		tagLabels := catalog.FormatPlaceTagLabels(s.Tags)
+		for _, tid := range catalog.PlaceCanonicalTags(s.Tags) {
+			tagCounts[tid]++
+			if tagThumb[tid] == "" && thumb != "" {
+				tagThumb[tid] = thumb
 			}
 		}
 		town := ""
@@ -1242,7 +1238,7 @@ func MergeGlobal(
 		}
 		allPlaceCards = append(allPlaceCards, render.PlaceDirectoryCard{
 			ID: s.Key.ID, Title: render.StripMarkdownInline(s.Title), Summary: s.Summary,
-			CategoryLabel: catLabel, Town: town, PageURL: s.PageURL,
+			CategoryLabel: tagLabels, Town: town, PageURL: s.PageURL,
 			MapURL: fmt.Sprintf("/map/?kind=place&id=%s", s.Key.ID), ThumbURL: thumb,
 		})
 	}
@@ -1282,26 +1278,20 @@ func MergeGlobal(
 	if len(featuredCards) == 0 && len(routeCards) > 0 {
 		featuredCards = routeCards[:min(4, len(routeCards))]
 	}
-	var highlights []render.PlaceCategoryHighlight
-	for cat, cnt := range catCounts {
+	var highlights []render.PlaceTagHighlight
+	for _, td := range catalog.PlaceTags {
+		cnt := tagCounts[td.ID]
 		if cnt == 0 {
 			continue
 		}
-		desc := ""
-		if cat == catalog.PlaceCategoryFilm {
-			desc = "Movie & TV filming sites"
-		}
-		highlights = append(highlights, render.PlaceCategoryHighlight{
-			Label:       render.PlaceCategoryLabel(cat),
-			Description: desc,
-			Count:       cnt,
-			MapURL:      fmt.Sprintf("/map/?tab=places&pcat=%s", cat),
-			ThumbURL:    catThumb[cat],
+		highlights = append(highlights, render.PlaceTagHighlight{
+			TagID:    td.ID,
+			Label:    td.Label,
+			Count:    cnt,
+			URL:      fmt.Sprintf("/map/?tab=places&tag=%s", td.ID),
+			ThumbURL: tagThumb[td.ID],
 		})
 	}
-	slices.SortFunc(highlights, func(a, b render.PlaceCategoryHighlight) int {
-		return strings.Compare(a.Label, b.Label)
-	})
 	recentPosts := postCards[:min(3, len(postCards))]
 
 	// Alerts page.
@@ -1564,9 +1554,10 @@ type placeBacklinkCand struct {
 }
 
 func routeCardFromObject(obj catalog.Object, sum catalog.Summary, prev media.Preview, lazy, eagerHigh bool) render.FeaturedRouteCard {
-	cat, col, dist, rtLabel := "", "#334155", 0.0, "Corridor"
+	tagLabel := catalog.RouteTagLabel(catalog.PrimaryRouteTag(obj.Tags))
+	col, dist, rtLabel := "#334155", 0.0, "Corridor"
 	if obj.Route != nil {
-		cat, col, dist = obj.Route.Category, obj.Route.Color, obj.Route.DistanceMi
+		col, dist = obj.Route.Color, obj.Route.DistanceMi
 		if obj.Route.RouteType == catalog.RouteTypeLoop {
 			rtLabel = "Loop"
 		}
@@ -1579,7 +1570,7 @@ func routeCardFromObject(obj catalog.Object, sum catalog.Summary, prev media.Pre
 		ID:                obj.Key.ID,
 		Title:             render.StripMarkdownInline(obj.Title),
 		Summary:           obj.Summary,
-		Category:          cat,
+		Category:          tagLabel,
 		Color:             col,
 		DistanceLabel:     fmt.Sprintf("%.1f mi", dist),
 		EstimatedRideTime: render.FormatRideTime(sum.EstimatedRideTimeMin),

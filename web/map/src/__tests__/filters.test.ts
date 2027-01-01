@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countRouteOptions, filterRoutes } from '../filters';
+import { countPlaceTagOptions, countRouteTagOptions, filterPlaces, filterRoutes } from '../filters';
 import { lookupZipInTable } from '../nearMe';
 import { searchItems } from '../components/SearchBox';
 import type { CatalogSummary } from '../types';
@@ -9,24 +9,11 @@ const routes: CatalogSummary[] = [
     key: { kind: 'route', id: 'short-twisty' },
     title: 'Lime Creek Loop',
     summary: 'Twisty Hill Country run.',
-    search_text: 'lime creek loop fm 1431 fm1431 1431',
+    tags: ['paved'],
+    search_text: 'lime creek loop fm 1431 fm1431 1431 paved',
     bounds: [-97.95, 30.42, -97.8, 30.52],
-    category: 'Twisties & Canyons',
     distance_mi: 26.7,
     surface_kind: 'paved',
-    curviness: {
-      total_turns: 100,
-      turns_per_mile: 3.7,
-      sweepers: 30,
-      medium_turns: 50,
-      tight_turns: 15,
-      hairpins: 5,
-      twisty_pct: 60,
-      longest_straight_mi: 1.5,
-      peak_5mi_turns_per_mile: 5.0,
-      score: 70,
-      level: 'twisty',
-    },
     page_url: '/routes/short-twisty/',
     detail_url: '/data/routes/short-twisty.json',
   },
@@ -34,26 +21,34 @@ const routes: CatalogSummary[] = [
     key: { kind: 'route', id: 'long-cruise' },
     title: 'Highland Sweep',
     summary: 'Open ranch road ride.',
-    search_text: 'highland sweep rm 337 rm337 337',
+    tags: ['paved'],
+    search_text: 'highland sweep rm 337 rm337 337 paved',
     bounds: [-99.9, 29.6, -99.5, 29.9],
-    category: 'Plains & Ranchlands',
     distance_mi: 145.0,
     surface_kind: 'paved',
-    curviness: {
-      total_turns: 60,
-      turns_per_mile: 0.4,
-      sweepers: 50,
-      medium_turns: 10,
-      tight_turns: 0,
-      hairpins: 0,
-      twisty_pct: 10,
-      longest_straight_mi: 12,
-      peak_5mi_turns_per_mile: 1.0,
-      score: 20,
-      level: 'cruising',
-    },
     page_url: '/routes/long-cruise/',
     detail_url: '/data/routes/long-cruise.json',
+  },
+];
+
+const places: CatalogSummary[] = [
+  {
+    key: { kind: 'place', id: 'cafe-view' },
+    title: 'Ridge Cafe',
+    summary: 'Food with a view.',
+    tags: ['food', 'views'],
+    search_text: 'ridge cafe food views',
+    bounds: [-98.5, 30.2, -98.5, 30.2],
+    point: [-98.5, 30.2],
+  },
+  {
+    key: { kind: 'place', id: 'memorial' },
+    title: 'Old Fort',
+    summary: 'Historic site.',
+    tags: ['landmarks'],
+    search_text: 'old fort landmarks',
+    bounds: [-98.6, 30.3, -98.6, 30.3],
+    point: [-98.6, 30.3],
   },
 ];
 
@@ -76,13 +71,22 @@ describe('unified filters, ZIP lookup & search', () => {
     }
   });
 
-  it('disables zero-match filter options without hiding them', () => {
-    const counts = countRouteOptions(routes, {});
-    const dirt = counts.surfaceOptions.find((o) => o.value === 'dirt');
-    expect(dirt).toEqual({ value: 'dirt', label: 'Dirt', count: 0, disabled: true });
-    const lt50 = counts.distOptions.find((o) => o.value === 'lt50');
-    expect(lt50?.count).toBe(1);
-    expect(lt50?.disabled).toBe(false);
+  it('disables zero-match route tag options without hiding them', () => {
+    const counts = countRouteTagOptions(routes, {});
+    const dirt = counts.find((o) => o.value === 'dirt');
+    expect(dirt).toMatchObject({ value: 'dirt', label: 'Dirt', count: 0, disabled: true });
+    const paved = counts.find((o) => o.value === 'paved');
+    expect(paved?.count).toBe(2);
+    expect(paved?.disabled).toBe(false);
+  });
+
+  it('filters places by multi-tag AND and computes counts', () => {
+    expect(filterPlaces(places, { tags: ['food', 'views'] }).map((p) => p.key.id)).toEqual([
+      'cafe-view',
+    ]);
+    const counts = countPlaceTagOptions(places, { tags: ['food'] });
+    expect(counts.find((o) => o.value === 'views')?.count).toBe(1);
+    expect(counts.find((o) => o.value === 'landmarks')?.disabled).toBe(true);
   });
 
   it('matches road numbers with or without prefix', () => {

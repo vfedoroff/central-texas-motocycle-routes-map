@@ -4,13 +4,14 @@
   "title": "Briggs, Oakalla & RM 963 Loop",
   "summary": "Short, rural pasture loop linking Briggs and Oakalla along open farm-to-market sweepers with minimal traffic.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Plains & Ranchlands",
   "color": "#C2410C",
   "distance_mi": 23.1,
   "waypoints": [

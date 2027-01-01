@@ -4,13 +4,14 @@
   "title": "Saturday Dawn Lake Granger Loop",
   "summary": "Early morning circuit across Williamson County blackland prairies, over Granger Lake Dam, and through historic railroad towns.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "Lakes & Rivers",
   "color": "#0E7490",
   "distance_mi": 105.3,
   "waypoints": [

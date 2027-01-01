@@ -4,13 +4,14 @@
   "title": "Fitzhugh & Hamilton Pool Craft Beverage Run",
   "summary": "Short rustic sprint winding past Hill Country creeks, local tasting rooms, and Hamilton Pool preserves near Dripping Springs.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "paved"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "German Towns & Culture",
   "color": "#4338CA",
   "distance_mi": 15.9,
   "waypoints": [

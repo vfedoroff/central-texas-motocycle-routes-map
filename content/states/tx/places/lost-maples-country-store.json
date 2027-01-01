@@ -5,6 +5,7 @@
   "summary": "Fuel and a country store at the FM 187 × RR 337 crossroads in Vanderpool — handy, but the hours are limited.",
   "body_markdown": "The Lost Maples Country Store sits at the FM 187 × RR 337 crossroads in Vanderpool, right where this loop turns west onto RR 337. It sells fuel (87 and 93 premium, diesel, plus propane) alongside country-store basics. The catch is the hours: Mon–Sat 8:00–18:00 (Fri to 19:00), Sun 9:00–17:00 — outside those, the pumps are not an option, so treat it as a bonus rather than a plan. Phone: (830) 966-3568.\n\nNearest town: Vanderpool.",
   "tags": [
+    "stops",
     "fuel",
     "vanderpool"
   ],
@@ -28,7 +29,6 @@
     "text": "Fuel at the 187 × 337 crossroads in Vanderpool. Practical notes: limited hours — Mon–Sat 8:00–18:00 (Fri to 19:00), Sun 9:00–17:00. Don't rely on it; Leakey is the dependable fill-up.",
     "updated_on": "2026-12-16"
   },
-  "place_category": "stop",
   "coordinates": [
     -99.563383,
     29.75886
