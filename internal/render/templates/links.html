@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rider Links — {{.Branding.SiteTitle}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Curated links to motorcycle route planners, {{.RegionName}} riding forums, blogs, and official road and park guides.">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">Rider Links</span>
+    </nav>
+    <header class="article-header">
+      <h1 class="article-title">Rider Links</h1>
+      <p class="article-summary">Motorcycle route planners, {{.RegionName}} riding forums, blogs, and official road and park resources worth bookmarking.</p>
+    </header>
+    <div class="article-body">
+      <h2>Route Planners &amp; Navigation</h2>
+      <ul>
+        <li><strong><a href="https://maps.harley-davidson.com/map/create" target="_blank" rel="noopener noreferrer">Harley-Davidson Ride Planner</a>:</strong> Web route planner with GPX import that syncs Planned Rides to the H-D mobile app and compatible bikes.</li>
+        <li><strong><a href="https://kurviger.com" target="_blank" rel="noopener noreferrer">Kurviger</a>:</strong> Motorcycle route planner and app with curvy-road routing and GPX track or overlay support.</li>
+        <li><strong><a href="https://scenic.app" target="_blank" rel="noopener noreferrer">Scenic</a>:</strong> Motorcycle navigation app for iOS and Android with GPX import and offline maps.</li>
+        <li><strong><a href="https://calimoto.com" target="_blank" rel="noopener noreferrer">Calimoto</a>:</strong> Motorcycle trip planner and navigation app supporting GPX track uploads.</li>
+        <li><strong><a href="https://rever.co" target="_blank" rel="noopener noreferrer">Rever</a>:</strong> Ride planner and tracking app with GPX import on the web planner.</li>
+        <li><strong><a href="https://www.myrouteapp.com" target="_blank" rel="noopener noreferrer">MyRoute-app</a>:</strong> Cross-platform route planner for comparing GPX tracks and shaping points before sending to Garmin, BMW, or TomTom units.</li>
+        <li><strong><a href="https://osmand.net" target="_blank" rel="noopener noreferrer">OsmAnd</a>:</strong> Offline OpenStreetMap navigation app with GPX track import and optional turn-by-turn guidance.</li>
+        <li><strong><a href="https://www.gaiagps.com" target="_blank" rel="noopener noreferrer">Gaia GPS</a>:</strong> Topographic and backcountry mapping app with offline maps and GPX import, useful for rural dirt and county roads.</li>
+      </ul>
+      <p>Looking for step-by-step import instructions? See <a href="/how-to-use-gpx/">How to use GPX</a>.</p>
+
+      <h2>{{.RegionName}} Forums &amp; Riding Communities</h2>
+      <ul>
+        {{range .CommunityLinks}}
+        <li><strong><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a></strong>{{if .Note}}: {{.Note}}{{end}}</li>
+        {{end}}
+      </ul>
+
+      {{if .GuideLinks}}
+      <h2>Guides, Blogs &amp; Route Collections</h2>
+      <ul>
+        {{range .GuideLinks}}
+        <li><strong><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a></strong>{{if .Note}}: {{.Note}}{{end}}</li>
+        {{end}}
+      </ul>
+      {{end}}
+
+      <h2>Road Conditions &amp; {{.RegionName}} Parks</h2>
+      <ul>
+        {{range .ParksAndRoadLinks}}
+        <li><strong><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a></strong>{{if .Note}}: {{.Note}}{{end}}</li>
+        {{end}}
+      </ul>
+
+      <h2>Suggest a Link</h2>
+      <p>Know a useful {{.RegionName}} riding forum, blog, or route tool that belongs here? Open a note on <a href="{{.Branding.RepositoryURL}}/issues/new" target="_blank" rel="noopener noreferrer">GitHub Issues</a> with the URL and a short note on why riders use it. For public datasets and map attribution, see <a href="/sources/">Data Sources</a>.</p>
+      <p><a href="/routes/" class="btn btn-primary">Browse Rides &rarr;</a> <a href="/map/" class="btn btn-secondary">Open Interactive Map</a></p>
+    </div>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

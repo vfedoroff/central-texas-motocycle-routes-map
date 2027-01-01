@@ -21,6 +21,10 @@ func NewRootCmd() *cobra.Command {
 	cmd.AddCommand(
 		newValidateCmd(&rootPath),
 		newSecretsCmd(&rootPath),
+		newBuildCmd(&rootPath),
+		newEnrichCmd(&rootPath),
+		newScaffoldCmd(&rootPath),
+		newInfoCmd(&rootPath),
 	)
 	return cmd
 }

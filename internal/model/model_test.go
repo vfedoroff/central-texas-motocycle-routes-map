@@ -222,3 +222,18 @@ Body text.
 		t.Fatalf("expected unknown_post_field diagnostic, got %+v", diags)
 	}
 }
+
+func TestLoadSiteConfigRealAndValidation(t *testing.T) {
+	cfg, err := LoadSiteConfig(repoRoot(t))
+	if err != nil {
+		t.Fatalf("LoadSiteConfig failed: %v", err)
+	}
+	if cfg.SchemaVersion != 1 || cfg.Title != "Ride Atlas" || cfg.ProductionURL != "https://ride.v79tx.com" {
+		t.Fatalf("unexpected site config: %+v", cfg)
+	}
+	bad := cfg
+	bad.Analytics.ProductionHost = "wrong.example.com"
+	if err := ValidateSiteConfig(&bad); err == nil {
+		t.Fatal("expected error for mismatched analytics.production_host")
+	}
+}

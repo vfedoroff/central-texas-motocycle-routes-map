@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{.Branding.SiteTitle}} — Page Not Found</title>
+  <meta name="description" content="This {{.Branding.SiteTitle}} page could not be found. Browse {{.Branding.RegionShort}} motorcycle routes, stops, road alerts, or open the interactive map.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="not-found-wrap">
+    <section class="not-found-card" aria-labelledby="not-found-heading">
+      <p class="not-found-code">404 &middot; Dead End</p>
+      <h1 id="not-found-heading">This road doesn't go through.</h1>
+      <p class="not-found-lead">Sorry — the page you were looking for either moved, isn't here, or is still rolling out. Grab a U-turn and head back to the map.</p>
+      <figure class="not-found-media">
+        <picture>
+          <source srcset="/static/404-road-glide.avif" type="image/avif">
+          <img class="not-found-img" src="/static/404-road-glide.jpg" width="960" height="540" fetchpriority="high" decoding="async" alt="Motorcyclist seated on a 2024 Harley-Davidson Road Glide at the end of a {{.Branding.RegionDescription}} road, shrugging apologetically with hands spread beside a 404 sign">
+        </picture>
+      </figure>
+      <nav class="not-found-actions" aria-label="Recovery destinations">
+        <a class="btn btn-primary" href="/map/">Explore Map &rarr;</a>
+        <div class="not-found-links">
+          <a class="not-found-link" href="/routes/">Routes</a>
+          <span class="not-found-sep" aria-hidden="true">&middot;</span>
+          <a class="not-found-link" href="/places/">Places</a>
+          <span class="not-found-sep" aria-hidden="true">&middot;</span>
+          <a class="not-found-link" href="/alerts/">Road Alerts</a>
+          <span class="not-found-sep" aria-hidden="true">&middot;</span>
+          <a class="not-found-link" href="/">Home</a>
+        </div>
+      </nav>
+    </section>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

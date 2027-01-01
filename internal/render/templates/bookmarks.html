@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>My Bookmarks — {{.Branding.SiteTitle}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Your bookmarked {{.Branding.RegionShort}} motorcycle rides, stops, and stories synced to your {{.Branding.SiteTitle}} account.">
+  <meta name="robots" content="noindex">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="site-wrap page-main bookmarks-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">My Bookmarks</span>
+    </nav>
+    <header class="section-header bookmarks-header">
+      <h1 class="section-heading">My Bookmarks</h1>
+      <p class="section-subheading">Rides, stops, and stories saved to your {{.Branding.SiteTitle}} account.</p>
+    </header>
+    <div id="bookmarks-root" data-bookmarks-page>
+      <noscript>
+        <div class="empty-state">
+          <p>JavaScript is required to load your account bookmarks.</p>
+          <p><a href="/routes/" class="btn btn-secondary">Browse Rides</a> <a href="/map/" class="btn btn-primary">Open Interactive Map</a></p>
+        </div>
+      </noscript>
+    </div>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script id="bookmarks-thumbs-data" type="application/json">{{.ThumbsJSON}}</script>
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

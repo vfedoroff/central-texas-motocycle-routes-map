@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Branding.SiteTitle}} — Interactive Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{.Description}}">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="Interactive Motorcycle Route Map — {{.Branding.SiteTitle}}">
+  <meta property="og:description" content="{{.Description}}">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Interactive Motorcycle Route Map — {{.Branding.SiteTitle}}">
+  <meta name="twitter:description" content="{{.Description}}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#1e293b">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <script id="catalog-config" type="application/json">{{.ConfigJSON}}</script>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+  {{.HeadAssets}}
+</head>
+<body class="map-page-body">
+  <noscript>
+    <main style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; max-width: 800px; margin: 0 auto; padding: 1.5rem; color: #222;">
+      <header>
+        <h1>Interactive Motorcycle Route Map — {{.Branding.SiteTitle}}</h1>
+        <p>{{.Description}} Enable JavaScript to explore the interactive map.</p>
+      </header>
+      {{if .Routes}}
+      <section>
+        <h2>Motorcycle Routes</h2>
+        <ul>
+          {{range .Routes}}<li><a href="{{.URL}}">{{.Title}}</a> — {{.Summary}}</li>{{end}}
+        </ul>
+      </section>
+      {{end}}
+      {{if .Roads}}
+      <section>
+        <h2>Scenic Roads</h2>
+        <ul>
+          {{range .Roads}}<li><a href="{{.URL}}">{{.Title}}</a> — {{.Summary}}</li>{{end}}
+        </ul>
+      </section>
+      {{end}}
+      {{if .Places}}
+      <section>
+        <h2>Destinations &amp; Stops</h2>
+        <ul>
+          {{range .Places}}<li><a href="{{.URL}}">{{.Title}}</a> — {{.Summary}}</li>{{end}}
+        </ul>
+      </section>
+      {{end}}
+      <footer style="margin-top: 2rem; border-top: 1px solid #eee; padding-top: 1rem;">
+        <a href="/">Home</a> ·
+        <a href="/routes/">Routes</a> ·
+        <a href="/places/">Places</a> ·
+        <a href="/alerts/">Alerts</a> ·
+        <a href="/blog/">Blog</a> ·
+        <a href="/about/">About</a> ·
+        <a href="/links/">Rider Links</a> ·
+        <a href="/sources/">Data Sources</a> ·
+        <a href="/privacy/">Privacy Policy</a>
+      </footer>
+    </main>
+  </noscript>
+</body>
+</html>

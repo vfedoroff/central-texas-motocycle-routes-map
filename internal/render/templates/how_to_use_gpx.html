@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>How to Use GPX Files — {{.Branding.SiteTitle}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How to download and import free {{.Branding.SiteTitle}} GPX motorcycle tracks and shaping-point routes into Garmin, BMW, TomTom, Harley-Davidson, Scenic, Kurviger, Calimoto, Rever, OsmAnd, and Gaia GPS.">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">How to use GPX</span>
+    </nav>
+    <header class="article-header">
+      <h1 class="article-title">How to Use GPX Files</h1>
+      <p class="article-summary">Every ride on {{.Branding.SiteTitle}} offers two free GPX 1.1 downloads with no login required: a densified <strong>GPX Track</strong> (default) and a <strong>GPX Route (shaping points)</strong> tailored for motorcycle GPS units.</p>
+    </header>
+    <div class="article-body">
+      <h2>Quick Start</h2>
+      <ol>
+        <li>Open any ride on the <a href="/map/">map</a> or <a href="/routes/">Rides list</a>.</li>
+        <li>Tap <strong>Download GPX</strong> for the default <strong>GPX Track</strong> file (recommended for most phone apps and modern GPS units).</li>
+        <li>If your dedicated motorcycle GPS asks for a calculated route rather than a track, tap <strong>GPX Route (shaping points)</strong> right beneath the button.</li>
+      </ol>
+      <h2>Download Maps for Offline Use</h2>
+      <p>Before you ride, download the map area around your route inside your navigation app for offline use. Parts of rural {{.RegionName}} have no cell service, and a downloaded GPX file plus offline maps keep navigation working when the signal drops.</p>
+      <h2>Which File Should I Use?</h2>
+      <ul>
+        <li><strong>GPX Track (default, <code>.gpx</code>):</strong> Contains the exact road path with points spaced no more than 250 m (~800 ft) apart even on straight highways, plus authored route stops as waypoints. Best when your app follows the exact line you drew.</li>
+        <li><strong>GPX Route with shaping points (<code>-route.gpx</code>):</strong> Adds a compact route of up to 95 road-placed silent shaping points (with Start and Finish separated on closed loops so the GPS does not finish immediately), plus stop waypoints and the densified track as a backup. Built for route-first hardware with strict point caps.</li>
+      </ul>
+      <h2>Device &amp; App Import Guide</h2>
+      <ul>
+        <li><strong><a href="https://www.garmin.com/en-US/p/867974/" target="_blank" rel="noopener noreferrer">Garmin zūmo</a> XT / XT2 / 396 / 595 &amp; Tread:</strong> Copy either file into the <code>GPX/</code> folder or sync via the Garmin Tread app. With the default <strong>GPX Track</strong>, open <em>Tracks &rarr; Convert to Trip</em> and turn off automatic recalculation if you want to stay locked on backroads. With <strong>GPX Route</strong>, intermediate points load as silent shaping points so the unit does not announce every bend as a stop.</li>
+        <li><strong><a href="https://www.garmin.com/en-US/p/614327/" target="_blank" rel="noopener noreferrer">Garmin Explore</a> / <a href="https://www.garmin.com/en-US/software/basecamp/" target="_blank" rel="noopener noreferrer">BaseCamp</a>:</strong> Import the <strong>GPX Track</strong> as a reference overlay or the <strong>GPX Route</strong> for turn-by-turn planning.</li>
+        <li><strong>BMW Motorrad Connected &amp; Navigator VI:</strong> On Navigator VI, use the <strong>GPX Track</strong> (convert to Trip with recalculation off) or the <strong>GPX Route</strong>. In the BMW Motorrad Connected app, import the <strong>GPX Track</strong> for the most faithful path.</li>
+        <li><strong>TomTom Rider / <a href="https://plan.tomtom.com/" target="_blank" rel="noopener noreferrer">Plan.TomTom</a> (MyDrive):</strong> Upload the default <strong>GPX Track</strong> to Plan.TomTom and sync as a track.</li>
+        <li><strong><a href="https://maps.harley-davidson.com/map/create" target="_blank" rel="noopener noreferrer">Harley-Davidson Ride Planner</a>, Skyline OS &amp; Boom! Box GTS:</strong> Import a GPX file in Ride Planner (as a Planned Ride) and it syncs to the H-D mobile app. For direct USB import on Boom! Box GTS, use the <strong>GPX Route (shaping points)</strong> file (95 points or fewer).</li>
+        <li><strong><a href="https://scenic.app" target="_blank" rel="noopener noreferrer">Scenic</a>:</strong> Open or share the default <strong>GPX Track</strong> into Scenic from Files and import it as a route.</li>
+        <li><strong><a href="https://kurviger.com" target="_blank" rel="noopener noreferrer">Kurviger</a>:</strong> Import the default <strong>GPX Track</strong> for turn-by-turn routing, or load it as a visual overlay.</li>
+        <li><strong><a href="https://calimoto.com" target="_blank" rel="noopener noreferrer">Calimoto</a>:</strong> Upload the default <strong>GPX Track</strong> via <em>GPX Import</em> in the web Trip Planner.</li>
+        <li><strong><a href="https://rever.co" target="_blank" rel="noopener noreferrer">Rever</a>:</strong> Upload the default <strong>GPX Track</strong> via <em>Import GPX</em> in the web planner to sync to your phone.</li>
+        <li><strong><a href="https://www.myrouteapp.com" target="_blank" rel="noopener noreferrer">MyRoute-app</a>:</strong> Import the <strong>GPX Track</strong> or <strong>GPX Route</strong> before pushing to Garmin, BMW, or TomTom.</li>
+        <li><strong><a href="https://osmand.net" target="_blank" rel="noopener noreferrer">OsmAnd</a>:</strong> Open or share the default <strong>GPX Track</strong> with OsmAnd under <em>Menu &rarr; My Places &rarr; Tracks</em>.</li>
+        <li><strong><a href="https://www.gaiagps.com" target="_blank" rel="noopener noreferrer">Gaia GPS</a>:</strong> Tap <em>Saved &rarr; Import File</em> and pick the default <strong>GPX Track</strong>.</li>
+        <li><strong><a href="https://www.drivemodedashboard.com" target="_blank" rel="noopener noreferrer">DMD2</a>:</strong> Open or share the default <strong>GPX Track</strong> directly into the app from Files.</li>
+        <li><strong><a href="https://beeline.co" target="_blank" rel="noopener noreferrer">Beeline Moto</a>:</strong> Import the default <strong>GPX Track</strong> in the Beeline app.</li>
+      </ul>
+      <h2>Tips for Staying on the Mapped Line</h2>
+      <ul>
+        <li>Disable automatic route recalculation on dedicated GPS units when riding scenic loops, or switch recalculation to &ldquo;Prompted.&rdquo;</li>
+        <li>On closed loops, our <strong>GPX Route</strong> places Finish slightly behind Start (~150 m) so your GPS does not announce arrival right after you pull out.</li>
+        <li>If a device ever routes strangely on one of our files, let us know on <a href="{{.Branding.RepositoryURL}}/issues/new" target="_blank" rel="noopener noreferrer">GitHub Issues</a> with the route name and device model.</li>
+      </ul>
+      <h2>Google Maps vs. GPX</h2>
+      <p><strong>Open in Google Maps</strong> is great for getting quickly to a route&rsquo;s starting point or checking live traffic. Because Google Maps recalculates shortest/fastest paths between waypoints, it can quietly swap out a scenic backroad. Use the <strong>GPX download</strong> when you want the exact line shown on {{.Branding.SiteTitle}}.</p>
+      <p><a href="/routes/" class="btn btn-primary">Browse Rides &rarr;</a> <a href="/map/" class="btn btn-secondary">Open Interactive Map</a></p>
+    </div>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

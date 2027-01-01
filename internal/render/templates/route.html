@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Branding.SiteTitle}} — {{.Title}}</title>
+  <meta name="description" content="{{.Description}}">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="{{.Title}}">
+  <meta property="og:description" content="{{.Description}}">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  <meta property="og:image" content="{{.SocialImageURL}}">
+  <meta property="og:image:type" content="{{.OGImageMIME}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{.Title}} route on a geographic map, with its starting point marked">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{.Title}}">
+  <meta name="twitter:description" content="{{.Description}}">
+  <meta name="twitter:image" content="{{.SocialImageURL}}">
+  <meta name="twitter:image:alt" content="{{.Title}} route on a geographic map, with its starting point marked">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="detail-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <a href="/routes/">Rides</a> &rsaquo; <span aria-current="page">{{.PlainTitle}}</span>
+    </nav>
+
+    <header class="detail-header">
+      <h1>{{.PlainTitle}}</h1>
+      {{if .Category}}
+      <div class="detail-badge-row">
+        <span class="badge badge-route-category" style="background-color: {{.CategoryColor}}; color: #ffffff;">{{.Category}}</span>
+      </div>
+      {{end}}
+      <p class="summary">{{.Detail.Summary}}</p>
+      <div class="engagement-bar-slot" data-engagement-bar data-kind="route" data-id="{{.Detail.Key.ID}}" data-title="{{.Detail.Title}}"></div>
+
+      <div class="detail-actions">
+        {{if .Detail.GPXURL}}
+        <a class="btn btn-primary btn-download-gpx" href="{{.Detail.GPXURL}}" download data-analytics-event="catalog_gpx_download" data-analytics-kind="route" data-analytics-id="{{.Detail.Key.ID}}">Download GPX</a>
+        {{end}}
+        {{if .HasFirstNav}}
+        <a class="btn btn-secondary btn-google-maps" href="{{.FirstNavURL}}" target="_blank" rel="noopener" data-analytics-event="catalog_maps_click" data-analytics-kind="route" data-analytics-id="{{.Detail.Key.ID}}">{{.FirstNavLabel}}</a>
+        {{end}}
+        <a class="btn btn-secondary cta-open-map" href="/map/?kind=route&amp;id={{.Detail.Key.ID}}" rel="nofollow" data-analytics-event="catalog_open_map_click" data-analytics-kind="route" data-analytics-id="{{.Detail.Key.ID}}">Open on map</a>
+        <button
+          type="button"
+          id="btn-share-route"
+          class="btn btn-secondary btn-share-route"
+          title="Share or copy route link"
+          data-share-title="{{.Detail.Title}}"
+          data-share-path="/routes/{{.Detail.Key.ID}}/"
+          data-share-canonical="{{.CanonicalURL}}"
+          data-analytics-event="catalog_share"
+          data-analytics-kind="route"
+          data-analytics-id="{{.Detail.Key.ID}}"
+        >Share ride</button>
+      </div>
+      {{if .Detail.GPXURL}}
+      <p class="gpx-format-cue">GPX track for Garmin, Kurviger, Rever, Calimoto, Scenic, OsmAnd, Gaia GPS &amp; Harley-Davidson{{if .Detail.GPXRouteURL}} &middot; <a href="{{.Detail.GPXRouteURL}}" download class="gpx-route-download" data-analytics-event="catalog_gpx_download" data-analytics-kind="route" data-analytics-id="{{.Detail.Key.ID}}">GPX Route (shaping points)</a>{{end}} &middot; <a href="/how-to-use-gpx/">How to use GPX</a></p>
+      {{end}}
+      <div id="route-share-status" class="share-status" role="status" aria-live="polite"></div>
+      <div id="route-manual-copy" class="manual-copy-container" hidden>
+        <label for="route-manual-copy-input" class="manual-copy-label">Copy this link manually:</label>
+        <input id="route-manual-copy-input" type="text" readonly class="input-manual-copy" value="{{.CanonicalURL}}">
+      </div>
+
+      <a href="/map/?kind=route&amp;id={{.Detail.Key.ID}}" aria-label="Open {{.Title}} on interactive map" rel="nofollow" data-analytics-event="catalog_open_map_click" data-analytics-kind="route" data-analytics-id="{{.Detail.Key.ID}}">
+        <img class="route-preview" src="{{.PreviewImageURL}}" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{.Title}} route on a geographic map, with its starting point marked">
+      </a>
+      <p class="map-credit-note"><a href="/sources/#usgs">Map: USGS</a></p>
+
+      <div class="detail-meta meta">
+        {{if .Detail.DistanceMi}}<p><strong>Distance:</strong> {{.Detail.DistanceMi}} miles</p>{{end}}
+        {{if .EstimatedRideTime}}<p><strong>Estimated ride time:</strong> {{.EstimatedRideTime}}</p>{{end}}
+        {{if .RouteTypeLabel}}<p><strong>Route type:</strong> {{.RouteTypeLabel}}</p>{{end}}
+        {{if .Detail.StartLabel}}<p><strong>Starts at:</strong> {{.Detail.StartLabel}}</p>{{end}}
+        {{if .Detail.Via}}<p><strong>Via:</strong> {{.Detail.Via}}</p>{{end}}
+        {{if .WaypointsJoined}}<p><strong>Waypoints:</strong> {{.WaypointsJoined}}</p>{{end}}
+      </div>
+
+      {{if .Detail.Curviness}}
+      <section class="route-profile-card" aria-label="Ride profile">
+        <div class="route-profile-header">
+          <h2>Ride Profile</h2>
+          <span class="curviness-pill is-{{.CurvinessSlug}}">{{.CurvinessLabel}}</span>
+        </div>
+        <dl class="route-profile-stats">
+          <div class="route-profile-stat">
+            <dt><abbr title="Average number of distinct curves per mile along the route">Turns</abbr></dt>
+            <dd>{{.Detail.Curviness.TotalTurns}} <span class="stat-sub">({{.Detail.Curviness.TurnsPerMile}}/mi)</span></dd>
+          </div>
+          <div class="route-profile-stat">
+            <dt><abbr title="Highest curve density across any 5-mile segment">Peak 5 mi</abbr></dt>
+            <dd>{{.Detail.Curviness.Peak5MiTurnsPerMile}} <span class="stat-sub">turns/mi</span></dd>
+          </div>
+          <div class="route-profile-stat">
+            <dt><abbr title="Share of route length rated curvy from geometry">Twisty road</abbr></dt>
+            <dd>{{.Detail.Curviness.TwistyPct}}%</dd>
+          </div>
+          <div class="route-profile-stat">
+            <dt>Longest straight</dt>
+            <dd>{{.Detail.Curviness.LongestStraightMi}} mi</dd>
+          </div>
+        </dl>
+        {{if gt .Detail.Curviness.TotalTurns 0}}
+        <div class="route-profile-breakdown">
+          <span><i class="turn-dot is-sweeper" aria-hidden="true"></i>{{.Detail.Curviness.Sweepers}} sweepers</span>
+          <span><i class="turn-dot is-medium" aria-hidden="true"></i>{{.Detail.Curviness.MediumTurns}} medium</span>
+          <span><i class="turn-dot is-tight" aria-hidden="true"></i>{{.Detail.Curviness.TightTurns}} tight</span>
+          {{if gt .Detail.Curviness.Hairpins 0}}<span class="turn-hairpins">&middot; {{.Detail.Curviness.Hairpins}} hairpins</span>{{end}}
+        </div>
+        {{end}}
+      </section>
+      {{end}}
+
+      {{if .Detail.Elevation}}
+      <section class="route-profile-card route-elevation-card" aria-label="Elevation profile">
+        <div class="route-profile-header">
+          <h2>Elevation Profile</h2>
+          <span class="route-elevation-range">{{.Detail.Elevation.MinFt}}&ndash;{{.Detail.Elevation.MaxFt}} ft</span>
+        </div>
+        <dl class="route-profile-stats">
+          <div class="route-profile-stat">
+            <dt>Total gain</dt>
+            <dd>+{{.Detail.Elevation.GainFt}} ft <span class="stat-sub">({{.Detail.Elevation.GainPerMileFt}} ft/mi)</span></dd>
+          </div>
+          <div class="route-profile-stat">
+            <dt><abbr title="Rise over run percentage (e.g., 8% = 8 ft climb per 100 ft)">Max grade</abbr></dt>
+            <dd>{{.Detail.Elevation.MaxGradePct}}%</dd>
+          </div>
+          <div class="route-profile-stat">
+            <dt>Net relief</dt>
+            <dd>{{.Detail.Elevation.ReliefFt}} ft</dd>
+          </div>
+          <div class="route-profile-stat">
+            <dt>High point</dt>
+            <dd>{{.Detail.Elevation.MaxFt}} ft</dd>
+          </div>
+        </dl>
+        {{if .ElevationChart}}
+        <div class="route-elevation-chart-wrap">
+          <svg class="route-elevation-svg" viewBox="0 0 480 96" preserveAspectRatio="none" role="img" aria-label="Elevation profile: +{{.Detail.Elevation.GainFt}} ft gain, range {{.Detail.Elevation.MinFt}} to {{.Detail.Elevation.MaxFt}} ft">
+            <path d="{{.ElevationChart.AreaPath}}" fill="{{.ElevationChart.StrokeColor}}" fill-opacity="0.16" />
+            <path d="{{.ElevationChart.LinePath}}" fill="none" stroke="{{.ElevationChart.StrokeColor}}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />
+          </svg>
+          <div class="route-elevation-axis">
+            <span>0 mi</span>
+            <span>{{.Detail.Elevation.MinFt}} &ndash; {{.Detail.Elevation.MaxFt}} ft &middot; <a href="/sources/#usgs">USGS</a></span>
+            <span>{{.ElevationChart.EndMiLabel}}</span>
+          </div>
+        </div>
+        {{end}}
+      </section>
+      {{end}}
+
+      {{if .Detail.Fuel}}
+      <section class="route-profile-card route-safety-card" aria-label="Fuel and road safety">
+        <div class="route-profile-header">
+          <h2>Fuel &amp; Road Safety</h2>
+        </div>
+        <dl class="route-profile-stats">
+          <div class="route-profile-stat{{.FuelGapClass}}">
+            <dt>Longest no-fuel stretch</dt>
+            <dd>{{.Detail.Fuel.MaxGapMi}} mi</dd>
+          </div>
+          <div class="route-profile-stat">
+            <dt>Mapped fuel stops</dt>
+            <dd>{{.Detail.Fuel.StopCount}}</dd>
+          </div>
+          {{if .Detail.Surface}}
+          <div class="route-profile-stat">
+            <dt>Unpaved / gravel</dt>
+            <dd>{{.UnpavedSummary}}</dd>
+          </div>
+          {{end}}
+          {{if .Detail.WaterCrossings}}
+          <div class="route-profile-stat">
+            <dt>Low-water crossings</dt>
+            <dd>{{.Detail.WaterCrossings.Count}}</dd>
+          </div>
+          {{end}}
+          {{if .Detail.Coverage}}
+          <div class="route-profile-stat">
+            <dt>No cell service (FCC)</dt>
+            <dd>{{.CoverageSummary}}</dd>
+          </div>
+          {{end}}
+        </dl>
+
+        {{if .Detail.Fuel.Stops}}
+        <details class="route-fuel-disclosure">
+          <summary>Fuel stops along route ({{.Detail.Fuel.StopCount}})</summary>
+          <ul class="route-fuel-list">
+            {{range .FuelStopViews}}
+            <li>
+              <div class="route-fuel-row">
+                <strong>{{.Name}}</strong>
+                <span class="route-fuel-mile">mi {{.Mile}}{{if .ShowOffRoute}} &middot; {{.OffRouteMi}} mi off route{{end}}</span>
+              </div>
+              {{if .Address}}<div class="route-fuel-desc">{{.Address}}</div>{{end}}
+              {{if .Description}}<div class="route-fuel-desc">{{.Description}}</div>{{end}}
+              {{if .Note}}<div class="route-fuel-note">{{.Note}}</div>{{end}}
+              <div class="route-fuel-links">
+                <a href="{{.MapsURL}}" target="_blank" rel="noopener noreferrer">Hours &amp; reviews in Google Maps &nearr;</a>
+                {{if .OSMID}} &middot; <a href="https://www.openstreetmap.org/{{.OSMID}}" target="_blank" rel="noopener noreferrer">OSM &nearr;</a>{{end}}
+                {{if .PlaceURL}} &middot; <a href="{{.PlaceURL}}">Place details</a>{{end}}
+              </div>
+            </li>
+            {{end}}
+          </ul>
+          <p class="route-safety-note">Fuel stops: <a href="/sources/#osm">OpenStreetMap</a> &middot; updated {{.Detail.Fuel.UpdatedOn}}. Verify rural station hours before riding.</p>
+        </details>
+        {{end}}
+
+        {{if .UnpavedSegViews}}
+        <div class="route-safety-sub">
+          <strong>Unpaved / gravel sections (<a href="/sources/#osm">OpenStreetMap</a>):</strong>
+          <ul>
+            {{range .UnpavedSegViews}}
+            <li>mi {{.StartMi}}&ndash;{{.EndMi}} ({{.LengthMi}} mi){{if .RoadName}} &middot; {{.RoadName}}{{end}} ({{.Surface}})</li>
+            {{end}}
+          </ul>
+        </div>
+        {{end}}
+
+        {{if .WaterCrossingsText}}
+        <p class="route-safety-note">
+          <strong>Low-water crossings ({{.Detail.WaterCrossings.Count}}, <a href="/sources/#osm">OpenStreetMap</a>):</strong>
+          {{.WaterCrossingsText}}. Check <a href="/alerts/">Road Alerts</a> after heavy rain.
+        </p>
+        {{end}}
+
+        {{if .ShowCoverageNote}}
+        <p class="route-safety-note">
+          <strong>Cell coverage (<a href="/sources/#fcc">FCC BDC</a>):</strong>
+          {{.CoverageNoteText}} &middot; <a href="/map/?kind=route&amp;id={{.Detail.Key.ID}}&amp;layers=routes,places,alerts,nocell" rel="nofollow">View dead zones on map &rarr;</a>
+        </p>
+        {{end}}
+      </section>
+      {{end}}
+
+      {{if .Detail.NavigationLinks}}
+      <div class="nav-links">
+        {{if .ShowStartExplainer}}
+        <p class="nav-start-explainer">
+          {{if .Detail.StartLabel}}<span class="nav-start-place">Starts at: {{.Detail.StartLabel}}.</span>{{end}}
+          This gets you to the start; it does not follow the full ride.
+        </p>
+        {{end}}
+        {{if .ExtraNavLinks}}
+        <strong>More stages:</strong>
+        {{range .ExtraNavLinks}}<a class="btn btn-secondary" href="{{.URL}}" target="_blank" rel="noopener">{{.Label}}</a>{{end}}
+        {{end}}
+        <p class="nav-route-note">Google Maps calculates the route, so it may differ from the ride shown here.</p>
+      </div>
+      {{end}}
+
+      <details class="export-route-disclosure detail-advanced-exports">
+        <summary class="export-route-summary">Raw map data (GeoJSON)</summary>
+        <p class="gpx-format-cue">Developer format for GIS tools and web maps. Most GPS units and riding apps use the GPX download at the top.</p>
+        <div class="download-links">
+          {{if .Detail.GeometryURL}}<a class="btn btn-secondary" href="{{.Detail.GeometryURL}}" download>Download GeoJSON</a>{{end}}
+        </div>
+      </details>
+
+      <details class="jargon-glossary">
+        <summary>What these terms mean</summary>
+        <dl>
+          <div class="glossary-row"><dt>Twisty</dt><dd>Frequent curves requiring steady lean transitions and moderate speed (roughly 2.5&ndash;4.5 turns/mi).</dd></div>
+          <div class="glossary-row"><dt>Technical</dt><dd>Tight curves, hairpins, or steep grades that reward smooth throttle and braking control.</dd></div>
+          <div class="glossary-row"><dt>Flowing</dt><dd>Sweeping, rhythmic curves with good sightlines and comfortable pacing.</dd></div>
+          <div class="glossary-row"><dt>Cruising</dt><dd>Open, straighter highways and relaxed ranch roads built for steady mileage.</dd></div>
+          <div class="glossary-row"><dt>turns/mi</dt><dd>Average number of distinct curves per mile along the route geometry.</dd></div>
+          <div class="glossary-row"><dt>twistiness</dt><dd>Combined score of curve count, tightness, and peak 5-mile density computed from route geometry.</dd></div>
+          <div class="glossary-row"><dt>grade</dt><dd>Road steepness as rise over run percentage (e.g., 8% = 8 ft climb per 100 ft).</dd></div>
+          <div class="glossary-row"><dt>chip seal</dt><dd>Sprayed asphalt topped with loose gravel; expect reduced traction until swept.</dd></div>
+          {{range .StateGlossary}}
+          <div class="glossary-row"><dt>{{.Term}}</dt><dd>{{.Definition}}</dd></div>
+          {{end}}
+        </dl>
+      </details>
+    </header>
+
+    {{if .HasAuthorNote}}
+    <section class="detail-section ride-notes">
+      <h2>Ride notes</h2>
+      {{if .AuthorVisited}}<p><strong>Visit status:</strong> visited</p>{{end}}
+      {{if .AuthorRec}}<p><strong>Recommendation:</strong> {{.AuthorRec}}</p>{{end}}
+      {{if .AuthorVisitedOn}}<p><strong>Visited on:</strong> {{.AuthorVisitedOn}}</p>{{end}}
+      <div>{{.NoteHTML}}</div>
+    </section>
+    {{end}}
+
+    {{if .Detail.Stops}}
+    <section class="detail-section route-stops">
+      <h2>Route stops</h2>
+      <ul>
+        {{range .Detail.Stops}}<li><a href="{{.PageURL}}">{{.Title}}</a>{{if .Note}} - <span>{{.Note}}</span>{{end}}</li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+
+    {{if .Detail.NearbyPlaces}}
+    <section class="detail-section nearby-places">
+      <h2>Near this route</h2>
+      <p class="detail-muted">Destinations near this route, not authored stops.</p>
+      <ul>
+        {{range .Detail.NearbyPlaces}}<li><a href="{{.PageURL}}">{{.Title}}</a></li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+
+    {{if .BodyHTML}}
+    <section class="detail-section description">
+      <h2>Description</h2>
+      <div>{{.BodyHTML}}</div>
+    </section>
+    {{end}}
+
+    {{if .Detail.Related}}
+    <section class="detail-section related">
+      <h2>Related</h2>
+      <ul>
+        {{range .Detail.Related}}<li><a href="{{.PageURL}}">{{.Title}}</a></li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+
+    {{if .Detail.Sources}}
+    <section class="detail-section sources">
+      <h2>Sources</h2>
+      <ul>
+        {{range .Detail.Sources}}<li><a href="{{.URL}}" target="_blank" rel="noopener">{{.Title}}</a> (accessed {{.AccessedOn}})</li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+
+    {{if .MoreRoutes}}
+    <section class="detail-section more-routes" aria-labelledby="more-routes-heading">
+      <h2 id="more-routes-heading">More routes to ride</h2>
+      <div class="related-routes-grid">
+        {{range .MoreRoutes}}
+        <a href="{{.PageURL}}" class="related-route-link">
+          <span class="related-route-stripe" style="background-color: {{.Color}};"></span>
+          <div>
+            <div class="related-route-title">{{.Title}}</div>
+            <div class="related-route-meta">{{.DistanceLabel}} &middot; {{.RouteTypeLabel}} &middot; {{.Category}}</div>
+          </div>
+        </a>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+  <script>
+    (function () {
+      var btn = document.getElementById('btn-share-route');
+      var statusEl = document.getElementById('route-share-status');
+      var manualBox = document.getElementById('route-manual-copy');
+      var manualInput = document.getElementById('route-manual-copy-input');
+      if (!btn || !statusEl || !manualBox || !manualInput) return;
+      function resolveShareUrl() {
+        var path = btn.getAttribute('data-share-path') || '';
+        var canonical = btn.getAttribute('data-share-canonical') || '';
+        if (window.location && window.location.origin && window.location.origin !== 'null') {
+          return window.location.origin.replace(/\/$/, '') + path;
+        }
+        return canonical;
+      }
+      function showManualCopy(url) {
+        manualInput.value = url;
+        manualBox.hidden = false;
+        manualInput.focus();
+        manualInput.select();
+      }
+      function copyToClipboard(url) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(url).then(function () {
+            statusEl.textContent = 'Link copied';
+            manualBox.hidden = true;
+          }).catch(function () {
+            showManualCopy(url);
+          });
+        } else {
+          showManualCopy(url);
+        }
+      }
+      btn.addEventListener('click', function () {
+        var title = btn.getAttribute('data-share-title') || document.title;
+        var url = resolveShareUrl();
+        statusEl.textContent = '';
+        manualBox.hidden = true;
+        if (typeof navigator.share === 'function') {
+          Promise.resolve(navigator.share({ title: title, url: url })).catch(function (err) {
+            if (!err || err.name !== 'AbortError') copyToClipboard(url);
+          });
+        } else {
+          copyToClipboard(url);
+        }
+      });
+      manualInput.addEventListener('focus', function () { manualInput.select(); });
+    })();
+  </script>
+</body>
+</html>

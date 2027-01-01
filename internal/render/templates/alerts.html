@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Road Alerts — {{.Branding.SiteTitle}}</title>
+  <meta name="description" content="{{.Description}}">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="{{.Title}}">
+  <meta property="og:description" content="{{.Description}}">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  <meta property="og:image" content="{{.SocialImageURL}}">
+  <meta property="og:image:type" content="{{.OGImageMIME}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{.SocialImageURL}}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="detail-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">Road Alerts</span>
+    </nav>
+
+    <header class="detail-header">
+      <div class="alerts-head">
+        <h1>{{.Heading}}</h1>
+        <a class="btn btn-primary cta-open-map" href="/map/?tab=alerts" rel="nofollow">Open on map</a>
+      </div>
+      <p class="summary">{{.Description}}</p>
+      <div class="alerts-source-summary">
+        <div class="alerts-source-card">
+          <span class="source-type-badge is-live">Live {{.LiveFeedShort}}</span>
+          <p>State highway closures, construction, and <abbr title="Sprayed asphalt topped with loose gravel; expect reduced traction until swept">chip seal</abbr> notices pulled live from {{.LiveFeedName}}.</p>
+        </div>
+        <div class="alerts-source-card">
+          <span class="source-type-badge is-curated">Curated local</span>
+          <p>Verified county road closures and washouts not always covered by state highway feeds.</p>
+        </div>
+      </div>
+      <a href="/map/?tab=alerts" aria-label="Open Road Alerts on interactive map" rel="nofollow">
+        <img class="alerts-preview" src="{{.PreviewImageURL}}" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{.ImageAlt}}">
+      </a>
+    </header>
+
+    <section class="detail-section" aria-labelledby="live-txdot-heading">
+      <h2 id="live-txdot-heading">Live {{.LiveFeedShort}} Highway Alerts</h2>
+      <div id="live-txdot-alerts" class="advisory-list-wrap">
+        <p class="post-date">Loading live highway alerts from {{.LiveFeedShort}}&hellip;</p>
+      </div>
+    </section>
+
+    {{if .Advisories}}
+    <section class="detail-section">
+      <h2>Curated County &amp; Local Advisories</h2>
+      <ul class="advisory-list">
+        {{range .Advisories}}
+        <li class="advisory-item">
+          <div>
+            <span class="source-type-badge is-curated">Curated local</span>
+            {{if eq .Kind "Z"}}
+            <span class="advisory-badge advisory-badge-closed">CLOSED</span>
+            {{else if .Seal}}
+            <span class="advisory-badge advisory-badge-seal">CHIP SEAL</span>
+            {{else}}
+            <span class="advisory-badge advisory-badge-work">WORK</span>
+            {{end}}
+            <strong>{{.Road}}</strong>
+          </div>
+          {{if or .From .To}}
+          <p class="advisory-range">{{if .To}}{{.From}} &rarr; {{.To}}{{else}}{{.From}}{{end}}</p>
+          {{end}}
+          {{if .Desc}}<p class="advisory-desc">{{.Desc}}</p>{{end}}
+          <p class="advisory-meta">
+            Source: {{if .SourceURL}}<a href="{{.SourceURL}}" target="_blank" rel="noopener noreferrer">{{.SourceLabel}}</a>{{else}}<span>{{.SourceLabel}}</span>{{end}}
+            &middot; Verified {{.VerifiedOn}} &middot; valid thru {{.ValidUntil}}
+          </p>
+        </li>
+        {{end}}
+      </ul>
+    </section>
+    {{end}}
+
+    <section class="detail-section source-links">
+      <h2>Primary Road Status Feeds</h2>
+      <ul>
+        {{range .PrimaryFeeds}}
+        <li><a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}}</a>{{if .Note}} — {{.Note}}{{end}}</li>
+        {{end}}
+      </ul>
+    </section>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script>
+    (function () {
+      var box = document.getElementById('live-txdot-alerts');
+      if (!box) return;
+      function esc(s) {
+        return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+      fetch('/data/site-config.json')
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (cfg) {
+          var base = (cfg && cfg.api_base_url) ? cfg.api_base_url.replace(/\/$/, '') : '/api/v1';
+          return fetch(base + '/conditions');
+        })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (data) {
+          var alerts = (data && Array.isArray(data.alerts)) ? data.alerts : [];
+          if (alerts.length === 0) {
+            box.innerHTML = '<p class="post-date">No active live {{.LiveFeedShort}} alerts reported right now.</p>';
+            return;
+          }
+          var html = '<ul class="advisory-list">';
+          alerts.slice(0, 40).forEach(function (a) {
+            var badge = a.type === 'Z' || a.severity === 'closure'
+              ? '<span class="advisory-badge advisory-badge-closed">CLOSED</span>'
+              : (a.seal ? '<span class="advisory-badge advisory-badge-seal">CHIP SEAL</span>' : '<span class="advisory-badge advisory-badge-work">WORK</span>');
+            var mapHref = (typeof a.lat === 'number' && typeof a.lon === 'number')
+              ? '/map/?tab=alerts&lat=' + a.lat.toFixed(4) + '&lng=' + a.lon.toFixed(4) + '&z=12'
+              : '/map/?tab=alerts';
+            html += '<li class="advisory-item"><div><span class="source-type-badge is-live">Live {{.LiveFeedShort}}</span> ' + badge + ' <strong>' + esc(a.road || 'State highway') + '</strong></div>';
+            if (a.from || a.to) html += '<p class="advisory-range">' + esc(a.from || '') + (a.to ? ' &rarr; ' + esc(a.to) : '') + '</p>';
+            if (a.desc) html += '<p class="advisory-desc">' + esc(a.desc) + '</p>';
+            html += '<p class="advisory-meta"><a href="' + esc(mapHref) + '">View on map &rarr;</a></p></li>';
+          });
+          html += '</ul>';
+          box.innerHTML = html;
+        })
+        .catch(function () {
+          box.innerHTML = '<p class="post-date">Live {{.LiveFeedShort}} alerts are unavailable right now. Check <a href="{{.LiveFeedURL}}" target="_blank" rel="noopener noreferrer">{{.LiveFeedName}}</a> or <a href="/map/?tab=alerts">open the map</a>.</p>';
+        });
+    })();
+  </script>
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

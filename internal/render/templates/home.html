@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Branding.SiteTitle}} — An Atlas of {{.Branding.RegionShort}} Motorcycle Roads</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Roads gathered, checked, and mapped across {{.Branding.RegionDescription}} — with free GPX downloads and live road closures.">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="An Atlas of {{.Branding.RegionShort}} Motorcycle Roads — {{.Branding.SiteTitle}}">
+  <meta property="og:description" content="Roads gathered, checked, and mapped across {{.Branding.RegionDescription}} — with free GPX downloads and live road closures.">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  {{if .OGImageURL}}
+  <meta property="og:image" content="{{.OGImageURL}}">
+  <meta property="og:image:type" content="{{.OGImageMIME}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Overview map of {{.Branding.RegionDescription}} motorcycle routes on {{.Branding.SiteTitle}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{.OGImageURL}}">
+  {{else}}
+  <meta name="twitter:card" content="summary">
+  {{end}}
+  <meta name="twitter:title" content="An Atlas of {{.Branding.RegionShort}} Motorcycle Roads — {{.Branding.SiteTitle}}">
+  <meta name="twitter:description" content="Roads gathered, checked, and mapped across {{.Branding.RegionDescription}} — with free GPX downloads and live road closures.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="alternate" type="application/rss+xml" title="{{.Branding.SiteTitle}} Blog" href="/blog/feed.xml">
+  <style>{{.InlineCSS}}</style>
+  <script id="catalog-config" type="application/json">{{.ConfigJSON}}</script>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+  {{.MapHeadAssets}}
+  <script>
+    if (window.location.search && window.location.search.indexOf('kind=') !== -1) {
+      window.location.replace('/map/' + window.location.search + window.location.hash);
+    }
+  </script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="site-wrap page-main home-main">
+    <section class="atlas-hero" aria-labelledby="hero-heading">
+      <div class="atlas-hero-copy">
+        <h1 id="hero-heading" class="atlas-hero-title">An Atlas of {{.Branding.RegionShort}} Motorcycle Roads</h1>
+        <p class="atlas-hero-lead">{{.RouteCount}} routes and {{.PlaceCount}} stops across {{.Branding.RegionDescription}} — gathered, checked, and mapped with free GPX downloads and live road closures.</p>
+        <div class="hero-actions">
+          <a href="/routes/" class="btn btn-secondary">Browse Rides</a>
+          <a href="/map/" class="btn btn-primary" data-analytics-event="catalog_open_map_click" data-analytics-kind="home" data-analytics-id="hero">Open Interactive Map</a>
+        </div>
+      </div>
+
+      <div class="hero-controls-bar">
+        <div class="hero-search-mount" data-site-search="hero"></div>
+        <div class="hero-near-me-mount" data-near-me="hero"></div>
+      </div>
+
+      <div class="hero-map-frame">
+        <div id="hero-map-root" class="hero-map-root" aria-label="Interactive map of {{.Branding.RegionShort}} motorcycle routes and stops">
+          <noscript>
+            <a href="/map/">
+              <img src="{{.OverviewImageURL}}" alt="Overview map of {{.Branding.RegionShort}} motorcycle routes" class="hero-preview-img" width="1200" height="630">
+            </a>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    {{if gt .ActiveAdvisoryCount 0}}
+    <div class="alerts-strip" role="region" aria-label="Active road alerts">
+      <span class="alerts-strip-badge">{{.ActiveAdvisoryCount}} active road alerts</span>
+      <span class="alerts-strip-text">Check closures and chip seal notices before you roll out.</span>
+      <a href="/map/?tab=alerts" class="alerts-strip-link">View alerts on map &rarr;</a>
+    </div>
+    {{end}}
+
+    <section class="entry-cards-grid" aria-label="Start exploring">
+      <a href="/routes/" class="entry-card">
+        <h2>Download a GPX ride</h2>
+        <p>Free, no-login GPX tracks and routes for Garmin, Harley-Davidson, Kurviger, Rever, Scenic, and more.</p>
+      </a>
+      <a href="/map/" class="entry-card">
+        <h2>Pick a ride on the map</h2>
+        <p>Browse routes, stops, fuel gaps, and cell coverage in one view.</p>
+      </a>
+      <a href="/alerts/" class="entry-card">
+        <h2>Check road alerts first</h2>
+        <p>See live {{.AlertsFeedLabel}} highway notices and curated county road closures.</p>
+      </a>
+    </section>
+
+    {{if .FeaturedRoutes}}
+    <section aria-labelledby="featured-heading">
+      <div class="section-head">
+        <h2 id="featured-heading" class="section-title">Featured Rides</h2>
+        <a href="/routes/" class="section-link">All {{.RouteCount}} rides &rarr;</a>
+      </div>
+      <div class="featured-grid">
+        {{range .FeaturedRoutes}}
+        <article class="route-card">
+          <a href="{{.PageURL}}" class="route-card-link">
+            <div class="route-card-media">
+              <img src="{{.CardImageURL}}" srcset="{{.CardImageURL}} 640w, {{.FullImageURL}} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 1199px) 50vw, 25vw" alt="{{.Title}} route map preview" class="route-card-img" loading="lazy" decoding="async" width="640" height="336">
+              <span class="route-card-badge">
+                <span class="route-color-dot" style="background-color: {{.Color}};"></span>
+                {{.DistanceLabel}}{{if .EstimatedRideTime}} &middot; {{.EstimatedRideTime}}{{end}}
+              </span>
+            </div>
+            <div class="route-card-body">
+              <div class="route-card-meta"><span>{{.Category}}</span></div>
+              <h3 class="route-card-title">{{.Title}}</h3>
+              <p class="route-card-summary">{{.Summary}}</p>
+              {{if .StartLabel}}<p class="route-card-via">Starts at {{.StartLabel}}</p>{{end}}
+            </div>
+          </a>
+          <div class="route-card-actions">
+            <a href="{{.MapURL}}" class="btn btn-text" aria-label="Open {{.Title}} on map">Open on map</a>
+            <a href="{{.GPXURL}}" download class="btn btn-text" aria-label="Download GPX for {{.Title}}">Download GPX</a>
+            <span class="card-quick-actions" data-quick-actions data-kind="route" data-id="{{.ID}}" data-title="{{.Title}}"></span>
+          </div>
+        </article>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+
+    {{if .PlaceHighlights}}
+    <section aria-labelledby="stops-highlights-heading">
+      <div class="section-head">
+        <h2 id="stops-highlights-heading" class="section-title">Stops by Category</h2>
+        <a href="/places/" class="section-link">All {{.PlaceCount}} stops &rarr;</a>
+      </div>
+      <div class="highlights-grid">
+        {{range .PlaceHighlights}}
+        <a href="{{.MapURL}}" class="highlight-card">
+          {{if .ThumbURL}}<img src="{{.ThumbURL}}" alt="{{.Label}} map preview" class="highlight-card-img" loading="lazy" decoding="async" width="640" height="336">{{end}}
+          <div class="highlight-card-body">
+            <h3 class="highlight-card-title">{{.Label}}</h3>
+            <p class="highlight-card-meta">{{.Count}} stops on map</p>
+            {{if .Description}}<p class="highlight-card-desc">{{.Description}}</p>{{end}}
+          </div>
+        </a>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+
+    <section aria-labelledby="latest-posts-heading">
+      <div class="section-head">
+        <h2 id="latest-posts-heading" class="section-title">From the Blog</h2>
+        <a href="/blog/" class="section-link">All posts &amp; RSS &rarr;</a>
+      </div>
+      {{if not .RecentPosts}}
+      <div class="empty-state">
+        <p>Ride notes and updates will appear here soon. Meanwhile, explore the <a href="/map/">interactive map</a>.</p>
+      </div>
+      {{else}}
+      <div class="posts-grid">
+        {{range .RecentPosts}}
+        <article class="post-card">
+          <div class="post-card-top">
+            <span class="badge {{if .IsAnnouncement}}badge-announcement{{else}}badge-story{{end}}">{{.KindLabel}}</span>
+            <time class="post-date" datetime="{{.PublishedOn}}">{{.PublishedHuman}}</time>
+          </div>
+          <h3 class="post-card-title"><a href="{{.URL}}">{{.Title}}</a></h3>
+          <p class="post-card-summary">{{.Summary}}</p>
+          <div class="post-card-footer">
+            <span class="post-date">{{.Author}} &middot; {{.ReadingTimeMin}} min read</span>
+            <a href="{{.URL}}" class="section-link">Read post &rarr;</a>
+          </div>
+        </article>
+        {{end}}
+      </div>
+      {{end}}
+    </section>
+
+    <section class="sources-summary-block" aria-labelledby="about-atlas-heading">
+      <h2 id="about-atlas-heading">What This Is &amp; How It Is Checked</h2>
+      <p>{{.Branding.SiteTitle}} is an open-source collection of {{.Branding.RegionShort}} motorcycle routes and stops built from rider notes, OpenStreetMap road data, USGS 10m elevation models, FCC cellular coverage records, and live {{.AlertsFeedLabel}} road alerts. Free GPX downloads are always open with no login.</p>
+      <div class="hero-actions">
+        <a href="/about/" class="btn btn-secondary">About {{.Branding.SiteTitle}}</a>
+        <a href="/sources/" class="btn btn-text">Data Sources &amp; Verification &rarr;</a>
+      </div>
+    </section>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

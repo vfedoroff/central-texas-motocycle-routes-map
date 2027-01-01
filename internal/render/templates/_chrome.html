@@ -1,0 +1,44 @@
+{{define "site_header"}}
+<header class="site-header">
+  <div class="site-header-inner">
+    <a href="/" class="brand-link"><span class="brand-mark" aria-hidden="true">RA</span><span>{{.Branding.SiteTitle}}</span></a>
+    <div class="header-search-slot" data-site-search="header"></div>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="/map/" class="nav-link{{if eq .ActiveNav "map"}} is-active{{end}}"{{if eq .ActiveNav "map"}} aria-current="page"{{end}}>Map</a>
+      <a href="/routes/" class="nav-link{{if eq .ActiveNav "routes"}} is-active{{end}}"{{if eq .ActiveNav "routes"}} aria-current="page"{{end}}>Rides</a>
+      <a href="/places/" class="nav-link{{if eq .ActiveNav "places"}} is-active{{end}}"{{if eq .ActiveNav "places"}} aria-current="page"{{end}}>Stops</a>
+      <a href="/alerts/" class="nav-link{{if eq .ActiveNav "alerts"}} is-active{{end}}"{{if eq .ActiveNav "alerts"}} aria-current="page"{{end}}>Road Alerts</a>
+      <a href="/blog/" class="nav-link{{if eq .ActiveNav "blog"}} is-active{{end}}"{{if eq .ActiveNav "blog"}} aria-current="page"{{end}}>Blog</a>
+      <a href="/links/" class="nav-link{{if eq .ActiveNav "links"}} is-active{{end}}"{{if eq .ActiveNav "links"}} aria-current="page"{{end}}>Links</a>
+    </nav>
+    <div class="header-account-slot" data-account-control></div>
+    <button type="button" id="btn-mobile-menu" class="btn-mobile-menu" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav-drawer">Menu</button>
+  </div>
+  <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+    <a href="/map/" class="mobile-nav-link{{if eq .ActiveNav "map"}} is-active{{end}}"{{if eq .ActiveNav "map"}} aria-current="page"{{end}}>Map</a>
+    <a href="/routes/" class="mobile-nav-link{{if eq .ActiveNav "routes"}} is-active{{end}}"{{if eq .ActiveNav "routes"}} aria-current="page"{{end}}>Rides</a>
+    <a href="/places/" class="mobile-nav-link{{if eq .ActiveNav "places"}} is-active{{end}}"{{if eq .ActiveNav "places"}} aria-current="page"{{end}}>Stops</a>
+    <a href="/alerts/" class="mobile-nav-link{{if eq .ActiveNav "alerts"}} is-active{{end}}"{{if eq .ActiveNav "alerts"}} aria-current="page"{{end}}>Road Alerts</a>
+    <a href="/blog/" class="mobile-nav-link{{if eq .ActiveNav "blog"}} is-active{{end}}"{{if eq .ActiveNav "blog"}} aria-current="page"{{end}}>Blog</a>
+    <a href="/links/" class="mobile-nav-link{{if eq .ActiveNav "links"}} is-active{{end}}"{{if eq .ActiveNav "links"}} aria-current="page"{{end}}>Links</a>
+  </nav>
+</header>
+{{end}}
+
+{{define "site_footer"}}
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <span>{{.SiteTitle}} — Open Source {{.RegionShort}} Motorcycle Route Guide</span>
+    <div class="footer-links">
+      <a href="/about/">About</a>
+      <a href="/how-to-use-gpx/">How to use GPX</a>
+      <a href="/links/">Rider Links</a>
+      <a href="/sources/">Data Sources</a>
+      <a href="/privacy/">Privacy Policy</a>
+      <a href="/blog/feed.xml">RSS</a>
+      <a href="{{.RepositoryURL}}/issues/new" target="_blank" rel="noopener noreferrer" data-report-trigger>Report bug &nearr;</a>
+      <a href="{{.RepositoryURL}}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>
+    </div>
+  </div>
+</footer>
+{{end}}

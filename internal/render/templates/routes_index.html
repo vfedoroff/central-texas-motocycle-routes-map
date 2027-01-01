@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rides — {{.Branding.SiteTitle}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse {{.RouteCount}} curated motorcycle routes in {{.Branding.RegionDescription}} with maps, ride time, distance, and free GPX downloads.">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="Rides — {{.Branding.SiteTitle}}">
+  <meta property="og:description" content="Browse {{.RouteCount}} curated motorcycle routes in {{.Branding.RegionDescription}} with free GPX downloads.">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  {{if .OGImageURL}}
+  <meta property="og:image" content="{{.OGImageURL}}">
+  <meta property="og:image:type" content="{{.OGImageMIME}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{.OGImageURL}}">
+  {{else}}
+  <meta name="twitter:card" content="summary">
+  {{end}}
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="site-wrap page-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">Rides</span>
+    </nav>
+    <section>
+      <div class="section-head">
+        <div>
+          <h1 class="hero-title" style="margin-bottom: 6px;">{{.Branding.RegionShort}} Motorcycle Rides</h1>
+          <p class="hero-lead" style="margin-bottom: 0;">{{.RouteCount}} curated loops and scenic corridors, each with ride notes, maps, and free GPX downloads.</p>
+        </div>
+        <a id="routes-open-map-cta" href="/map/?tab=routes" class="btn btn-primary" data-analytics-event="catalog_open_map_click" data-analytics-kind="routes_index" data-analytics-id="header">Open on map</a>
+      </div>
+
+      <div data-routes-directory>
+        {{if not .Routes}}
+        <div class="empty-state">
+          <p>No rides published yet. Check back soon or explore the <a href="/map/">interactive map</a>.</p>
+        </div>
+        {{else}}
+        <div class="featured-grid routes-directory-grid">
+          {{range .Routes}}
+          <article class="route-card">
+            <a href="{{.PageURL}}" class="route-card-link">
+              <div class="route-card-media">
+                <img src="{{.CardImageURL}}" srcset="{{.CardImageURL}} 640w, {{.FullImageURL}} 1200w" sizes="(max-width: 640px) 100vw, (max-width: 1199px) 50vw, 33vw" alt="{{.Title}} route map preview" class="route-card-img"{{if .LazyImage}} loading="lazy"{{end}}{{if .EagerHighPriority}} fetchpriority="high"{{end}} decoding="async" width="640" height="336">
+                <span class="route-card-badge">
+                  <span class="route-color-dot" style="background-color: {{.Color}};"></span>
+                  {{.DistanceLabel}}{{if .EstimatedRideTime}} &middot; {{.EstimatedRideTime}}{{end}}
+                </span>
+              </div>
+              <div class="route-card-body">
+                <div class="route-card-meta"><span>{{.Category}}</span></div>
+                <h2 class="route-card-title">{{.Title}}</h2>
+                <p class="route-card-summary">{{.Summary}}</p>
+                {{if .StartLabel}}<p class="route-card-via">Starts at {{.StartLabel}}</p>{{end}}
+              </div>
+            </a>
+            <div class="route-card-actions">
+              <a href="{{.MapURL}}" class="btn btn-text">Open on map</a>
+              <a href="{{.GPXURL}}" download class="btn btn-text">Download GPX</a>
+            </div>
+          </article>
+          {{end}}
+        </div>
+        {{end}}
+      </div>
+    </section>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script id="routes-directory-data" type="application/json">{{.DirectoryJSON}}</script>
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

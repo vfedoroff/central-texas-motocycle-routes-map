@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Branding.SiteTitle}} — About</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="About {{.Branding.SiteTitle}}: a curated open-source collection of paved motorcycle routes in {{.Branding.RegionDescription}}.">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="About — {{.Branding.SiteTitle}}">
+  <meta property="og:description" content="About {{.Branding.SiteTitle}}: a curated open-source collection of paved motorcycle routes in {{.Branding.RegionDescription}}.">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="About — {{.Branding.SiteTitle}}">
+  <meta name="twitter:description" content="About {{.Branding.SiteTitle}}: a curated open-source collection of paved motorcycle routes in {{.Branding.RegionDescription}}.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">About</span>
+    </nav>
+    <header class="article-header">
+      <h1 class="article-title">About {{.Branding.SiteTitle}}</h1>
+      <p class="article-summary">An open-source, rider-curated guide to paved motorcycle routes, scenic stops, and road conditions across {{.Branding.RegionShort}}.</p>
+    </header>
+    <div class="article-body">
+      <h2>What This Project Is</h2>
+      <p>{{.Branding.SiteTitle}} gathers vetted paved loops, corridors, and worthwhile stops—centered mostly around {{.Branding.RegionDescription}}—into one fast, searchable map. Routes are collected from riding communities, maps, and personal scouting so you can spend less time planning and more time riding.</p>
+      <h2>How Navigation &amp; GPX Exports Work</h2>
+      <ul>
+        <li><strong>Google Maps links</strong> help you get to a route's starting point or step through waypoints, though Google Maps recalculates turns automatically and may alter the exact path.</li>
+        <li><strong>GPX &amp; GeoJSON downloads</strong> contain the exact authored line geometry for motorcycle GPS units and turn-by-turn apps that support track imports.</li>
+      </ul>
+      <h2>Live Road Conditions</h2>
+      <p>Road construction, closures, and chip-seal notices on the map are sourced from the public {{.LiveFeedDescription}}. Always verify road surfaces in person, especially on rural county and secondary roads.</p>
+      <h2>Data Sources &amp; Telemetry</h2>
+      <p>Route telemetry—including fuel stops, road surfaces, low-water crossings, USGS 10m elevation profiles, live {{.LiveFeedShort}} alerts, and FCC cellular dead zones—is compiled from open public sources. See the full list of official links and licenses on the <a href="/sources/">Data Sources &amp; Attribution</a> page.</p>
+      <h2>Open Source &amp; Contributing</h2>
+      <p>{{.Branding.SiteTitle}} is an open-source project. Route metadata, geometry, and blog posts live in our public repository. You can suggest new routes, report map issues, or submit pull requests on <a href="{{.Branding.RepositoryURL}}" target="_blank" rel="noopener noreferrer">GitHub &nearr;</a>.</p>
+      <h2>Privacy</h2>
+      <p>GPS location lookups stay strictly inside your browser, and usage analytics can be disabled at any time in the <a href="/privacy/">Privacy Policy</a>.</p>
+    </div>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

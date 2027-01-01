@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Branding.SiteTitle}} — Data Sources &amp; Attribution</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Official public data sources, licenses, and methodology behind {{.Branding.SiteTitle}} route telemetry, fuel stops, elevation profiles, road alerts, and FCC cellular dead zones.">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="Data Sources &amp; Attribution — {{.Branding.SiteTitle}}">
+  <meta property="og:description" content="Official public data sources, licenses, and methodology behind {{.Branding.SiteTitle}} route telemetry, fuel stops, elevation profiles, road alerts, and FCC cellular dead zones.">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Data Sources &amp; Attribution — {{.Branding.SiteTitle}}">
+  <meta name="twitter:description" content="Official public data sources, licenses, and methodology behind {{.Branding.SiteTitle}} route telemetry, fuel stops, elevation profiles, road alerts, and FCC cellular dead zones.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <a href="/about/">About</a> &rsaquo; <span aria-current="page">Data Sources</span>
+    </nav>
+    <header class="article-header">
+      <h1 class="article-title">Data Sources &amp; Attribution</h1>
+      <p class="article-summary">Every map layer, fuel gap, elevation profile, road alert, and cellular dead-zone warning in {{.Branding.SiteTitle}} is built from open public datasets and curated rider verification.</p>
+    </header>
+    <div class="article-body">
+      <h2 id="osm">1. OpenStreetMap (Fuel Stops, Road Surface &amp; Low-Water Crossings)</h2>
+      <p>Fuel stations (<code>amenity=fuel</code>), unpaved and gravel road tags (<code>surface=*</code>), low-water crossings / fords (<code>ford=*</code>, <code>hazard=flooding</code>), and map geometry are sourced from OpenStreetMap contributors and refreshed offline via Overpass API.</p>
+      <ul>
+        <li><strong>Official site:</strong> <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">openstreetmap.org &nearr;</a></li>
+        <li><strong>License &amp; attribution:</strong> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Open Database License (ODbL) &nearr;</a></li>
+        <li><strong>Practical note:</strong> Rural gas station hours and surface conditions change over time. Every fuel stop includes a direct Google Maps link so you can check live hours and recent reviews before riding.</li>
+      </ul>
+
+      <h2 id="fcc">2. FCC Broadband Data Collection (Cellular Dead Zones)</h2>
+      <p>Mobile 4G LTE and 5G-NR coverage gaps ("No Cell" and weak single-carrier or outdoor-only zones) are derived from the official Federal Communications Commission Broadband Data Collection (BDC) mobile coverage dataset (accessed via the public Esri Policy Maps Living Atlas service). The interactive map renders dissolved H3 Resolution 7 areal coverage polygons cached at build time alongside H3 Resolution 8 route-corridor statistics across AT&amp;T, T-Mobile, and Verizon.</p>
+      <ul>
+        <li><strong>Official interactive map:</strong> <a href="https://broadbandmap.fcc.gov/location-summary/mobile" target="_blank" rel="noopener noreferrer">FCC National Broadband Map (Mobile) &nearr;</a></li>
+        <li><strong>Official bulk datasets:</strong> <a href="https://broadbandmap.fcc.gov/data-download/nationwide-data" target="_blank" rel="noopener noreferrer">FCC BDC Data Download Portal &nearr;</a></li>
+        <li><strong>Practical note:</strong> FCC coverage polygons are carrier-modeled propagation maps. Deep canyons and mountainous terrain can reduce real-world signal further than modeled.</li>
+      </ul>
+
+      <h2 id="usgs">3. USGS 3DEP / National Elevation Dataset &amp; National Map</h2>
+      <p>Total elevation gain, net relief, maximum sustained grade, and route elevation profiles are computed from 10-meter USGS National Elevation Dataset (NED / 3DEP) terrain models queried via OpenTopoData. Static route, overview, and place preview maps use the public-domain USGS National Map topographic service and USGS GNIS populated-place labels.</p>
+      <ul>
+        <li><strong>Official program:</strong> <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener noreferrer">USGS 3D Elevation Program (3DEP) &nearr;</a></li>
+        <li><strong>API &amp; dataset docs:</strong> <a href="https://www.opentopodata.org/datasets/ned/" target="_blank" rel="noopener noreferrer">OpenTopoData USGS NED 10m &nearr;</a></li>
+      </ul>
+
+      <h2 id="dot">4. Official DOT Road Alerts &amp; Conditions</h2>
+      <p>Active highway closures, construction zones, seal-coat / chip-seal notices, and traffic incidents on the interactive map and <a href="/alerts/">Road Alerts</a> page come from public state transportation feeds, supplemented by curated local advisories.</p>
+      <ul>
+        {{range .PrimaryFeeds}}
+        <li><strong>Official live feed:</strong> <a href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{.Label}} &nearr;</a>{{if .Note}} — {{.Note}}{{end}}</li>
+        {{end}}
+      </ul>
+
+      <h2 id="basemaps">5. Basemaps &amp; Weather Radar</h2>
+      <ul>
+        <li><strong>Map rendering:</strong> <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL JS &nearr;</a></li>
+        <li><strong>Default vector basemap:</strong> <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap &nearr;</a> (<code>Positron</code> style, <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles &nearr;</a> schema, <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap ODbL &nearr;</a>), custom-tuned for route readability with road shields and place labels rendered above route lines.</li>
+        <li><strong>Optional raster basemaps:</strong> Esri ArcGIS (World Street, World Topographic, Dark Gray Canvas &amp; Reference, World Imagery) and standard <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap &nearr;</a> tiles.</li>
+        <li><strong>Precipitation radar:</strong> Public weather radar tiles from <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer &nearr;</a> / NOAA NEXRAD.</li>
+      </ul>
+
+      <h2 id="census">6. US Census Bureau (ZCTA Gazetteer)</h2>
+      <p>Offline ZIP code centroid lookup (<code>{{.ZipsDataPath}}</code>) for Near-Me/ZIP distance filtering is derived from the public-domain 2023 US Census Bureau ZIP Code Tabulation Area (ZCTA) Gazetteer.</p>
+      <ul>
+        <li><strong>Official dataset:</strong> <a href="https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" target="_blank" rel="noopener noreferrer">US Census Bureau Gazetteer Files &nearr;</a></li>
+      </ul>
+    </div>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

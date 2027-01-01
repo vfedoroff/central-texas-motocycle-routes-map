@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Blog — {{.Branding.SiteTitle}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Announcements, road notices, and ride stories for {{.Branding.RegionShort}} motorcyclists.">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="Blog — {{.Branding.SiteTitle}}">
+  <meta property="og:description" content="Announcements, road notices, and ride stories for {{.Branding.RegionShort}} motorcyclists.">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  <meta name="twitter:card" content="summary">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="alternate" type="application/rss+xml" title="{{.Branding.SiteTitle}} Blog" href="/blog/feed.xml">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="site-wrap page-main">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">Blog</span>
+    </nav>
+    <section>
+      <div class="section-head">
+        <div>
+          <h1 class="hero-title" style="margin-bottom: 6px;">Blog</h1>
+          <p class="hero-lead" style="margin-bottom: 0;">Catalog updates, road notices, and stories from {{.Branding.RegionShort}} roads.</p>
+        </div>
+        <a href="/blog/feed.xml" class="btn btn-secondary">RSS Feed</a>
+      </div>
+
+      <div class="blog-filter-bar">
+        <div class="filter-tabs" role="group" aria-label="Filter posts by type">
+          <button type="button" class="filter-tab is-active" data-filter="all" data-analytics-event="catalog_filter_apply" data-analytics-category="blog:all">All Posts</button>
+          <button type="button" class="filter-tab" data-filter="announcement" data-analytics-event="catalog_filter_apply" data-analytics-category="blog:announcement">Announcements</button>
+          <button type="button" class="filter-tab" data-filter="story" data-analytics-event="catalog_filter_apply" data-analytics-category="blog:story">Stories</button>
+        </div>
+      </div>
+
+      {{if not .Posts}}
+      <div class="empty-state">
+        <p>No published posts yet. Explore the rides on the <a href="/map/">interactive map</a>.</p>
+      </div>
+      {{else}}
+      <div class="posts-grid" id="blog-posts-grid">
+        {{range .Posts}}
+        <article class="post-card{{if .Pinned}} is-pinned{{end}}" data-kind="{{.KindSlug}}">
+          <div class="post-card-top">
+            <div>
+              <span class="badge {{if .IsAnnouncement}}badge-announcement{{else}}badge-story{{end}}">{{.KindLabel}}</span>
+              {{if .Draft}}<span class="badge badge-draft">Draft</span>{{end}}
+            </div>
+            <time class="post-date" datetime="{{.PublishedOn}}">{{.PublishedHuman}}</time>
+          </div>
+          <h2 class="post-card-title"><a href="{{.URL}}">{{.Title}}</a></h2>
+          <p class="post-card-summary">{{.Summary}}</p>
+          <div class="post-card-footer">
+            <span class="post-date">{{.Author}} &middot; {{.ReadingTimeMin}} min read</span>
+            <div class="post-card-footer-actions">
+              <span class="quick-like-slot" data-quick-like data-kind="post" data-id="{{.ID}}" data-title="{{.Title}}"></span>
+              <a href="{{.URL}}" class="section-link">Read more &rarr;</a>
+            </div>
+          </div>
+        </article>
+        {{end}}
+      </div>
+      {{end}}
+    </section>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script>
+    (function () {
+      var btns = document.querySelectorAll('.filter-tab[data-filter]');
+      var cards = document.querySelectorAll('#blog-posts-grid .post-card');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-filter');
+          btns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          cards.forEach(function (c) {
+            var show = target === 'all' || c.getAttribute('data-kind') === target;
+            c.style.display = show ? '' : 'none';
+          });
+        });
+      });
+    })();
+  </script>
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

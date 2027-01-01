@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Title}} — Blog — {{.Branding.SiteTitle}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{.Description}}">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="{{.Title}}">
+  <meta property="og:description" content="{{.Description}}">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  {{if .CoverImageURL}}
+  <meta property="og:image" content="{{.CoverImageURL}}">
+  <meta property="og:image:type" content="{{.OGImageMIME}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{.CoverImageURL}}">
+  {{else}}
+  <meta name="twitter:card" content="summary">
+  {{end}}
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="article-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <a href="/blog/">Blog</a> &rsaquo; <span aria-current="page">{{.Title}}</span>
+    </nav>
+    <article>
+      <header class="article-header">
+        <div class="article-meta">
+          <span class="badge {{if .IsAnnouncement}}badge-announcement{{else}}badge-story{{end}}">{{.KindLabel}}</span>
+          {{if .Draft}}<span class="badge badge-draft">Draft</span>{{end}}
+          <span class="post-date">By {{.Author}}</span>
+          <span class="post-date">&middot; {{.ReadingTimeMin}} min read</span>
+          <time class="post-date" datetime="{{.PublishedOn}}">&middot; {{.PublishedHuman}}</time>
+          {{if .UpdatedHuman}}<span class="post-date">&middot; Updated {{.UpdatedHuman}}</span>{{end}}
+        </div>
+        <h1 class="article-title">{{.Title}}</h1>
+        <p class="article-summary">{{.Description}}</p>
+        <div class="engagement-bar-slot" data-engagement-bar data-kind="post" data-id="{{.PostID}}" data-title="{{.Title}}"></div>
+      </header>
+
+      {{if .CoverPhoto}}
+      <figure class="article-cover">
+        <img src="{{.CoverPhoto.Src}}" alt="{{.CoverPhoto.Alt}}">
+        {{if .CoverPhoto.Caption}}<figcaption>{{.CoverPhoto.Caption}}</figcaption>{{end}}
+      </figure>
+      {{end}}
+
+      <div class="article-body">{{.BodyHTML}}</div>
+
+      <div class="engagement-bar-slot" data-engagement-bar data-kind="post" data-id="{{.PostID}}" data-title="{{.Title}}"></div>
+
+      {{if .RelatedRoutes}}
+      <section class="related-routes-box" aria-label="Rides mentioned in this post">
+        <h2>Rides Mentioned</h2>
+        <div class="related-routes-grid">
+          {{range .RelatedRoutes}}
+          <div class="related-route-link">
+            <span class="related-route-stripe" style="background-color: {{.Color}};"></span>
+            <div>
+              <a href="{{.PageURL}}" style="font-weight: 700; font-size: 14px; color: inherit; text-decoration: none;">{{.Title}}</a>
+              <div style="font-size: 12.5px; color: var(--muted);">{{.DistanceLabel}} &middot; <a href="{{.MapURL}}">Open on map</a></div>
+              <div class="related-engagement-slot" data-engagement-bar="compact" data-kind="route" data-id="{{.ID}}" data-title="{{.Title}}"></div>
+            </div>
+          </div>
+          {{end}}
+        </div>
+      </section>
+      {{end}}
+
+      {{if .RelatedPlaces}}
+      <section class="related-routes-box" aria-label="Stops mentioned in this post">
+        <h2>Stops Mentioned</h2>
+        <div class="related-routes-grid">
+          {{range .RelatedPlaces}}
+          <div class="related-route-link">
+            <div>
+              <a href="{{.PageURL}}" style="font-weight: 700; font-size: 14px; color: inherit; text-decoration: none;">{{.Title}}</a>
+              <div style="font-size: 12.5px; color: var(--muted);"><a href="{{.MapURL}}">Open on map</a></div>
+            </div>
+          </div>
+          {{end}}
+        </div>
+      </section>
+      {{end}}
+    </article>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

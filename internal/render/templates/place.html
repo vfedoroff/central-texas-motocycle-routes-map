@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Branding.SiteTitle}} — {{.Title}}</title>
+  <meta name="description" content="{{.Description}}">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="{{.Title}}">
+  <meta property="og:description" content="{{.Description}}">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  {{if .SocialImageURL}}
+  <meta property="og:image" content="{{.SocialImageURL}}">
+  <meta property="og:image:type" content="{{.OGImageMIME}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{.Title}} on {{.Branding.SiteTitle}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{.SocialImageURL}}">
+  {{else}}
+  <meta name="twitter:card" content="summary">
+  {{end}}
+  <meta name="twitter:title" content="{{.Title}}">
+  <meta name="twitter:description" content="{{.Description}}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="detail-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <a href="/places/">Stops</a> &rsaquo; <span aria-current="page">{{.Title}}</span>
+    </nav>
+
+    <header class="detail-header">
+      <h1>{{.Title}}</h1>
+      {{if .CategoryLabel}}
+      <div class="detail-badge-row">
+        <span class="place-card-category">{{.CategoryLabel}}</span>
+      </div>
+      {{end}}
+      <p class="summary">{{.Detail.Summary}}</p>
+      <div class="engagement-bar-slot" data-engagement-bar data-kind="place" data-id="{{.Detail.Key.ID}}" data-title="{{.Title}}"></div>
+
+      <div class="detail-actions">
+        <a class="btn btn-primary cta-open-map" href="/map/?kind=place&amp;id={{.Detail.Key.ID}}" rel="nofollow" data-analytics-event="catalog_open_map_click" data-analytics-kind="place" data-analytics-id="{{.Detail.Key.ID}}">Open on interactive map</a>
+        {{if .FirstNavURL}}
+        <a class="btn btn-secondary" href="{{.FirstNavURL}}" target="_blank" rel="noopener noreferrer" data-analytics-event="catalog_maps_click" data-analytics-kind="place" data-analytics-id="{{.Detail.Key.ID}}">Directions</a>
+        {{end}}
+        {{if .GoogleMapsSearchURL}}
+        <a class="btn btn-secondary" href="{{.GoogleMapsSearchURL}}" target="_blank" rel="noopener noreferrer" data-analytics-event="catalog_maps_click" data-analytics-kind="place" data-analytics-id="{{.Detail.Key.ID}}">Google Maps</a>
+        {{end}}
+        {{if .Detail.PhotosURL}}
+        <a class="btn btn-secondary" href="{{.Detail.PhotosURL}}" target="_blank" rel="noopener noreferrer">Photos</a>
+        {{end}}
+        <button
+          type="button"
+          id="btn-share-place"
+          class="btn btn-secondary btn-share-route"
+          title="Share or copy place link"
+          data-share-title="{{.Title}}"
+          data-share-path="/places/{{.Detail.Key.ID}}/"
+          data-share-canonical="{{.CanonicalURL}}"
+          data-analytics-event="catalog_share"
+          data-analytics-kind="place"
+          data-analytics-id="{{.Detail.Key.ID}}"
+        >Share place</button>
+      </div>
+      <div id="place-share-status" class="share-status" role="status" aria-live="polite"></div>
+      <div id="place-manual-copy" class="manual-copy-container" hidden>
+        <label for="place-manual-copy-input" class="manual-copy-label">Copy this link manually:</label>
+        <input id="place-manual-copy-input" type="text" readonly class="input-manual-copy" value="{{.CanonicalURL}}">
+      </div>
+
+      {{if .HeroPhoto}}
+      <figure class="article-cover">
+        <img class="place-preview" src="{{.HeroPhoto.URL}}" alt="{{.HeroPhoto.Alt}}" width="{{.HeroPhoto.Width}}" height="{{.HeroPhoto.Height}}" fetchpriority="high" decoding="async">
+        {{if .HeroPhoto.Credit}}<figcaption>{{.HeroPhoto.Credit}}{{if .HeroPhoto.Rights}} ({{.HeroPhoto.Rights}}){{end}}</figcaption>{{end}}
+      </figure>
+      {{else if .PreviewImageURL}}
+      <a href="/map/?kind=place&amp;id={{.Detail.Key.ID}}" aria-label="Open {{.Title}} on interactive map" rel="nofollow">
+        <img class="place-preview" src="{{.PreviewImageURL}}" width="1200" height="630" fetchpriority="high" decoding="async" alt="{{.Title}} location on a geographic map">
+      </a>
+      <p class="map-credit-note"><a href="/sources/#usgs">Map: USGS</a></p>
+      {{end}}
+
+      {{if .HasMeta}}
+      <div class="detail-meta meta">
+        {{if .Detail.Address}}<p><strong>Location:</strong> {{.Detail.Address}}</p>{{end}}
+        {{if .Detail.Hours}}<p><strong>Hours:</strong> {{.Detail.Hours}}</p>{{end}}
+        {{if .Detail.Phone}}<p><strong>Phone:</strong> <a href="tel:{{.Detail.Phone}}">{{.Detail.Phone}}</a></p>{{end}}
+        {{if .Detail.Website}}<p><strong>Website:</strong> <a href="{{.Detail.Website}}" target="_blank" rel="noopener noreferrer">{{.Detail.Website}}</a></p>{{end}}
+      </div>
+      {{end}}
+    </header>
+
+    {{if .BodyHTML}}
+    <section class="detail-section description">
+      <h2>Description</h2>
+      <div>{{.BodyHTML}}</div>
+    </section>
+    {{end}}
+
+    {{if .HasAuthorNote}}
+    <section class="detail-section ride-notes">
+      <h2>Ride notes</h2>
+      {{if .AuthorVisited}}<p><strong>Visit status:</strong> visited</p>{{end}}
+      {{if .AuthorRec}}<p><strong>Recommendation:</strong> {{.AuthorRec}}</p>{{end}}
+      {{if .AuthorVisitedOn}}<p><strong>Visited on:</strong> {{.AuthorVisitedOn}}</p>{{end}}
+      <div>{{.NoteHTML}}</div>
+    </section>
+    {{end}}
+
+    {{if .NearbyRoutes}}
+    <section class="detail-section place-routes" aria-labelledby="place-routes-heading">
+      <h2 id="place-routes-heading">Routes near this place</h2>
+      <div class="related-routes-grid">
+        {{range .NearbyRoutes}}
+        <div class="related-route-link">
+          <span class="related-route-stripe" style="background-color: {{.Color}};"></span>
+          <div>
+            <a href="{{.PageURL}}" class="related-route-title" style="color: inherit; text-decoration: none;">{{.Title}}</a>
+            <div class="related-route-meta">{{.RelationLabel}} &middot; {{.DistanceLabel}} &middot; {{.RouteTypeLabel}} &middot; <a href="/map/?kind=route&amp;id={{.RouteID}}">Open on map</a></div>
+          </div>
+        </div>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+
+    {{if .NearbyPlaces}}
+    <section class="detail-section nearby-places" aria-labelledby="nearby-places-heading">
+      <h2 id="nearby-places-heading">Nearby stops &amp; places</h2>
+      <div class="related-routes-grid">
+        {{range .NearbyPlaces}}
+        <a href="{{.PageURL}}" class="related-route-link">
+          <div>
+            <div class="related-route-title">{{.Title}}</div>
+            <div class="related-route-meta">{{.CategoryLabel}} &middot; {{.DistanceLabel}}</div>
+          </div>
+        </a>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+
+    {{if .Detail.Related}}
+    <section class="detail-section related">
+      <h2>Related</h2>
+      <ul>
+        {{range .Detail.Related}}<li><a href="{{.PageURL}}">{{.Title}}</a></li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+
+    {{if .Detail.Sources}}
+    <section class="detail-section sources">
+      <h2>Sources</h2>
+      <ul>
+        {{range .Detail.Sources}}<li><a href="{{.URL}}" target="_blank" rel="noopener">{{.Title}}</a> (accessed {{.AccessedOn}})</li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+  <script>
+    (function () {
+      var btn = document.getElementById('btn-share-place');
+      var statusEl = document.getElementById('place-share-status');
+      var manualBox = document.getElementById('place-manual-copy');
+      var manualInput = document.getElementById('place-manual-copy-input');
+      if (!btn || !statusEl || !manualBox || !manualInput) return;
+      function resolveShareUrl() {
+        var path = btn.getAttribute('data-share-path') || '';
+        var canonical = btn.getAttribute('data-share-canonical') || '';
+        if (window.location && window.location.origin && window.location.origin !== 'null') {
+          return window.location.origin.replace(/\/$/, '') + path;
+        }
+        return canonical;
+      }
+      function showManualCopy(url) {
+        manualInput.value = url;
+        manualBox.hidden = false;
+        manualInput.focus();
+        manualInput.select();
+      }
+      function copyToClipboard(url) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(url).then(function () {
+            statusEl.textContent = 'Link copied';
+            manualBox.hidden = true;
+          }).catch(function () {
+            showManualCopy(url);
+          });
+        } else {
+          showManualCopy(url);
+        }
+      }
+      btn.addEventListener('click', function () {
+        var title = btn.getAttribute('data-share-title') || document.title;
+        var url = resolveShareUrl();
+        statusEl.textContent = '';
+        manualBox.hidden = true;
+        if (typeof navigator.share === 'function') {
+          Promise.resolve(navigator.share({ title: title, url: url })).catch(function (err) {
+            if (!err || err.name !== 'AbortError') copyToClipboard(url);
+          });
+        } else {
+          copyToClipboard(url);
+        }
+      });
+      manualInput.addEventListener('focus', function () { manualInput.select(); });
+    })();
+  </script>
+</body>
+</html>

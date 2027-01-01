@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Branding.SiteTitle}} — {{.Title}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{.Description}}">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="{{.Title}} — {{.Branding.SiteTitle}}">
+  <meta property="og:description" content="{{.Description}}">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{.Title}} — {{.Branding.SiteTitle}}">
+  <meta name="twitter:description" content="{{.Description}}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+  <style>
+    :root { --color-surface: #ffffff; --color-bg: #f8fafc; --color-text-primary: #0f172a; --color-text-muted: #475569; --color-border: #e2e8f0; --color-primary: #2563eb; }
+    .privacy-container { max-width: 780px; margin: 40px auto; padding: 0 24px; }
+    .privacy-nav-back { display: inline-block; margin-bottom: 24px; color: var(--color-primary); text-decoration: none; font-weight: 500; }
+    .privacy-header h1 { font-size: 2.2rem; margin-bottom: 8px; }
+    .privacy-lead { font-size: 1.15rem; color: var(--color-text-muted); margin-bottom: 32px; }
+    .privacy-section { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+    .privacy-section h2 { font-size: 1.35rem; margin-top: 0; margin-bottom: 12px; border-bottom: 1px solid var(--color-border); padding-bottom: 8px; }
+    .privacy-card { background: #f1f5f9; border: 1px solid var(--color-border); border-radius: 6px; padding: 16px; margin: 16px 0; }
+    .consent-status-display { font-weight: 600; padding: 3px 8px; border-radius: 4px; background: #e2e8f0; }
+    .privacy-actions { margin-top: 14px; display: flex; gap: 12px; }
+  </style>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="privacy-container">
+    <a href="/map/" class="privacy-nav-back">&larr; Back to Map &amp; Catalog</a>
+    <header class="privacy-header">
+      <h1>Privacy Policy</h1>
+      <p class="privacy-lead">{{.Branding.SiteTitle}} is built with strict privacy standards. We believe in providing open, high-quality motorcycle routes without personal surveillance.</p>
+    </header>
+    <section class="privacy-section">
+      <h2>Location &amp; Navigation</h2>
+      <ul>
+        <li><strong>Browser-Local Geolocation:</strong> Coordinates are processed purely inside your browser session and are never transmitted to our servers.</li>
+        <li><strong>Turn-by-Turn Navigation:</strong> External navigation links open Google Maps in a new tab.</li>
+      </ul>
+    </section>
+    <section class="privacy-section">
+      <h2>Optional Analytics</h2>
+      <p>{{.Branding.SiteTitle}} uses Google Analytics 4 (GA4) solely to measure aggregate catalog usage, guarded by four sequential gates:</p>
+      <ol>
+        <li>Only active in official production builds.</li>
+        <li>Only active on our production domain (<code>{{.ProductionURL}}</code>).</li>
+        <li>Only active when enabled by configuration with a valid property ID.</li>
+        <li><strong>Not declined (opt-out available below at any time).</strong></li>
+      </ol>
+    </section>
+    <section class="privacy-section">
+      <h2>What Is Tracked</h2>
+      <ul>
+        <li><code>page_view</code>: Standard page views across the map and static catalog pages.</li>
+        <li><code>catalog_object_open</code>: View of a route, road, or destination (kind and ID only).</li>
+        <li><code>catalog_filter_apply</code>: Route, stop, or blog filter selection.</li>
+        <li><code>catalog_search_empty</code>: Recorded when a search query returns 0 results (count only; search terms are <strong>never</strong> recorded).</li>
+        <li><code>catalog_maps_click</code>: Clicks on external navigation links (object ID only).</li>
+        <li><code>catalog_gpx_download</code>: Clicks to download route GPX files.</li>
+        <li><code>catalog_share</code>: Clicks to share or copy a route or place link.</li>
+        <li><code>catalog_open_map_click</code>: Clicks opening a ride, stop, road, or index view on the interactive map.</li>
+      </ul>
+    </section>
+    <section class="privacy-section">
+      <h2>Optional Accounts, Bookmarks, Likes, Check-Ins &amp; Issue Reports</h2>
+      <p>You can browse the entire map, read every route and stop page, and download GPX files without ever creating an account. Optional sign-in via Firebase Authentication stores only your display name, optional bike label, bookmarks, likes/check-ins, and issue reports.</p>
+    </section>
+    <section class="privacy-section">
+      <h2>Manage Your Consent</h2>
+      <div class="privacy-card">
+        <h3>Your Current Analytics Preference</h3>
+        <p>Status: <span id="consent-status-badge" class="consent-status-display">Checking...</span></p>
+        <div class="privacy-actions">
+          <button type="button" id="btn-allow-consent" class="btn btn-primary">Allow Analytics</button>
+          <button type="button" id="btn-decline-consent" class="btn btn-secondary">Decline Analytics</button>
+        </div>
+        <p id="consent-status-feedback" style="margin-top: 12px; font-size: 13px; color: #64748b;"></p>
+      </div>
+    </section>
+  </main>
+  {{template "site_footer" .Branding}}
+  <script>
+    (function() {
+      var badge = document.getElementById('consent-status-badge');
+      var feedback = document.getElementById('consent-status-feedback');
+      var btnAllow = document.getElementById('btn-allow-consent');
+      var btnDecline = document.getElementById('btn-decline-consent');
+      var key = 'catalog_analytics_consent';
+      function updateUI() {
+        var current = localStorage.getItem(key);
+        if (current === 'allowed') {
+          badge.textContent = 'Allowed'; badge.style.background = '#dcfce7'; badge.style.color = '#15803d';
+        } else if (current === 'declined') {
+          badge.textContent = 'Declined'; badge.style.background = '#fee2e2'; badge.style.color = '#b91c1c';
+        } else {
+          badge.textContent = 'Allowed (default)'; badge.style.background = '#dcfce7'; badge.style.color = '#15803d';
+        }
+      }
+      btnAllow.addEventListener('click', function() {
+        if (window.CatalogAnalytics && typeof window.CatalogAnalytics.setConsent === 'function') window.CatalogAnalytics.setConsent('allowed');
+        else localStorage.setItem(key, 'allowed');
+        updateUI(); feedback.textContent = 'Preference saved: Analytics allowed.';
+      });
+      btnDecline.addEventListener('click', function() {
+        if (window.CatalogAnalytics && typeof window.CatalogAnalytics.setConsent === 'function') window.CatalogAnalytics.setConsent('declined');
+        else localStorage.setItem(key, 'declined');
+        updateUI(); feedback.textContent = 'Preference saved: Analytics declined. No further events will be tracked.';
+      });
+      updateUI();
+    })();
+  </script>
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>

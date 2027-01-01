@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Branding.SiteTitle}} — {{.Title}}</title>
+  <meta name="description" content="{{.Description}}">
+  <link rel="canonical" href="{{.CanonicalURL}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{.Branding.SiteTitle}}">
+  <meta property="og:title" content="{{.Title}}">
+  <meta property="og:description" content="{{.Description}}">
+  <meta property="og:url" content="{{.CanonicalURL}}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{.Title}}">
+  <meta name="twitter:description" content="{{.Description}}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <style>{{.InlineCSS}}</style>
+  <script type="application/ld+json">{{.JSONLD}}</script>
+</head>
+<body>
+  {{template "site_header" .Header}}
+  <main class="detail-wrap">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <a href="/map/">Roads</a> &rsaquo; <span aria-current="page">{{.Detail.Title}}</span>
+    </nav>
+    <header class="detail-header">
+      <h1>{{.Detail.Title}}</h1>
+      <p class="summary">{{.Detail.Summary}}</p>
+      <div class="detail-actions">
+        <a class="btn btn-primary cta-open-map" href="/map/?kind=road&amp;id={{.Detail.Key.ID}}" rel="nofollow" data-analytics-event="catalog_open_map_click" data-analytics-kind="road" data-analytics-id="{{.Detail.Key.ID}}">Open on interactive map</a>
+        {{range .Detail.NavigationLinks}}
+        <a class="btn btn-secondary" href="{{.URL}}" target="_blank" rel="noopener" data-analytics-event="catalog_maps_click" data-analytics-kind="road" data-analytics-id="{{$.Detail.Key.ID}}">{{.Label}}</a>
+        {{end}}
+      </div>
+    </header>
+    {{if .BodyHTML}}
+    <section class="detail-section description">
+      <h2>Description</h2>
+      <div>{{.BodyHTML}}</div>
+    </section>
+    {{end}}
+    {{if .Detail.Related}}
+    <section class="detail-section related">
+      <h2>Related</h2>
+      <ul>
+        {{range .Detail.Related}}<li><a href="{{.PageURL}}">{{.Title}}</a></li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+    {{if .Detail.Sources}}
+    <section class="detail-section sources">
+      <h2>Sources</h2>
+      <ul>
+        {{range .Detail.Sources}}<li><a href="{{.URL}}" target="_blank" rel="noopener">{{.Title}}</a> (accessed {{.AccessedOn}})</li>{{end}}
+      </ul>
+    </section>
+    {{end}}
+  </main>
+  {{template "site_footer" .Branding}}
+  <script src="/app/analytics-adapter.js" defer></script>
+  <script type="module" src="/app/site-widgets.js" defer></script>
+</body>
+</html>
