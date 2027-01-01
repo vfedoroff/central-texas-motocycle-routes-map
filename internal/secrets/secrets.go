@@ -1,3 +1,4 @@
+// Package secrets scans repository files for forbidden filenames and secret patterns.
 package secrets
 
 import (
@@ -281,7 +282,7 @@ func isBinaryPath(relPath string) bool {
 	return slices.Contains(binaryExtensions, ext)
 }
 
-func RunSecretScan(root string, stagedOnly bool) error {
+func Scan(root string, stagedOnly bool) error {
 	files, err := gitFiles(root, stagedOnly)
 	if err != nil {
 		return err

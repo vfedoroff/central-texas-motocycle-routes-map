@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 func repoRoot(t *testing.T) string {
@@ -29,18 +29,18 @@ func TestSocialMapsCacheKeyParityWithRealCatalog(t *testing.T) {
 		t.Skip("no .cache/social-maps present")
 	}
 
-	reg, _ := model.LoadStateRegistry(root)
-	catalog, diags := model.LoadCatalogForStates(root, reg, "")
+	reg, _ := catalog.LoadStateRegistry(root)
+	cat, diags := catalog.LoadForStates(root, reg, "")
 	if len(diags) > 0 {
 		t.Fatalf("load catalog: %+v", diags)
 	}
 
 	routeHits, routes := 0, 0
 	placeHits, places := 0, 0
-	for i := range catalog.Objects {
-		obj := &catalog.Objects[i]
+	for i := range cat.Objects {
+		obj := &cat.Objects[i]
 		switch obj.Key.Kind {
-		case model.ObjectKindRoute:
+		case catalog.ObjectKindRoute:
 			if len(obj.Geometry) == 0 {
 				continue
 			}
@@ -54,7 +54,7 @@ func TestSocialMapsCacheKeyParityWithRealCatalog(t *testing.T) {
 			} else {
 				t.Errorf("MISS route %s", obj.Key.ID)
 			}
-		case model.ObjectKindPlace:
+		case catalog.ObjectKindPlace:
 			if obj.Place == nil {
 				continue
 			}
@@ -84,7 +84,7 @@ func TestRenderRouteAndPlaceJPEGOutputsNoPNGs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	coords := []model.Coordinate{{-98.5, 30.2}, {-98.4, 30.25}}
+	coords := []catalog.Coordinate{{-98.5, 30.2}, {-98.4, 30.25}}
 	vp, err := ViewportForFullRoute(toCoordPairs(coords))
 	if err != nil {
 		t.Fatal(err)
@@ -141,7 +141,7 @@ func TestRenderRouteAndPlaceJPEGOutputsNoPNGs(t *testing.T) {
 	}
 }
 
-func seedFakeBasemap(t *testing.T, vp MapViewport, w, h int, mapCache string) {
+func seedFakeBasemap(t *testing.T, vp Viewport, w, h int, mapCache string) {
 	t.Helper()
 	pngPath, jsonPath, err := vp.cachePathsSized(mapCache, w, h)
 	if err != nil {

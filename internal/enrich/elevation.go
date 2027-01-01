@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 const (
@@ -33,11 +33,11 @@ const (
 // TrackSample is a sampled distance (in miles) and coordinate along a route polyline.
 type TrackSample struct {
 	DistanceMi float64
-	Coord      model.Coordinate
+	Coord      catalog.Coordinate
 }
 
 // GeometrySHA256 returns the deterministic SHA-256 hex digest of a route polyline.
-func GeometrySHA256(coords []model.Coordinate) string {
+func GeometrySHA256(coords []catalog.Coordinate) string {
 	h := sha256.New()
 	for _, c := range coords {
 		_, _ = fmt.Fprintf(h, "%.6f,%.6f;", c[0], c[1])
@@ -46,7 +46,7 @@ func GeometrySHA256(coords []model.Coordinate) string {
 }
 
 // HaversineM computes the great-circle distance in meters between two [lon, lat] coordinates.
-func HaversineM(a, b model.Coordinate) float64 {
+func HaversineM(a, b catalog.Coordinate) float64 {
 	lat1 := a[1] * math.Pi / 180.0
 	lat2 := b[1] * math.Pi / 180.0
 	dLat := (b[1] - a[1]) * math.Pi / 180.0
@@ -58,7 +58,7 @@ func HaversineM(a, b model.Coordinate) float64 {
 }
 
 // SampleAlongTrack returns evenly spaced samples along coords, always including start and end vertices.
-func SampleAlongTrack(coords []model.Coordinate, maxPts int, minStepM float64) []TrackSample {
+func SampleAlongTrack(coords []catalog.Coordinate, maxPts int, minStepM float64) []TrackSample {
 	if len(coords) == 0 {
 		return nil
 	}
@@ -97,7 +97,7 @@ func SampleAlongTrack(coords []model.Coordinate, maxPts int, minStepM float64) [
 		lat := coords[seg][1] + t*(coords[seg+1][1]-coords[seg][1])
 		samples = append(samples, TrackSample{
 			DistanceMi: d / metersPerMile,
-			Coord:      model.Coordinate{lon, lat},
+			Coord:      catalog.Coordinate{lon, lat},
 		})
 	}
 	endMi := totalM / metersPerMile
@@ -109,7 +109,7 @@ func SampleAlongTrack(coords []model.Coordinate, maxPts int, minStepM float64) [
 }
 
 // ComputeRouteElevation converts elevation samples (distanceMi, elevationM) into RouteElevation.
-func ComputeRouteElevation(samplesM [][2]float64, totalMi float64, updatedOn string) *model.RouteElevation {
+func ComputeRouteElevation(samplesM [][2]float64, totalMi float64, updatedOn string) *catalog.RouteElevation {
 	if len(samplesM) < 2 || totalMi <= 0.05 {
 		return nil
 	}
@@ -184,9 +184,9 @@ func ComputeRouteElevation(samplesM [][2]float64, totalMi float64, updatedOn str
 	slices.Sort(idxs)
 	idxs = slices.Compact(idxs)
 
-	profile := make([]model.ElevationSample, 0, len(idxs))
+	profile := make([]catalog.ElevationSample, 0, len(idxs))
 	for _, idx := range idxs {
-		profile = append(profile, model.ElevationSample{
+		profile = append(profile, catalog.ElevationSample{
 			DistanceMi:  round1(samplesM[idx][0]),
 			ElevationFt: int32(math.Round(smoothFt[idx])),
 		})
@@ -200,7 +200,7 @@ func ComputeRouteElevation(samplesM [][2]float64, totalMi float64, updatedOn str
 	if maxI > minI {
 		reliefU = uint32(maxI - minI)
 	}
-	return &model.RouteElevation{
+	return &catalog.RouteElevation{
 		GainFt:        gainU,
 		LossFt:        lossU,
 		GainPerMileFt: round1(float64(gainU) / totalMi),
@@ -222,7 +222,7 @@ type openTopoResponse struct {
 }
 
 // FetchRouteElevation queries OpenTopoData NED 10m in batches and computes RouteElevation.
-func FetchRouteElevation(ctx context.Context, client *http.Client, endpoint string, coords []model.Coordinate, totalMi float64, updatedOn string) (*model.RouteElevation, error) {
+func FetchRouteElevation(ctx context.Context, client *http.Client, endpoint string, coords []catalog.Coordinate, totalMi float64, updatedOn string) (*catalog.RouteElevation, error) {
 	if endpoint == "" {
 		endpoint = openTopoDataURL
 	}

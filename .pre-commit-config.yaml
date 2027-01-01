@@ -15,36 +15,43 @@ repos:
     hooks:
       - id: gitleaks
         name: gitleaks (staged secrets scan)
-        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec gitleaks git --staged --redact --config .gitleaks.toml'
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$PATH"; if command -v mise >/dev/null 2>&1; then exec mise exec -- gitleaks git --staged --redact --config .gitleaks.toml; else exec gitleaks git --staged --redact --config .gitleaks.toml; fi'
         language: system
         pass_filenames: false
         stages: [pre-commit]
 
-      - id: xtask-secrets-staged
-        name: cargo xtask secrets --staged
-        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec cargo xtask secrets --staged'
+      - id: atlas-secrets-staged
+        name: atlas secrets --staged
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$PATH"; if command -v mise >/dev/null 2>&1; then exec mise exec -- go run ./cmd/atlas secrets --staged; else exec go run ./cmd/atlas secrets --staged; fi'
         language: system
         pass_filenames: false
         stages: [pre-commit]
 
-      - id: rustfmt
-        name: cargo xtask fmt (Rust formatting check)
-        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec cargo xtask fmt'
+      - id: gofmt
+        name: gofmt (Go formatting check)
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$PATH"; if command -v mise >/dev/null 2>&1; then files="$(mise exec -- gofmt -l "$@")"; else files="$(gofmt -l "$@")"; fi; if [ -n "$files" ]; then printf "%s\n" "$files"; exit 1; fi' --
         language: system
-        types: [rust]
+        types: [go]
+        stages: [pre-commit]
+
+      - id: golangci-lint
+        name: golangci-lint
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$PATH"; if command -v mise >/dev/null 2>&1; then exec mise exec -- golangci-lint run ./...; else exec golangci-lint run ./...; fi'
+        language: system
+        types: [go]
         pass_filenames: false
         stages: [pre-commit]
 
-      - id: xtask-secrets-all
-        name: cargo xtask secrets (full tracked policy scan)
-        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec cargo xtask secrets'
+      - id: atlas-secrets-all
+        name: atlas secrets (full tracked policy scan)
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$PATH"; if command -v mise >/dev/null 2>&1; then exec mise exec -- go run ./cmd/atlas secrets; else exec go run ./cmd/atlas secrets; fi'
         language: system
         pass_filenames: false
         stages: [pre-push]
 
-      - id: xtask-validate
-        name: cargo xtask validate (catalog integrity)
-        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"; exec cargo xtask validate'
+      - id: atlas-validate
+        name: atlas validate (catalog integrity)
+        entry: sh -c 'export PATH="$PWD/.tools/mise/bin:$HOME/.local/share/mise/shims:$PATH"; if command -v mise >/dev/null 2>&1; then exec mise exec -- go run ./cmd/atlas validate; else exec go run ./cmd/atlas validate; fi'
         language: system
         pass_filenames: false
         stages: [pre-push]

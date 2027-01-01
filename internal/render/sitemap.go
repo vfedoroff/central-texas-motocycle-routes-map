@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 // SitemapEntry is a single URL record in sitemap-{code}.xml or sitemap-global.xml.
@@ -27,8 +27,8 @@ func xmlEscape(s string) string {
 	return buf.String()
 }
 
-// RenderSitemapURLSet renders a standard XML sitemap urlset.
-func RenderSitemapURLSet(entries []SitemapEntry) string {
+// SitemapURLSet renders a standard XML sitemap urlset.
+func SitemapURLSet(entries []SitemapEntry) string {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	b.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
@@ -44,18 +44,18 @@ func RenderSitemapURLSet(entries []SitemapEntry) string {
 	return b.String()
 }
 
-// RenderStateSitemap renders sitemap-{code}.xml for a single state.
-func RenderStateSitemap(entries []SitemapEntry) string {
-	return RenderSitemapURLSet(entries)
+// StateSitemap renders sitemap-{code}.xml for a single state.
+func StateSitemap(entries []SitemapEntry) string {
+	return SitemapURLSet(entries)
 }
 
-// RenderGlobalSitemap renders sitemap-global.xml for non-state-specific pages and blog posts.
-func RenderGlobalSitemap(entries []SitemapEntry) string {
-	return RenderSitemapURLSet(entries)
+// GlobalSitemap renders sitemap-global.xml for non-state-specific pages and blog posts.
+func GlobalSitemap(entries []SitemapEntry) string {
+	return SitemapURLSet(entries)
 }
 
-// RenderSitemapIndex renders sitemap.xml as a Sitemap Index (Phase 1).
-func RenderSitemapIndex(sitemaps []SitemapIndexEntry) string {
+// SitemapIndex renders sitemap.xml as a Sitemap Index (Phase 1).
+func SitemapIndex(sitemaps []SitemapIndexEntry) string {
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
 	b.WriteString(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
@@ -71,8 +71,8 @@ func RenderSitemapIndex(sitemaps []SitemapIndexEntry) string {
 	return b.String()
 }
 
-// RenderRobotsTxt renders robots.txt for production or non-production environments.
-func RenderRobotsTxt(baseURL string, isProduction bool) string {
+// RobotsTxt renders robots.txt for production or non-production environments.
+func RobotsTxt(baseURL string, isProduction bool) string {
 	if !isProduction {
 		return "User-agent: *\nDisallow: /\n"
 	}
@@ -80,8 +80,8 @@ func RenderRobotsTxt(baseURL string, isProduction bool) string {
 	return fmt.Sprintf("User-agent: *\nAllow: /\nDisallow: /map/?\nDisallow: /blog/?\nDisallow: /*?kind=\nDisallow: /index.html$\nDisallow: /*/index.html$\n\nSitemap: %s/sitemap.xml\n", trimmed)
 }
 
-// RenderBlogRSS renders blog/feed.xml as RSS 2.0 with atom:link.
-func RenderBlogRSS(baseURL string, branding SiteBranding, posts []model.BlogPost) string {
+// BlogRSS renders blog/feed.xml as RSS 2.0 with atom:link.
+func BlogRSS(baseURL string, branding SiteBranding, posts []catalog.BlogPost) string {
 	trimmed := strings.TrimRight(baseURL, "/")
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")

@@ -25,38 +25,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Cache catalog-build binary
+      - name: Cache atlas binary
         id: bin-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .cache/bin/catalog-build
-          key: ${{ runner.os }}-catalog-build-bin-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/catalog-model/**', 'crates/catalog-build/**') }}
+          path: .cache/bin/atlas
+          key: ${{ runner.os }}-atlas-bin-${{ hashFiles('go.mod', 'go.sum', 'cmd/atlas/**', 'internal/**') }}
 
-      - name: Install Rust toolchain
+      - name: Setup Go toolchain
         if: steps.bin-cache.outputs.cache-hit != 'true'
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
-          toolchain: "1.99.0"
+          go-version: "1.27.5"
+          cache: true
 
-      - name: Cache Cargo registry
-        if: steps.bin-cache.outputs.cache-hit != 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-registry-
-
-      - name: Build catalog-build binary
+      - name: Build atlas binary
         if: steps.bin-cache.outputs.cache-hit != 'true'
         run: |
-          cargo xtask secrets
-          cargo build --release --locked -p catalog-build
           mkdir -p .cache/bin
-          cp target/release/catalog-build .cache/bin/catalog-build
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o .cache/bin/atlas ./cmd/atlas
 
       - name: Cache map UI bundle
         id: ui-cache
@@ -88,8 +75,9 @@ jobs:
           path: |
             .cache/social-maps
             .cache/social-renders
-          key: ${{ runner.os }}-social-maps-${{ hashFiles('content/routes/**', 'content/geometry/routes/**', 'content/places/**', 'content/road-advisories.json', 'crates/catalog-build/src/media/social.rs') }}
+          key: ${{ runner.os }}-social-maps-v5-${{ hashFiles('content/states/**/routes/**', 'content/states/**/geometry/routes/**', 'content/states/**/places/**', 'content/states/**/road-advisories.json', 'internal/media/**') }}
           restore-keys: |
+            ${{ runner.os }}-social-maps-v5-
             ${{ runner.os }}-social-maps-
 
       - name: Cache Census ZIP centroids
@@ -97,7 +85,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/census-zips
-          key: ${{ runner.os }}-census-zips-2023-${{ hashFiles('crates/catalog-build/src/export/zips.rs') }}
+          key: ${{ runner.os }}-census-zips-2023-${{ hashFiles('content/states/**/state.json', 'internal/export/zips.go') }}
           restore-keys: |
             ${{ runner.os }}-census-zips-2023-
 
@@ -106,7 +94,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/fcc-coverage
-          key: ${{ runner.os }}-fcc-h3-v1-${{ hashFiles('content/routes/**', 'content/geometry/routes/**', 'crates/catalog-build/src/export/fcc_zones.rs') }}
+          key: ${{ runner.os }}-fcc-h3-v1-${{ hashFiles('content/states/**/routes/**', 'content/states/**/geometry/routes/**', 'internal/export/fcc_zones.go') }}
           restore-keys: |
             ${{ runner.os }}-fcc-h3-v1-
 
@@ -119,9 +107,10 @@ jobs:
 
       - name: Validate catalog and build production site
         run: |
-          chmod +x .cache/bin/catalog-build
-          .cache/bin/catalog-build validate --root .
-          .cache/bin/catalog-build build --root . --out dist --ui-dir ./.build/ui --format json --environment production
+          chmod +x .cache/bin/atlas
+          .cache/bin/atlas secrets --root .
+          .cache/bin/atlas validate --root .
+          .cache/bin/atlas build --root . --out dist --ui-dir ./.build/ui --json --environment production
 
       - name: Save social map previews cache
         if: success() && steps.social-cache.outputs.cache-hit != 'true'
@@ -130,7 +119,7 @@ jobs:
           path: |
             .cache/social-maps
             .cache/social-renders
-          key: ${{ runner.os }}-social-maps-${{ hashFiles('content/routes/**', 'content/geometry/routes/**', 'content/places/**', 'content/road-advisories.json', 'crates/catalog-build/src/media/social.rs') }}
+          key: ${{ runner.os }}-social-maps-v5-${{ hashFiles('content/states/**/routes/**', 'content/states/**/geometry/routes/**', 'content/states/**/places/**', 'content/states/**/road-advisories.json', 'internal/media/**') }}
 
       - name: Save partial social map previews cache on failure
         if: failure()

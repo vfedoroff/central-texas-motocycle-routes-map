@@ -1,3 +1,4 @@
+// Package engagement manages rider likes, check-ins, bookmarks, and profiles.
 package engagement
 
 import (
@@ -206,7 +207,7 @@ type UpdateProfileRequest struct {
 
 type Store interface {
 	FetchSummary(ctx context.Context) (Summary, error)
-	GetUserState(ctx context.Context, uid string, defaultName *string) (MeResponse, error)
+	UserState(ctx context.Context, uid string, defaultName *string) (MeResponse, error)
 	UpdateVote(ctx context.Context, uid string, kind EntityKind, id string, req UpdateRequest, defaultName *string) (UpdateResponse, uint64, error)
 	SyncLocal(ctx context.Context, uid string, rodeRoutes, beenPlaces, bookmarkedRoutes, bookmarkedPlaces []string, defaultName *string) (MeResponse, uint64, error)
 	UpdateProfile(ctx context.Context, uid, displayName string, bike *string) (UserProfile, uint64, error)
@@ -331,7 +332,7 @@ func NewService(store Store, catalogIDs *matcher.CatalogIDs, cacheTTL time.Durat
 	}
 }
 
-func (s *Service) GetSummaryEncoded(ctx context.Context) ([]byte, string, error) {
+func (s *Service) SummaryEncoded(ctx context.Context) ([]byte, string, error) {
 	s.mu.RLock()
 	if s.cache != nil && time.Since(s.cache.fetchedAt) < s.cacheTTL {
 		b, e := s.cache.bytes, s.cache.etag
@@ -369,8 +370,8 @@ func (s *Service) InvalidateCache() {
 	s.mu.Unlock()
 }
 
-func (s *Service) GetUserState(ctx context.Context, uid string, defaultName *string) (MeResponse, error) {
-	return s.store.GetUserState(ctx, uid, defaultName)
+func (s *Service) UserState(ctx context.Context, uid string, defaultName *string) (MeResponse, error) {
+	return s.store.UserState(ctx, uid, defaultName)
 }
 
 func (s *Service) UpdateVote(ctx context.Context, uid string, kind EntityKind, id string, req UpdateRequest, defaultName *string) (UpdateResponse, uint64, error) {

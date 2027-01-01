@@ -21,7 +21,7 @@ func newEnrichCmd(rootPath *string) *cobra.Command {
 		Use:   "enrich",
 		Short: "Refresh offline route-metrics.json telemetry (elevation, OSM, FCC)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			report, err := enrich.EnrichRoutes(cmd.Context(), *rootPath, enrich.Options{
+			report, err := enrich.Routes(cmd.Context(), *rootPath, enrich.Options{
 				Routes: routes,
 				Force:  force,
 				Only:   only,

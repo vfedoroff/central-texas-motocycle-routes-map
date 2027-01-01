@@ -6,13 +6,13 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 func TestMatchesNearbyAndIntersectingSegmentsOnly(t *testing.T) {
 	m := New([]NamedRoute{
-		{ID: "rm-336", Coords: []model.Coordinate{{-99.7500, 29.7000}, {-99.7500, 29.8000}}},
-		{ID: "far-route", Coords: []model.Coordinate{{-98.0000, 30.0000}, {-98.0000, 30.1000}}},
+		{ID: "rm-336", Coords: []catalog.Coordinate{{-99.7500, 29.7000}, {-99.7500, 29.8000}}},
+		{ID: "far-route", Coords: []catalog.Coordinate{{-98.0000, 30.0000}, {-98.0000, 30.1000}}},
 	})
 
 	crossing := json.RawMessage(`{"type":"LineString","coordinates":[[-99.7600,29.7500],[-99.7400,29.7500]]}`)
@@ -55,15 +55,15 @@ func TestLoadsRealRepositorySnapshotAndDownsamplesCleanly(t *testing.T) {
 	}
 
 	// Phase 0.2: verify 50m downsampling parity against full-resolution R-tree at 150m threshold.
-	reg, _ := model.LoadStateRegistry(root)
-	cat, diags := model.LoadCatalogForStates(root, reg, "")
+	reg, _ := catalog.LoadStateRegistry(root)
+	cat, diags := catalog.LoadForStates(root, reg, "")
 	if len(diags) > 0 {
 		t.Fatalf("load catalog: %+v", diags)
 	}
 	var routes []NamedRoute
 	for i := range cat.Objects {
 		obj := &cat.Objects[i]
-		if obj.Key.Kind == model.ObjectKindRoute && len(obj.Geometry) > 0 {
+		if obj.Key.Kind == catalog.ObjectKindRoute && len(obj.Geometry) > 0 {
 			routes = append(routes, NamedRoute{ID: obj.Key.ID, Coords: obj.Geometry})
 		}
 	}

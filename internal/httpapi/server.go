@@ -1,3 +1,4 @@
+// Package httpapi serves the Ride Atlas HTTP API using net/http.ServeMux.
 package httpapi
 
 import (
@@ -13,10 +14,10 @@ import (
 	"time"
 
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/auth"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/conditions"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/engagement"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/matcher"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/reports"
 )
 
@@ -94,7 +95,7 @@ func (b BootstrapData) WithEngagement(engagementEnabled, reportsEnabled bool, au
 
 type State struct {
 	Conditions    *conditions.Aggregator
-	Registry      *model.StateRegistry
+	Registry      *catalog.StateRegistry
 	BootstrapJSON []byte
 	BootstrapETag string
 	RoutesIndexed int
@@ -123,7 +124,7 @@ func NewState(cond *conditions.Aggregator, bootstrap BootstrapData, routesIndexe
 	}
 }
 
-func (s *State) WithRegistry(reg *model.StateRegistry) *State {
+func (s *State) WithRegistry(reg *catalog.StateRegistry) *State {
 	s.Registry = reg
 	return s
 }
@@ -402,7 +403,7 @@ func (h *handler) engagementSummary(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusServiceUnavailable, "engagement_disabled", "Engagement features are not enabled.")
 		return
 	}
-	data, etag, err := h.state.Engagement.GetSummaryEncoded(r.Context())
+	data, etag, err := h.state.Engagement.SummaryEncoded(r.Context())
 	if err != nil {
 		slog.Warn("failed to fetch engagement summary", "error", err)
 		writeAPIError(w, http.StatusServiceUnavailable, "engagement_unavailable", "Could not load engagement counts right now.")
@@ -428,7 +429,7 @@ func (h *handler) meEngagement(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusServiceUnavailable, "engagement_disabled", "Engagement features are not enabled.")
 		return
 	}
-	data, err := h.state.Engagement.GetUserState(r.Context(), user.UID, user.DisplayName)
+	data, err := h.state.Engagement.UserState(r.Context(), user.UID, user.DisplayName)
 	if err != nil {
 		slog.Warn("failed to fetch user engagement state", "error", err)
 		writeAPIError(w, http.StatusServiceUnavailable, "engagement_unavailable", "Could not load your saved reactions right now.")
@@ -609,7 +610,7 @@ func (h *handler) createReport(w http.ResponseWriter, r *http.Request) {
 	reporterName := engagement.SanitizeDisplayName(user.DisplayName)
 	var reporterBike *string
 	if h.state.Engagement != nil {
-		if me, err := h.state.Engagement.GetUserState(r.Context(), user.UID, user.DisplayName); err == nil {
+		if me, err := h.state.Engagement.UserState(r.Context(), user.UID, user.DisplayName); err == nil {
 			reporterName = me.Profile.DisplayName
 			reporterBike = me.Profile.Bike
 		}

@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/paulmach/orb"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 // DefaultOverviewToleranceM is the Douglas-Peucker simplification tolerance for overview GeoJSON lines.
@@ -12,9 +12,9 @@ const DefaultOverviewToleranceM = 25.0
 
 // SimplifyOverview simplifies a polyline in local equirectangular metric space.
 // Closed loops split at the vertex farthest from the start and keep identical first/last coords.
-func SimplifyOverview(coords []model.Coordinate, toleranceM float64) []model.Coordinate {
+func SimplifyOverview(coords []catalog.Coordinate, toleranceM float64) []catalog.Coordinate {
 	if len(coords) <= 2 || toleranceM <= 0 {
-		out := make([]model.Coordinate, len(coords))
+		out := make([]catalog.Coordinate, len(coords))
 		copy(out, coords)
 		return out
 	}
@@ -55,7 +55,7 @@ func SimplifyOverview(coords []model.Coordinate, toleranceM float64) []model.Coo
 		douglasPeucker(pts, 0, len(pts)-1, toleranceM*toleranceM, keep)
 	}
 
-	out := make([]model.Coordinate, 0, len(coords))
+	out := make([]catalog.Coordinate, 0, len(coords))
 	for i, c := range coords {
 		if keep[i] {
 			out = append(out, c)
@@ -107,9 +107,9 @@ func douglasPeucker(pts []orb.Point, start, end int, tolSq float64, keep []bool)
 }
 
 // ComputeBounds returns [minLon, minLat, maxLon, maxLat] for coords.
-func ComputeBounds(coords []model.Coordinate) model.Bounds {
+func ComputeBounds(coords []catalog.Coordinate) catalog.Bounds {
 	if len(coords) == 0 {
-		return model.Bounds{}
+		return catalog.Bounds{}
 	}
 	b := orb.Bound{
 		Min: orb.Point{coords[0][0], coords[0][1]},
@@ -118,5 +118,5 @@ func ComputeBounds(coords []model.Coordinate) model.Bounds {
 	for _, c := range coords[1:] {
 		b = b.Extend(orb.Point{c[0], c[1]})
 	}
-	return model.Bounds{b.Min[0], b.Min[1], b.Max[0], b.Max[1]}
+	return catalog.Bounds{b.Min[0], b.Min[1], b.Max[0], b.Max[1]}
 }

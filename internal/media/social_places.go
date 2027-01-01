@@ -31,7 +31,7 @@ type Town struct {
 	Coordinates [2]float64 `json:"coordinates"`
 }
 
-func loadTowns(ctx context.Context, viewport MapViewport, mapCacheDir string) ([]Town, error) {
+func loadTowns(ctx context.Context, viewport Viewport, mapCacheDir string) ([]Town, error) {
 	pngPath, _, err := viewport.cachePathsSized(mapCacheDir, exportWidth, exportHeight)
 	if err != nil {
 		return nil, err
@@ -132,7 +132,7 @@ func (a rectBox) intersects(b rectBox) bool {
 	return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
 }
 
-func drawTownsInPanel(dc *gg.Context, parsedFont *opentype.Font, viewport MapViewport, projected [][2]float64, towns []Town, yOffset, panelHeight float64) {
+func drawTownsInPanel(dc *gg.Context, parsedFont *opentype.Font, viewport Viewport, projected [][2]float64, towns []Town, yOffset, panelHeight float64) {
 	if len(towns) == 0 {
 		return
 	}

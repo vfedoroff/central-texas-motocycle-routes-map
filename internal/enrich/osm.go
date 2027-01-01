@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 const (
@@ -64,21 +64,21 @@ type overpassGeomNode struct {
 
 // OSMResult holds fuel, surface, and low-water crossing enrichment outputs for a route.
 type OSMResult struct {
-	Fuel           model.RouteFuel
-	Surface        model.RouteSurface
-	WaterCrossings model.RouteWaterCrossings
+	Fuel           catalog.RouteFuel
+	Surface        catalog.RouteSurface
+	WaterCrossings catalog.RouteWaterCrossings
 }
 
-// EnrichRouteFromOSM queries Overpass for fuel, surface, and low-water crossings along route.
-func EnrichRouteFromOSM(
+// RouteFromOSM queries Overpass for fuel, surface, and low-water crossings along route.
+func RouteFromOSM(
 	ctx context.Context,
 	client *http.Client,
 	endpoints []string,
-	route *model.CatalogObject,
-	places []*model.CatalogObject,
-	overrides model.RouteOverrideEntry,
-	favorites []model.CuratedFuelStop,
-	stateCfg *model.StateConfig,
+	route *catalog.Object,
+	places []*catalog.Object,
+	overrides catalog.RouteOverrideEntry,
+	favorites []catalog.CuratedFuelStop,
+	stateCfg *catalog.StateConfig,
 	updatedOn string,
 ) (*OSMResult, error) {
 	if route == nil || len(route.Geometry) < 2 || route.Route == nil {
@@ -100,17 +100,17 @@ func EnrichRouteFromOSM(
 	if err := json.Unmarshal(body, &resp); err != nil {
 		return nil, fmt.Errorf("decode overpass response: %w", err)
 	}
-	return ProcessOSMElements(resp.Elements, route, places, overrides, favorites, stateCfg, updatedOn), nil
+	return processOSMElements(resp.Elements, route, places, overrides, favorites, stateCfg, updatedOn), nil
 }
 
-// ProcessOSMElements turns Overpass elements into fuel, surface, and water-crossing telemetry.
-func ProcessOSMElements(
+// processOSMElements turns Overpass elements into fuel, surface, and water-crossing telemetry.
+func processOSMElements(
 	elements []overpassElement,
-	route *model.CatalogObject,
-	places []*model.CatalogObject,
-	overrides model.RouteOverrideEntry,
-	favorites []model.CuratedFuelStop,
-	stateCfg *model.StateConfig,
+	route *catalog.Object,
+	places []*catalog.Object,
+	overrides catalog.RouteOverrideEntry,
+	favorites []catalog.CuratedFuelStop,
+	stateCfg *catalog.StateConfig,
 	updatedOn string,
 ) *OSMResult {
 	coords := route.Geometry
@@ -133,13 +133,13 @@ func ProcessOSMElements(
 	}
 
 	type rawFuel struct {
-		stop     model.FuelStop
+		stop     catalog.FuelStop
 		richness int
 	}
 	var rawFuels []rawFuel
 	var unpavedEdges [][2]float64
-	var unpavedSegs []model.UnpavedSegment
-	var waterCrossings []model.WaterCrossing
+	var unpavedSegs []catalog.UnpavedSegment
+	var waterCrossings []catalog.WaterCrossing
 
 	for _, el := range elements {
 		osmKey := fmt.Sprintf("%s/%d", el.Type, el.ID)
@@ -204,7 +204,7 @@ func ProcessOSMElements(
 			}
 			osmIDCopy := osmKey
 			rawFuels = append(rawFuels, rawFuel{
-				stop: model.FuelStop{
+				stop: catalog.FuelStop{
 					OSMID:       &osmIDCopy,
 					Name:        name,
 					Brand:       brandPtr,
@@ -237,7 +237,7 @@ func ProcessOSMElements(
 							namePtr = new(nameVal)
 						}
 						osmIDCopy := osmKey
-						waterCrossings = append(waterCrossings, model.WaterCrossing{
+						waterCrossings = append(waterCrossings, catalog.WaterCrossing{
 							OSMID:       &osmIDCopy,
 							Coordinates: pt,
 							Mile:        round1(projMile),
@@ -257,17 +257,17 @@ func ProcessOSMElements(
 			if roadName != "" {
 				roadPtr = new(roadName)
 			}
-			prevPt := model.Coordinate{el.Geometry[0].Lon, el.Geometry[0].Lat}
+			prevPt := catalog.Coordinate{el.Geometry[0].Lon, el.Geometry[0].Lat}
 			prevMile, prevOff := projectToPolyline(prevPt, coords, cumM)
 			for k := 1; k < len(el.Geometry); k++ {
-				curPt := model.Coordinate{el.Geometry[k].Lon, el.Geometry[k].Lat}
+				curPt := catalog.Coordinate{el.Geometry[k].Lon, el.Geometry[k].Lat}
 				curMile, curOff := projectToPolyline(curPt, coords, cumM)
 				edgeMi := HaversineM(prevPt, curPt) / metersPerMile
 				if prevOff <= surfaceMatchM && curOff <= surfaceMatchM && edgeMi >= 0.005 && math.Abs(curMile-prevMile) <= edgeMi*1.6+0.05 {
 					startMi := math.Min(prevMile, curMile)
 					endMi := math.Max(prevMile, curMile)
 					unpavedEdges = append(unpavedEdges, [2]float64{startMi, endMi})
-					unpavedSegs = append(unpavedSegs, model.UnpavedSegment{
+					unpavedSegs = append(unpavedSegs, catalog.UnpavedSegment{
 						StartMi:  startMi,
 						EndMi:    endMi,
 						LengthMi: endMi - startMi,
@@ -287,7 +287,7 @@ func ProcessOSMElements(
 		}
 		return strings.Compare(a.stop.Name, b.stop.Name)
 	})
-	var stops []model.FuelStop
+	var stops []catalog.FuelStop
 	for _, rf := range rawFuels {
 		dup := false
 		for _, kept := range stops {
@@ -324,7 +324,7 @@ func ProcessOSMElements(
 		if pl.AuthorNote != nil && strings.TrimSpace(pl.AuthorNote.Text) != "" {
 			notePtr = new(strings.TrimSpace(pl.AuthorNote.Text))
 		}
-		stops = append(stops, model.FuelStop{
+		stops = append(stops, catalog.FuelStop{
 			Name:        pl.Title,
 			Address:     pl.Place.Address,
 			Coordinates: pl.Place.Coordinates,
@@ -347,7 +347,7 @@ func ProcessOSMElements(
 		if fav.MapsURL != nil && strings.TrimSpace(*fav.MapsURL) != "" {
 			mapsURL = strings.TrimSpace(*fav.MapsURL)
 		}
-		curated := model.FuelStop{
+		curated := catalog.FuelStop{
 			Name:        fav.Name,
 			Brand:       fav.Brand,
 			Address:     fav.Address,
@@ -379,7 +379,7 @@ func ProcessOSMElements(
 		if add.MapsURL != nil && strings.TrimSpace(*add.MapsURL) != "" {
 			mapsURL = strings.TrimSpace(*add.MapsURL)
 		}
-		stops = append(stops, model.FuelStop{
+		stops = append(stops, catalog.FuelStop{
 			Name:        add.Name,
 			Brand:       add.Brand,
 			Address:     add.Address,
@@ -393,7 +393,7 @@ func ProcessOSMElements(
 		})
 	}
 
-	slices.SortFunc(stops, func(a, b model.FuelStop) int {
+	slices.SortFunc(stops, func(a, b catalog.FuelStop) int {
 		if a.Mile != b.Mile {
 			if a.Mile < b.Mile {
 				return -1
@@ -403,7 +403,7 @@ func ProcessOSMElements(
 		return strings.Compare(a.Name, b.Name)
 	})
 
-	routeType := model.RouteTypeCorridor
+	routeType := catalog.RouteTypeCorridor
 	if route.Route != nil {
 		routeType = route.Route.RouteType
 	}
@@ -411,7 +411,7 @@ func ProcessOSMElements(
 	thinned := ThinFuelStops(stops, preferred)
 
 	// Deduplicate water crossings within 120 m, then append curated crossings.
-	var dedupWater []model.WaterCrossing
+	var dedupWater []catalog.WaterCrossing
 	for _, wc := range waterCrossings {
 		dup := false
 		for _, kept := range dedupWater {
@@ -426,7 +426,7 @@ func ProcessOSMElements(
 	}
 	for _, cw := range overrides.AddWaterCrossings {
 		projMile, _ := projectToPolyline(cw.Coordinates, coords, cumM)
-		dedupWater = append(dedupWater, model.WaterCrossing{
+		dedupWater = append(dedupWater, catalog.WaterCrossing{
 			Coordinates: cw.Coordinates,
 			Mile:        round1(projMile),
 			Name:        cw.Name,
@@ -434,7 +434,7 @@ func ProcessOSMElements(
 			Source:      "curated",
 		})
 	}
-	slices.SortFunc(dedupWater, func(a, b model.WaterCrossing) int {
+	slices.SortFunc(dedupWater, func(a, b catalog.WaterCrossing) int {
 		if a.Mile < b.Mile {
 			return -1
 		}
@@ -457,7 +457,7 @@ func ProcessOSMElements(
 	}
 
 	return &OSMResult{
-		Fuel: model.RouteFuel{
+		Fuel: catalog.RouteFuel{
 			StopCount:     uint32(len(thinned)),
 			MaxGapMi:      round1(maxGap),
 			MaxGapStartMi: round1(gapStart),
@@ -466,14 +466,14 @@ func ProcessOSMElements(
 			Source:        osmSource,
 			UpdatedOn:     updatedOn,
 		},
-		Surface: model.RouteSurface{
+		Surface: catalog.RouteSurface{
 			UnpavedMi:       unpavedMi,
 			UnpavedPct:      unpavedPct,
 			UnpavedSegments: mergedUnpaved,
 			Source:          osmSource,
 			UpdatedOn:       updatedOn,
 		},
-		WaterCrossings: model.RouteWaterCrossings{
+		WaterCrossings: catalog.RouteWaterCrossings{
 			Count:     uint32(len(dedupWater)),
 			Crossings: dedupWater,
 			Source:    osmSource,
@@ -483,7 +483,7 @@ func ProcessOSMElements(
 }
 
 // ComputeFuelGaps computes the maximum fuel gap before suburban thinning.
-func ComputeFuelGaps(stops []model.FuelStop, totalMi float64, routeType model.RouteType) (maxGap, startMi, endMi float64) {
+func ComputeFuelGaps(stops []catalog.FuelStop, totalMi float64, routeType catalog.RouteType) (maxGap, startMi, endMi float64) {
 	if len(stops) == 0 {
 		return totalMi, 0, totalMi
 	}
@@ -493,7 +493,7 @@ func ComputeFuelGaps(stops []model.FuelStop, totalMi float64, routeType model.Ro
 			maxGap, startMi, endMi = gap, stops[i-1].Mile, stops[i].Mile
 		}
 	}
-	if routeType == model.RouteTypeLoop {
+	if routeType == catalog.RouteTypeLoop {
 		wrap := (totalMi - stops[len(stops)-1].Mile) + stops[0].Mile
 		if wrap > maxGap {
 			maxGap, startMi, endMi = wrap, stops[len(stops)-1].Mile, stops[0].Mile
@@ -510,11 +510,11 @@ func ComputeFuelGaps(stops []model.FuelStop, totalMi float64, routeType model.Ro
 }
 
 // ThinFuelStops collapses suburban clusters within 2.5 mi keeping the highest-quality stop.
-func ThinFuelStops(stops []model.FuelStop, preferred []string) []model.FuelStop {
+func ThinFuelStops(stops []catalog.FuelStop, preferred []string) []catalog.FuelStop {
 	if len(stops) <= 1 {
 		return stops
 	}
-	out := make([]model.FuelStop, 0, len(stops))
+	out := make([]catalog.FuelStop, 0, len(stops))
 	clusterStart := 0
 	for i := 1; i <= len(stops); i++ {
 		if i < len(stops) && stops[i].Mile-stops[clusterStart].Mile <= fuelClusterSpacingMi {
@@ -534,7 +534,7 @@ func ThinFuelStops(stops []model.FuelStop, preferred []string) []model.FuelStop 
 	return out
 }
 
-func fuelStopQuality(s model.FuelStop, preferred []string) int {
+func fuelStopQuality(s catalog.FuelStop, preferred []string) int {
 	score := 0
 	if s.Source == "curated" || s.PlaceURL != nil {
 		score += 100
@@ -571,7 +571,7 @@ func fuelStopQuality(s model.FuelStop, preferred []string) int {
 }
 
 // GoogleMapsPinURL builds a Google Maps search URL anchored to exact station coordinates.
-func GoogleMapsPinURL(name string, addr *string, pt model.Coordinate) string {
+func GoogleMapsPinURL(name string, addr *string, pt catalog.Coordinate) string {
 	trimmed := strings.TrimSpace(name)
 	var query string
 	switch {
@@ -589,7 +589,7 @@ func GoogleMapsPinURL(name string, addr *string, pt model.Coordinate) string {
 	return fmt.Sprintf("https://www.google.com/maps/search/%s/@%.6f,%.6f,18z", url.PathEscape(query), pt[1], pt[0])
 }
 
-func mergeBigBoxChains(stateCfg *model.StateConfig) []string {
+func mergeBigBoxChains(stateCfg *catalog.StateConfig) []string {
 	out := make([]string, 0, len(universalBigBoxChains)+8)
 	out = append(out, universalBigBoxChains...)
 	if stateCfg != nil {
@@ -603,7 +603,7 @@ func mergeBigBoxChains(stateCfg *model.StateConfig) []string {
 	return out
 }
 
-func preferredBrands(stateCfg *model.StateConfig) []string {
+func preferredBrands(stateCfg *catalog.StateConfig) []string {
 	if stateCfg == nil {
 		return nil
 	}
@@ -639,9 +639,9 @@ func isUnpavedSurface(surface string) bool {
 	}
 }
 
-func elementPoint(el overpassElement) (model.Coordinate, bool) {
+func elementPoint(el overpassElement) (catalog.Coordinate, bool) {
 	if el.Lon != nil && el.Lat != nil {
-		return model.Coordinate{*el.Lon, *el.Lat}, true
+		return catalog.Coordinate{*el.Lon, *el.Lat}, true
 	}
 	if len(el.Geometry) > 0 {
 		var lon, lat float64
@@ -650,9 +650,9 @@ func elementPoint(el overpassElement) (model.Coordinate, bool) {
 			lat += g.Lat
 		}
 		n := float64(len(el.Geometry))
-		return model.Coordinate{lon / n, lat / n}, true
+		return catalog.Coordinate{lon / n, lat / n}, true
 	}
-	return model.Coordinate{}, false
+	return catalog.Coordinate{}, false
 }
 
 func formatOSMAddress(tags map[string]string) string {
@@ -700,7 +700,7 @@ func formatFuelDescription(tags map[string]string) string {
 	return strings.Join(parts, " · ")
 }
 
-func buildOverpassQuery(coords []model.Coordinate) string {
+func buildOverpassQuery(coords []catalog.Coordinate) string {
 	minLon, minLat := coords[0][0], coords[0][1]
 	maxLon, maxLat := coords[0][0], coords[0][1]
 	for _, c := range coords[1:] {
@@ -754,7 +754,7 @@ func postOverpass(ctx context.Context, client *http.Client, endpoints []string, 
 	return nil, fmt.Errorf("all overpass endpoints failed: %w", lastErr)
 }
 
-func cumulativeMeters(coords []model.Coordinate) []float64 {
+func cumulativeMeters(coords []catalog.Coordinate) []float64 {
 	cum := make([]float64, len(coords))
 	for i := 1; i < len(coords); i++ {
 		cum[i] = cum[i-1] + HaversineM(coords[i-1], coords[i])
@@ -762,7 +762,7 @@ func cumulativeMeters(coords []model.Coordinate) []float64 {
 	return cum
 }
 
-func projectToPolyline(p model.Coordinate, coords []model.Coordinate, cumM []float64) (mile, offM float64) {
+func projectToPolyline(p catalog.Coordinate, coords []catalog.Coordinate, cumM []float64) (mile, offM float64) {
 	bestDist := math.Inf(1)
 	bestM := 0.0
 	for i := 0; i < len(coords)-1; i++ {
@@ -779,7 +779,7 @@ func projectToPolyline(p model.Coordinate, coords []model.Coordinate, cumM []flo
 		if lenSq > 1e-6 {
 			t = math.Max(0, math.Min(1, (apx*abx+apy*aby)/lenSq))
 		}
-		proj := model.Coordinate{a[0] + t*(b[0]-a[0]), a[1] + t*(b[1]-a[1])}
+		proj := catalog.Coordinate{a[0] + t*(b[0]-a[0]), a[1] + t*(b[1]-a[1])}
 		d := HaversineM(p, proj)
 		if d < bestDist {
 			bestDist = d
@@ -789,11 +789,11 @@ func projectToPolyline(p model.Coordinate, coords []model.Coordinate, cumM []flo
 	return bestM / metersPerMile, bestDist
 }
 
-func mergeUnpavedSegments(segs []model.UnpavedSegment) []model.UnpavedSegment {
+func mergeUnpavedSegments(segs []catalog.UnpavedSegment) []catalog.UnpavedSegment {
 	if len(segs) == 0 {
 		return nil
 	}
-	slices.SortFunc(segs, func(a, b model.UnpavedSegment) int {
+	slices.SortFunc(segs, func(a, b catalog.UnpavedSegment) int {
 		if a.StartMi < b.StartMi {
 			return -1
 		}
@@ -802,7 +802,7 @@ func mergeUnpavedSegments(segs []model.UnpavedSegment) []model.UnpavedSegment {
 		}
 		return 0
 	})
-	merged := []model.UnpavedSegment{segs[0]}
+	merged := []catalog.UnpavedSegment{segs[0]}
 	for _, s := range segs[1:] {
 		last := &merged[len(merged)-1]
 		if s.StartMi-last.EndMi <= 0.15 {
@@ -817,7 +817,7 @@ func mergeUnpavedSegments(segs []model.UnpavedSegment) []model.UnpavedSegment {
 			merged = append(merged, s)
 		}
 	}
-	out := make([]model.UnpavedSegment, 0, len(merged))
+	out := make([]catalog.UnpavedSegment, 0, len(merged))
 	for _, s := range merged {
 		if s.LengthMi >= minUnpavedSegMi {
 			s.StartMi = round1(s.StartMi)

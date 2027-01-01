@@ -1,3 +1,4 @@
+// Package export generates catalog indexes, downloads, manifests, and cached public datasets.
 package export
 
 import (
@@ -6,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/enrich"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
 )
 
 var defaultRoadPrefixes = []string{"fm", "rm", "rr", "sh", "tx", "us", "cr", "pr"}
@@ -173,36 +174,36 @@ func isTwoLetterUpper(s string) bool {
 }
 
 // DeriveSurfaceKind determines paved vs dirt surface classification for a route summary.
-func DeriveSurfaceKind(explicit *model.RouteSurfaceKind, category string, distanceMi, unpavedMi float64) model.RouteSurfaceKind {
+func DeriveSurfaceKind(explicit *catalog.RouteSurfaceKind, category string, distanceMi, unpavedMi float64) catalog.RouteSurfaceKind {
 	if explicit != nil {
 		return *explicit
 	}
 	if strings.Contains(strings.ToLower(category), "dirt") {
-		return model.RouteSurfaceDirt
+		return catalog.RouteSurfaceDirt
 	}
 	if distanceMi > 0 && unpavedMi/distanceMi >= 0.25 {
-		return model.RouteSurfaceDirt
+		return catalog.RouteSurfaceDirt
 	}
-	return model.RouteSurfacePaved
+	return catalog.RouteSurfacePaved
 }
 
 // EstimateRideTimeMin estimates ride time rounded to 5 minutes (minimum 15 minutes).
-func EstimateRideTimeMin(distanceMi float64, curv *model.RouteCurviness, surface model.RouteSurfaceKind) *uint32 {
+func EstimateRideTimeMin(distanceMi float64, curv *catalog.RouteCurviness, surface catalog.RouteSurfaceKind) *uint32 {
 	if distanceMi <= 0 {
 		return nil
 	}
 	avgMPH := 42.0
-	if surface == model.RouteSurfaceDirt {
+	if surface == catalog.RouteSurfaceDirt {
 		avgMPH = 28.0
 	} else if curv != nil {
 		switch curv.Level {
-		case model.CurvinessTechnical:
+		case catalog.CurvinessTechnical:
 			avgMPH = 36.0
-		case model.CurvinessTwisty:
+		case catalog.CurvinessTwisty:
 			avgMPH = 40.0
-		case model.CurvinessFlowing:
+		case catalog.CurvinessFlowing:
 			avgMPH = 45.0
-		case model.CurvinessCruising:
+		case catalog.CurvinessCruising:
 			avgMPH = 50.0
 		}
 	}
@@ -214,26 +215,26 @@ func EstimateRideTimeMin(distanceMi float64, curv *model.RouteCurviness, surface
 	return new(uint32(rounded))
 }
 
-func objectKindOrder(k model.ObjectKind) int {
+func objectKindOrder(k catalog.ObjectKind) int {
 	switch k {
-	case model.ObjectKindRoute:
+	case catalog.ObjectKindRoute:
 		return 0
-	case model.ObjectKindRoad:
+	case catalog.ObjectKindRoad:
 		return 1
-	case model.ObjectKindPlace:
+	case catalog.ObjectKindPlace:
 		return 2
 	default:
 		return 3
 	}
 }
 
-func kindPlural(k model.ObjectKind) string {
+func kindPlural(k catalog.ObjectKind) string {
 	switch k {
-	case model.ObjectKindRoute:
+	case catalog.ObjectKindRoute:
 		return "routes"
-	case model.ObjectKindRoad:
+	case catalog.ObjectKindRoad:
 		return "roads"
-	case model.ObjectKindPlace:
+	case catalog.ObjectKindPlace:
 		return "places"
 	default:
 		return string(k) + "s"
@@ -241,10 +242,10 @@ func kindPlural(k model.ObjectKind) string {
 }
 
 // BuildCatalogIndex constructs catalog-index.json from the loaded catalog, metrics, and state registry.
-func BuildCatalogIndex(catalog *model.Catalog, metrics model.RouteMetricsFile, registry *model.StateRegistry) model.CatalogIndex {
-	summaries := make([]model.CatalogSummary, 0, len(catalog.Objects))
-	for i := range catalog.Objects {
-		obj := &catalog.Objects[i]
+func BuildCatalogIndex(cat *catalog.Collection, metrics catalog.RouteMetricsFile, registry *catalog.StateRegistry) catalog.Index {
+	summaries := make([]catalog.Summary, 0, len(cat.Objects))
+	for i := range cat.Objects {
+		obj := &cat.Objects[i]
 		plural := kindPlural(obj.Key.Kind)
 		st := obj.PrimaryState()
 		var prefixes []string
@@ -254,12 +255,12 @@ func BuildCatalogIndex(catalog *model.Catalog, metrics model.RouteMetricsFile, r
 			}
 		}
 
-		var bounds model.Bounds
-		var point *model.Coordinate
+		var bounds catalog.Bounds
+		var point *catalog.Coordinate
 		if obj.Place != nil {
 			pt := obj.Place.Coordinates
 			point = &pt
-			bounds = model.Bounds{pt[0], pt[1], pt[0], pt[1]}
+			bounds = catalog.Bounds{pt[0], pt[1], pt[0], pt[1]}
 		} else {
 			bounds = ComputeBounds(obj.Geometry)
 		}
@@ -280,7 +281,7 @@ func BuildCatalogIndex(catalog *model.Catalog, metrics model.RouteMetricsFile, r
 		if tags == nil {
 			tags = []string{}
 		}
-		s := model.CatalogSummary{
+		s := catalog.Summary{
 			Key:        obj.Key,
 			Title:      obj.Title,
 			Summary:    obj.Summary,
@@ -296,7 +297,7 @@ func BuildCatalogIndex(catalog *model.Catalog, metrics model.RouteMetricsFile, r
 		}
 
 		switch obj.Key.Kind {
-		case model.ObjectKindRoute:
+		case catalog.ObjectKindRoute:
 			s.OverviewURL = new(fmt.Sprintf("/data/overview/routes/%s.geojson", obj.Key.ID))
 			s.GeometryURL = new(fmt.Sprintf("/data/geometry/routes/%s.geojson", obj.Key.ID))
 			if obj.Route != nil {
@@ -330,10 +331,10 @@ func BuildCatalogIndex(catalog *model.Catalog, metrics model.RouteMetricsFile, r
 					s.StartLabel = new(strings.TrimSpace(obj.Route.Waypoints[0]))
 				}
 			}
-		case model.ObjectKindRoad:
+		case catalog.ObjectKindRoad:
 			s.OverviewURL = new(fmt.Sprintf("/data/overview/roads/%s.geojson", obj.Key.ID))
 			s.GeometryURL = new(fmt.Sprintf("/data/geometry/roads/%s.geojson", obj.Key.ID))
-		case model.ObjectKindPlace:
+		case catalog.ObjectKindPlace:
 			if obj.Place != nil {
 				s.PlaceCategory = new(obj.Place.PlaceCategory)
 				s.Address = obj.Place.Address
@@ -344,24 +345,24 @@ func BuildCatalogIndex(catalog *model.Catalog, metrics model.RouteMetricsFile, r
 		summaries = append(summaries, s)
 	}
 
-	slices.SortFunc(summaries, func(a, b model.CatalogSummary) int {
+	slices.SortFunc(summaries, func(a, b catalog.Summary) int {
 		if oa, ob := objectKindOrder(a.Key.Kind), objectKindOrder(b.Key.Kind); oa != ob {
 			return oa - ob
 		}
 		return strings.Compare(a.Key.ID, b.Key.ID)
 	})
-	return model.CatalogIndex{
+	return catalog.Index{
 		SchemaVersion: 1,
 		Objects:       summaries,
 	}
 }
 
 // BuildSearchIndex constructs search-index.json from catalog index, advisories, and visible blog posts.
-func BuildSearchIndex(idx model.CatalogIndex, advisories []model.ResolvedRoadAdvisory, posts []model.BlogPost, registry *model.StateRegistry) SearchIndexPayload {
+func BuildSearchIndex(idx catalog.Index, advisories []catalog.ResolvedRoadAdvisory, posts []catalog.BlogPost, registry *catalog.StateRegistry) SearchIndexPayload {
 	items := make([]SearchIndexItem, 0, len(idx.Objects)+len(advisories)+len(posts))
 	for _, s := range idx.Objects {
 		switch s.Key.Kind {
-		case model.ObjectKindRoute:
+		case catalog.ObjectKindRoute:
 			dist := 0.0
 			if s.DistanceMi != nil {
 				dist = *s.DistanceMi
@@ -379,7 +380,7 @@ func BuildSearchIndex(idx model.CatalogIndex, advisories []model.ResolvedRoadAdv
 				URL:        fmt.Sprintf("/map/?kind=route&id=%s", s.Key.ID),
 				PageURL:    s.PageURL,
 			})
-		case model.ObjectKindPlace:
+		case catalog.ObjectKindPlace:
 			catLabel := placeCatLabel(s.PlaceCategory)
 			sub := catLabel
 			if s.Town != nil && *s.Town != "" {
@@ -398,7 +399,7 @@ func BuildSearchIndex(idx model.CatalogIndex, advisories []model.ResolvedRoadAdv
 	}
 
 	sortedAdv := slices.Clone(advisories)
-	slices.SortFunc(sortedAdv, func(a, b model.ResolvedRoadAdvisory) int {
+	slices.SortFunc(sortedAdv, func(a, b catalog.ResolvedRoadAdvisory) int {
 		return strings.Compare(a.ID, b.ID)
 	})
 	for i, adv := range sortedAdv {
@@ -462,24 +463,24 @@ func stripMarkdownStars(s string) string {
 	return strings.Join(strings.Fields(cleaned), " ")
 }
 
-func placeCatLabel(cat *model.PlaceCategory) string {
+func placeCatLabel(cat *catalog.PlaceCategory) string {
 	if cat == nil {
 		return "Other"
 	}
 	switch *cat {
-	case model.PlaceCategoryViewpoint:
+	case catalog.PlaceCategoryViewpoint:
 		return "Viewpoint"
-	case model.PlaceCategoryFood:
+	case catalog.PlaceCategoryFood:
 		return "Food & Drink"
-	case model.PlaceCategoryLandmark:
+	case catalog.PlaceCategoryLandmark:
 		return "Landmark"
-	case model.PlaceCategoryStop:
+	case catalog.PlaceCategoryStop:
 		return "Stop"
-	case model.PlaceCategoryNature:
+	case catalog.PlaceCategoryNature:
 		return "Nature"
-	case model.PlaceCategoryHistory:
+	case catalog.PlaceCategoryHistory:
 		return "History"
-	case model.PlaceCategoryFilm:
+	case catalog.PlaceCategoryFilm:
 		return "Film Locations"
 	default:
 		return "Other"

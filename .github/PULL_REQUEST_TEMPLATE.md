@@ -15,7 +15,7 @@
 
 Please run and confirm all commands succeed:
 
-- [ ] `cargo xtask check` (rustfmt, clippy, workspace tests)
-- [ ] `cargo xtask validate` (schema and zero-spur topology audit)
-- [ ] `cargo xtask build --development` (development preview build)
+- [ ] `mise run check` (`gofmt`, `golangci-lint`, `go test -race ./...`, `atlas secrets`)
+- [ ] `mise run validate` (schema and zero-spur topology audit)
+- [ ] `mise run build:dev` (development preview build)
 - [ ] Local preview inspected with `npm run preview`

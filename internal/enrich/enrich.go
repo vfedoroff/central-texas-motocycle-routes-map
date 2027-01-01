@@ -1,3 +1,4 @@
+// Package enrich computes and caches route telemetry from elevation, OSM, and FCC data.
 package enrich
 
 import (
@@ -8,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
-// Options controls which routes and telemetry layers are refreshed by EnrichRoutes.
+// Options controls which routes and telemetry layers are refreshed by Routes.
 type Options struct {
 	Routes []string
 	Force  bool
@@ -19,7 +20,7 @@ type Options struct {
 	State  string
 }
 
-// Report summarizes an EnrichRoutes run.
+// Report summarizes an Routes run.
 type Report struct {
 	Updated     int `json:"updated"`
 	Skipped     int `json:"skipped"`
@@ -29,11 +30,11 @@ type Report struct {
 // StateEnricher is the extension point for future state-specific offline enrichment datasets.
 type StateEnricher interface {
 	StateCode() string
-	Enrich(ctx context.Context, route *model.CatalogObject, entry *model.RouteMetricsEntry) error
+	Enrich(ctx context.Context, route *catalog.Object, entry *catalog.RouteMetricsEntry) error
 }
 
-// EnrichRoutes incrementally refreshes route-metrics.json for selected routes and layers.
-func EnrichRoutes(ctx context.Context, rootPath string, opts Options, extra ...StateEnricher) (Report, error) {
+// Routes incrementally refreshes route-metrics.json for selected routes and layers.
+func Routes(ctx context.Context, rootPath string, opts Options, extra ...StateEnricher) (Report, error) {
 	only := strings.ToLower(strings.TrimSpace(opts.Only))
 	if only == "" {
 		only = "all"
@@ -45,21 +46,21 @@ func EnrichRoutes(ctx context.Context, rootPath string, opts Options, extra ...S
 		return Report{}, fmt.Errorf("invalid --only value %q (expected elevation, osm, coverage, or all)", opts.Only)
 	}
 
-	reg, regDiags := model.LoadStateRegistry(rootPath)
+	reg, regDiags := catalog.LoadStateRegistry(rootPath)
 	for _, d := range regDiags {
-		if d.Severity == model.SeverityError {
+		if d.Severity == catalog.SeverityError {
 			return Report{}, fmt.Errorf("load state registry: %s", d.Message)
 		}
 	}
-	catalog, loadDiags := model.LoadCatalogForStates(rootPath, reg, opts.State)
+	cat, loadDiags := catalog.LoadForStates(rootPath, reg, opts.State)
 	for _, d := range loadDiags {
-		if d.Severity == model.SeverityError {
+		if d.Severity == catalog.SeverityError {
 			return Report{}, fmt.Errorf("load catalog: %s", d.Message)
 		}
 	}
 
 	stateCode := strings.ToLower(strings.TrimSpace(opts.State))
-	var stateCfg *model.StateConfig
+	var stateCfg *catalog.StateConfig
 	if stateCode != "" {
 		if cfg, ok := reg.ByCode(stateCode); ok {
 			stateCfg = cfg
@@ -69,30 +70,30 @@ func EnrichRoutes(ctx context.Context, rootPath string, opts Options, extra ...S
 		stateCode = stateCfg.Code
 	}
 
-	metricsFile, err := model.LoadRouteMetricsForState(rootPath, stateCode)
+	metricsFile, err := catalog.LoadRouteMetricsForState(rootPath, stateCode)
 	if err != nil {
 		return Report{}, fmt.Errorf("load route metrics: %w", err)
 	}
-	overridesFile, err := model.LoadRouteOverridesForState(rootPath, stateCode)
+	overridesFile, err := catalog.LoadRouteOverridesForState(rootPath, stateCode)
 	if err != nil {
 		return Report{}, fmt.Errorf("load route overrides: %w", err)
 	}
 
-	routesByID := make(map[string]*model.CatalogObject)
-	var allRoutes []*model.CatalogObject
-	var places []*model.CatalogObject
-	for i := range catalog.Objects {
-		obj := &catalog.Objects[i]
+	routesByID := make(map[string]*catalog.Object)
+	var allRoutes []*catalog.Object
+	var places []*catalog.Object
+	for i := range cat.Objects {
+		obj := &cat.Objects[i]
 		switch obj.Key.Kind {
-		case model.ObjectKindRoute:
+		case catalog.ObjectKindRoute:
 			routesByID[obj.Key.ID] = obj
 			allRoutes = append(allRoutes, obj)
-		case model.ObjectKindPlace:
+		case catalog.ObjectKindPlace:
 			places = append(places, obj)
 		}
 	}
 
-	var targets []*model.CatalogObject
+	var targets []*catalog.Object
 	if len(opts.Routes) == 0 {
 		targets = allRoutes
 		for id := range metricsFile.Routes {
@@ -110,11 +111,11 @@ func EnrichRoutes(ctx context.Context, rootPath string, opts Options, extra ...S
 		}
 	}
 
-	slices.SortFunc(targets, func(a, b *model.CatalogObject) int {
+	slices.SortFunc(targets, func(a, b *catalog.Object) int {
 		return strings.Compare(a.Key.ID, b.Key.ID)
 	})
 
-	today := model.CurrentUTCDateOnly()
+	today := catalog.CurrentUTCDateOnly()
 	client := &http.Client{Timeout: 60 * time.Second}
 	report := Report{TotalRoutes: len(allRoutes)}
 
@@ -152,7 +153,7 @@ func EnrichRoutes(ctx context.Context, rootPath string, opts Options, extra ...S
 		}
 		if needOSM {
 			ov := overridesFile.Routes[r.Key.ID]
-			res, err := EnrichRouteFromOSM(ctx, client, nil, r, places, ov, overridesFile.FavoriteFuelStops, rStateCfg, today)
+			res, err := RouteFromOSM(ctx, client, nil, r, places, ov, overridesFile.FavoriteFuelStops, rStateCfg, today)
 			if err != nil {
 				return report, fmt.Errorf("osm for %s: %w", r.Key.ID, err)
 			}
@@ -164,7 +165,7 @@ func EnrichRoutes(ctx context.Context, rootPath string, opts Options, extra ...S
 			}
 		}
 		if needCov {
-			cov, err := EnrichRouteFromFCC(ctx, client, "", r.Geometry, totalMi, today)
+			cov, err := RouteFromFCC(ctx, client, "", r.Geometry, totalMi, today)
 			if err != nil {
 				return report, fmt.Errorf("fcc coverage for %s: %w", r.Key.ID, err)
 			}
@@ -182,13 +183,13 @@ func EnrichRoutes(ctx context.Context, rootPath string, opts Options, extra ...S
 		}
 
 		metricsFile.Routes[r.Key.ID] = entry
-		if err := model.SaveRouteMetricsForState(rootPath, stateCode, metricsFile); err != nil {
+		if err := catalog.SaveRouteMetricsForState(rootPath, stateCode, metricsFile); err != nil {
 			return report, fmt.Errorf("save route metrics after %s: %w", r.Key.ID, err)
 		}
 		report.Updated++
 	}
 
-	if err := model.SaveRouteMetricsForState(rootPath, stateCode, metricsFile); err != nil {
+	if err := catalog.SaveRouteMetricsForState(rootPath, stateCode, metricsFile); err != nil {
 		return report, fmt.Errorf("save route metrics: %w", err)
 	}
 	return report, nil

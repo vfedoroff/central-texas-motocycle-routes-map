@@ -11,81 +11,84 @@ An interactive atlas of Central Texas and Hill Country motorcycle roads, curated
 - **Shared filters & offline Texas ZIP lookup:** Filter rides and stops by current location or Texas ZIP code (10, 25, 50, or 100 mi radius via a cached offline US Census table), distance buckets, ride character, surface, category, and town, with live match counts and removable chips.
 - **Free, no-login GPX downloads:** Every ride provides direct `.gpx` downloads (with an app-by-app [How to use GPX](https://ride.v79tx.com/how-to-use-gpx/) guide), secondary GeoJSON exports, Open in Google Maps, and Share ride links.
 - **Fuel, cell coverage, and repair layers:** Offline-enriched telemetry shows curviness, USGS 10m elevation profiles, OSM fuel stops and longest fuel gaps, unpaved/gravel warnings, and low-water crossings. Optional map layers show area-wide FCC H3 Resolution-7 `No Cell` coverage zones (`no_service` and `weak`), rider-filtered fuel stops, and 52 validated motorcycle repair and tire shops.
-- **Road alerts:** A dedicated Cloud Run API (`services/api/`) merges live TxDOT highway notices with curated county road advisories from `content/road-advisories.json`.
+- **Road alerts:** A dedicated Cloud Run API (`cmd/ride-atlas-api/`, contract in `api/`) merges live TxDOT highway notices with curated county road advisories from `content/states/tx/road-advisories.json`.
 - **Saved rides & offline packs:** Saved rides persist in the browser. Offline packs cache route details, geometry, and GPX (**map tiles are not included**) and report when an update is available.
 - **Consent-gated analytics:** Optional Google Analytics 4 loads only after explicit visitor consent on the production host and stays disabled in development builds.
 
 ## Architecture
 
-A Rust workspace generates the static site and social preview maps, paired with a Preact + TypeScript + Vite SPA for `/map/` (and shared search/filter widgets) plus a small Rust API on Cloud Run for live road conditions.
+A single pure-Go (`CGO_ENABLED=0`) module generates the static site and social preview maps, paired with a Preact + TypeScript + Vite SPA for `/map/` (and shared search/filter widgets) plus a Go HTTP API (`net/http.ServeMux`) on Cloud Run for live road conditions.
 
 ```text
-content/                     Authored routes, geometry, places, posts, advisories, repair shops, overrides, route-metrics.json & post cover media
+api/                         OpenAPI 3.1 contract (`openapi-v1.yaml`), API README, and security notes
+cmd/atlas/                   CLI binary (`validate`, `secrets`, `enrich`, `scaffold`, `build`, `info`)
+cmd/ride-atlas-api/          Cloud Run HTTP API binary (live road alerts, engagement, reporting)
+internal/                    Domain packages (`catalog`, `site`, `render`, `export`, `media`, `enrich`, `scaffold`, `secrets`, `cli`, `httpapi`, `conditions`, `engagement`, `auth`, `matcher`, `reports`)
+content/states/tx/           Texas routes, geometry, places, advisories, repair shops, overrides, route-metrics.json & overlays
+content/posts/               Blog posts (Markdown with YAML frontmatter)
+content/media/               Authored post cover images and photos
 config/                      Site configuration and JSON schemas
-crates/catalog-model/        Domain models, post/advisory loaders and schema validation
-crates/catalog-build/        Static HTML/RSS/sitemap/search/ZIP/FCC generators, GPX/GeoJSON exports and USGS preview renderer
-crates/xtask/                Workspace checks, validation, enrichment, secret scan and build commands
 web/map/                     Preact + TypeScript + Vite interactive map SPA and MapLibre GL JS adapter
-services/api/                Live TxDOT + curated county road conditions API (Cloud Run)
 infra/                       OpenTofu infrastructure configuration
 tests/browser/               Desktop and mobile Playwright tests
+Dockerfile                   Multi-stage distroless build for `ride-atlas-api`
 dist/                        Generated site (gitignored; never edit or commit)
 ```
 
 ## Local development
 
-Pinned toolchain versions live in `mise.toml` and `rust-toolchain.toml`: Rust `1.99.0`, Node `24.21.0`, `prek`, `gitleaks`, `gcloud`, `opentofu`, and `codegraph` (`1.6.7`).
+Pinned toolchain versions live in `mise.toml`: Go `1.27.5`, `golangci-lint` `2.16.0`, Node `24.21.0`, `prek`, `gitleaks`, `gcloud`, `opentofu`, and `codegraph` (`1.6.7`).
 
 ```sh
 mise trust
 mise install
 mise run setup
 npm ci
-mise exec -- cargo xtask build --development
+mise run build:dev
 mise exec -- npm run preview
 ```
 
 Open http://127.0.0.1:8000. Development builds allow unverified route previews and disable analytics.
 
 ```sh
-cargo xtask check              # Formatting, Clippy, workspace tests and secret scan
-cargo xtask validate           # Authored catalog, post, advisory and geometry validation
-cargo xtask enrich             # Refresh cached route telemetry (elevation, OSM, FCC)
+mise run check                 # gofmt, golangci-lint, go test -race ./..., and secret scan
+mise run validate              # Authored catalog, post, advisory, and geometry validation
+mise run enrich                # Refresh cached route telemetry (elevation, OSM, FCC)
 npm --prefix web/map test      # Vitest unit tests for map state, filters and URL state
 npm run test:browser           # Desktop and mobile Playwright browser tests
-cargo xtask build              # Production static site build
+mise run build                 # Production static site build
 codegraph status               # Local semantic code graph index status
 ```
 
 ## Prebuilt generator binary
 
-Tagged releases (`v*`) publish standalone `catalog-build` binaries (`linux-x86_64`, `macos-arm64`), the prebuilt `/map/` UI bundle (`catalog-ui-bundle.tar.gz`), and `.sha256` checksum files so agents and CI can validate, scaffold, and build the site without installing Rust or Node:
+Tagged releases (`v*`) publish standalone `atlas` binaries (`linux-amd64`, `linux-arm64`, `darwin-arm64`, `darwin-amd64`), the prebuilt `/map/` UI bundle (`catalog-ui-bundle.tar.gz`), and `.sha256` checksum files so agents and CI can validate, scaffold, and build the site without installing Go or Node:
 
 ```sh
 # After downloading and verifying the release archives:
-tar -xzf catalog-build-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf atlas-linux-amd64.tar.gz
 mkdir -p ui && tar -xzf catalog-ui-bundle.tar.gz -C ui
 
-./catalog-build --version
-./catalog-build info --json
-./catalog-build validate --root . --json
-./catalog-build build --root . --out dist --ui-dir ./ui
+./atlas --version
+./atlas info --json
+./atlas validate --root .
+./atlas build --root . --out dist --ui-dir ./ui
 ```
 
-Scaffold new content files directly from the binary (use `--dry-run` to preview without writing, `--json` for structured agent output, and `--quiet` / `--no-color` for scripts):
+Scaffold new content files directly from the binary (use `--dry-run` to preview without writing and `--json` for structured output):
 
 ```sh
-./catalog-build new route my-loop --title "My Hill Country Loop" --dry-run --json
-./catalog-build new place my-stop --title "My Scenic Stop" --lat 30.2672 --lon -97.7431
-./catalog-build new post my-ride-story --title "My Ride Story" --kind story --draft
-./catalog-build new advisory fm-123-closure --road "FM 123" --kind Z --valid-for-days 30
+./atlas new route my-loop --title "My Hill Country Loop" --dry-run --json
+./atlas new place my-stop --title "My Scenic Stop" --lat 30.2672 --lon -97.7431
+./atlas new post my-ride-story --title "My Ride Story" --kind story --draft
+./atlas new advisory fm-123-closure --road "FM 123" --kind Z --valid-for-days 30
 ```
 
 ## Build caches and public data
 
 To keep CI builds fast and deterministic, the generator caches downloaded public-domain datasets in three gitignored directories (restored across runs in GitHub Actions):
 
-- `.cache/social-maps/` — [USGS The National Map](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) and [USGS Geographic Names](https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3) backgrounds for static 1200×630 route, place, and alerts preview PNGs (keyed by geography so title/color edits reuse cached tiles).
+- `.cache/social-maps/` — [USGS The National Map](https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer) and [USGS Geographic Names](https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/3) backgrounds for static 1200×630 route, place, and alerts preview JPEGs (keyed by geography so title/color edits reuse cached tiles).
 - `.cache/census-zips/` — US Census 2023 Texas ZCTA centroids (`tx-zips-2023.json` and sidecar `tx-zips-2023.meta.json`) powering offline ZIP-code distance filtering.
 - `.cache/fcc-coverage/` — FCC Broadband Data Collection (BDC) H3 Resolution-7 areal coverage zones (`.geojson` containing dissolved `no_service` and `weak` polygons plus `fetched_on` and `source_edited_on` metadata).
 
@@ -100,7 +103,7 @@ A cold build without caches requires network access to those public endpoints; f
 
 ## Content authoring
 
-Edit authored files in `content/` and `config/`. Use stable kebab-case IDs and keep cross-references consistent. Routes require metadata in `content/routes/` and GeoJSON geometry in `content/geometry/routes/` (closed loops must share identical first and last coordinates). Cite factual sources and keep editorial notes accurate.
+Edit authored files in `content/` and `config/`. Use stable kebab-case IDs and keep cross-references consistent. Routes require metadata in `content/states/{code}/routes/` and GeoJSON geometry in `content/states/{code}/geometry/routes/` (closed loops must share identical first and last coordinates). Cite factual sources and keep editorial notes accurate.
 
 See [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [ROAD_ADVISORIES.md](ROAD_ADVISORIES.md) for authoring workflows and validation rules. Community expectations are in the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -109,7 +112,7 @@ See [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [ROAD_ADVISO
 GitHub Actions builds and deploys production output from `main`:
 
 - **Static site (`Deploy to Firebase Hosting`, `.github/workflows/deploy-firebase.yml`):** validates the catalog, builds `web/map/` and `dist/` with cached `.cache/*` datasets, and deploys to Firebase Hosting on pushes to `main`.
-- **Conditions API (`Deploy API to Cloud Run`, `.github/workflows/deploy-api.yml`):** builds and deploys `services/api/` to Cloud Run when API or relevant catalog paths change.
+- **Conditions API (`Deploy API to Cloud Run`, `.github/workflows/deploy-api.yml`):** builds `cmd/ride-atlas-api` using the root `Dockerfile` and deploys to Cloud Run when API or relevant catalog paths change.
 - **Security checks:** `Secret Scan` (`.github/workflows/secret-scan.yml`) and CodeQL run on pushes and pull requests.
 
 After deployment finishes, confirm production freshness at https://ride.v79tx.com/build-info.json (`git_sha`, `route_count`, `place_count`, `post_count`, and dataset timestamps). Generated `dist/` stays untracked.

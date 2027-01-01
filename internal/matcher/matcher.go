@@ -1,3 +1,4 @@
+// Package matcher indexes route geometry in an R-tree for fast road-alert matching.
 package matcher
 
 import (
@@ -9,7 +10,7 @@ import (
 	"slices"
 
 	"github.com/tidwall/rtree"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 const (
@@ -27,13 +28,13 @@ type BootstrapCounts struct {
 
 type NamedRoute struct {
 	ID     string
-	Coords []model.Coordinate
+	Coords []catalog.Coordinate
 }
 
 type routeSegment struct {
 	routeID string
-	p0      model.Coordinate
-	p1      model.Coordinate
+	p0      catalog.Coordinate
+	p1      catalog.Coordinate
 }
 
 // Matcher indexes route polyline segments in an R-tree for fast proximity queries.
@@ -43,7 +44,7 @@ type Matcher struct {
 	segmentCount int
 }
 
-func haversineM(a, b model.Coordinate) float64 {
+func haversineM(a, b catalog.Coordinate) float64 {
 	lon1 := a[0] * math.Pi / 180.0
 	lat1 := a[1] * math.Pi / 180.0
 	lon2 := b[0] * math.Pi / 180.0
@@ -59,7 +60,7 @@ func haversineM(a, b model.Coordinate) float64 {
 	return 2.0 * 6_371_000.0 * math.Asin(math.Sqrt(h))
 }
 
-func initialBearingDeg(a, b model.Coordinate) float64 {
+func initialBearingDeg(a, b catalog.Coordinate) float64 {
 	lon1 := a[0] * math.Pi / 180.0
 	lat1 := a[1] * math.Pi / 180.0
 	lon2 := b[0] * math.Pi / 180.0
@@ -78,11 +79,11 @@ func turnAngleDeg(b1, b2 float64) float64 {
 
 // DownsamplePolyline keeps endpoints, vertices spaced at least minSpacingM apart,
 // and vertices with a turn angle >= 20 degrees so sharp loops and hairpins are preserved.
-func DownsamplePolyline(coords []model.Coordinate, minSpacingM float64) []model.Coordinate {
+func DownsamplePolyline(coords []catalog.Coordinate, minSpacingM float64) []catalog.Coordinate {
 	if minSpacingM <= 0 || len(coords) <= 2 {
 		return coords
 	}
-	out := make([]model.Coordinate, 0, len(coords)/2+2)
+	out := make([]catalog.Coordinate, 0, len(coords)/2+2)
 	out = append(out, coords[0])
 	lastKept := coords[0]
 
@@ -178,7 +179,7 @@ func (m *Matcher) MatchGeometry(raw json.RawMessage, thresholdM float64) []strin
 	return out
 }
 
-func (m *Matcher) matchPoint(pt model.Coordinate, padDeg, thresholdM float64, matched map[string]struct{}) {
+func (m *Matcher) matchPoint(pt catalog.Coordinate, padDeg, thresholdM float64, matched map[string]struct{}) {
 	minPt := [2]float64{pt[0] - padDeg, pt[1] - padDeg}
 	maxPt := [2]float64{pt[0] + padDeg, pt[1] + padDeg}
 	m.tree.Search(minPt, maxPt, func(_, _ [2]float64, seg routeSegment) bool {
@@ -192,7 +193,7 @@ func (m *Matcher) matchPoint(pt model.Coordinate, padDeg, thresholdM float64, ma
 	})
 }
 
-func (m *Matcher) matchPolyline(line []model.Coordinate, padDeg, thresholdM float64, matched map[string]struct{}) {
+func (m *Matcher) matchPolyline(line []catalog.Coordinate, padDeg, thresholdM float64, matched map[string]struct{}) {
 	if len(line) == 1 {
 		m.matchPoint(line[0], padDeg, thresholdM, matched)
 		return
@@ -252,29 +253,29 @@ func (c *CatalogIDs) TitleFor(kind, id string) (string, bool) {
 }
 
 type Snapshot struct {
-	Registry         *model.StateRegistry
+	Registry         *catalog.StateRegistry
 	Matcher          *Matcher
 	Counts           BootstrapCounts
 	CatalogVersion   string
-	ManualAdvisories []model.ResolvedRoadAdvisory
+	ManualAdvisories []catalog.ResolvedRoadAdvisory
 	CatalogIDs       *CatalogIDs
 }
 
 func LoadSnapshot(root string) (*Snapshot, error) {
-	registry, regDiags := model.LoadStateRegistry(root)
+	registry, regDiags := catalog.LoadStateRegistry(root)
 	for _, d := range regDiags {
-		if d.Severity == model.SeverityError {
+		if d.Severity == catalog.SeverityError {
 			return nil, fmt.Errorf("failed to load state registry (%s): %s", d.File, d.Message)
 		}
 	}
 
-	catalog, loadDiags := model.LoadCatalogForStates(root, registry, "")
+	cat, loadDiags := catalog.LoadForStates(root, registry, "")
 	if len(loadDiags) > 0 {
 		first := loadDiags[0]
 		return nil, fmt.Errorf("failed to load catalog (%d issues): %s: %s", len(loadDiags), first.File, first.Message)
 	}
 
-	posts, postDiags := model.LoadPosts(root)
+	posts, postDiags := catalog.LoadPosts(root)
 	if len(postDiags) > 0 {
 		first := postDiags[0]
 		return nil, fmt.Errorf("failed to load posts (%d issues): %s: %s", len(postDiags), first.File, first.Message)
@@ -287,24 +288,24 @@ func LoadSnapshot(root string) (*Snapshot, error) {
 		ids              = NewCatalogIDs()
 	)
 
-	for i := range catalog.Objects {
-		obj := &catalog.Objects[i]
+	for i := range cat.Objects {
+		obj := &cat.Objects[i]
 		stamp := ""
 		if obj.UpdatedOn != nil {
 			stamp = *obj.UpdatedOn
 		}
 		switch obj.Key.Kind {
-		case model.ObjectKindRoute:
+		case catalog.ObjectKindRoute:
 			fingerprintItems = append(fingerprintItems, fmt.Sprintf("route:%s:%s", obj.Key.ID, stamp))
 			ids.Routes[obj.Key.ID] = obj.Title
 			if len(obj.Geometry) > 0 {
 				routesGeom = append(routesGeom, NamedRoute{ID: obj.Key.ID, Coords: obj.Geometry})
 			}
-		case model.ObjectKindPlace:
+		case catalog.ObjectKindPlace:
 			placesCount++
 			fingerprintItems = append(fingerprintItems, fmt.Sprintf("place:%s:%s", obj.Key.ID, stamp))
 			ids.Places[obj.Key.ID] = obj.Title
-		case model.ObjectKindRoad:
+		case catalog.ObjectKindRoad:
 			fingerprintItems = append(fingerprintItems, fmt.Sprintf("road:%s:%s", obj.Key.ID, stamp))
 		}
 	}
@@ -338,7 +339,7 @@ func LoadSnapshot(root string) (*Snapshot, error) {
 		Posts:  publishedPosts,
 	}
 
-	metrics, err := model.LoadRouteMetrics(root)
+	metrics, err := catalog.LoadRouteMetrics(root)
 	if err != nil {
 		return nil, fmt.Errorf("failed to load route metrics: %w", err)
 	}
@@ -347,21 +348,21 @@ func LoadSnapshot(root string) (*Snapshot, error) {
 			continue
 		}
 		for _, stop := range entry.Fuel.Stops {
-			slug := model.FuelStopSlugID(stop)
+			slug := catalog.FuelStopSlugID(stop)
 			if _, exists := ids.Places[slug]; !exists {
 				ids.Places[slug] = stop.Name
 			}
 		}
 	}
 
-	advFile, advLoadDiags := model.LoadRoadAdvisories(root)
+	advFile, advLoadDiags := catalog.LoadRoadAdvisories(root)
 	if len(advLoadDiags) > 0 {
 		first := advLoadDiags[0]
 		return nil, fmt.Errorf("failed to load road advisories (%d issues): %s: %s", len(advLoadDiags), first.File, first.Message)
 	}
-	manualAdvisories, advDiags := model.ValidateRoadAdvisoriesAt(advFile, catalog, registry, model.CurrentUTCDateOnly())
+	manualAdvisories, advDiags := catalog.ValidateRoadAdvisoriesAt(advFile, cat, registry, catalog.CurrentUTCDateOnly())
 	for _, d := range advDiags {
-		if d.Severity == model.SeverityError {
+		if d.Severity == catalog.SeverityError {
 			return nil, fmt.Errorf("invalid road advisories in %s: %s", d.File, d.Message)
 		}
 	}
@@ -381,24 +382,24 @@ func EncodeHexPrefix(b []byte, numBytes int) string {
 	return hex.EncodeToString(b[:n])
 }
 
-func parsePoint(raw json.RawMessage) (model.Coordinate, bool) {
+func parsePoint(raw json.RawMessage) (catalog.Coordinate, bool) {
 	var arr []float64
 	if err := json.Unmarshal(raw, &arr); err != nil || len(arr) < 2 {
-		return model.Coordinate{}, false
+		return catalog.Coordinate{}, false
 	}
 	lon, lat := arr[0], arr[1]
 	if math.IsNaN(lon) || math.IsNaN(lat) || math.IsInf(lon, 0) || math.IsInf(lat, 0) {
-		return model.Coordinate{}, false
+		return catalog.Coordinate{}, false
 	}
-	return model.Coordinate{lon, lat}, true
+	return catalog.Coordinate{lon, lat}, true
 }
 
-func parseLine(raw json.RawMessage) ([]model.Coordinate, bool) {
+func parseLine(raw json.RawMessage) ([]catalog.Coordinate, bool) {
 	var arr []json.RawMessage
 	if err := json.Unmarshal(raw, &arr); err != nil {
 		return nil, false
 	}
-	pts := make([]model.Coordinate, 0, len(arr))
+	pts := make([]catalog.Coordinate, 0, len(arr))
 	for _, item := range arr {
 		if pt, ok := parsePoint(item); ok {
 			pts = append(pts, pt)
@@ -412,7 +413,7 @@ func parseLine(raw json.RawMessage) ([]model.Coordinate, bool) {
 
 type xy struct{ x, y float64 }
 
-func project(pt model.Coordinate, originLon, originLat, scaleX float64) xy {
+func project(pt catalog.Coordinate, originLon, originLat, scaleX float64) xy {
 	return xy{
 		x: (pt[0] - originLon) * scaleX,
 		y: (pt[1] - originLat) * metersPerDegLat,
@@ -456,7 +457,7 @@ func segmentsIntersect(a, b, c, d xy) bool {
 		(math.Abs(o4) <= 1e-9 && onSegmentBbox(b, c, d))
 }
 
-func pointToSegmentDistanceM(pt, a, b model.Coordinate) float64 {
+func pointToSegmentDistanceM(pt, a, b catalog.Coordinate) float64 {
 	latMid := (pt[1] + a[1] + b[1]) / 3.0
 	scaleX := metersPerDegLonEquator * math.Cos(latMid*math.Pi/180.0)
 	pa := project(a, pt[0], pt[1], scaleX)
@@ -464,7 +465,7 @@ func pointToSegmentDistanceM(pt, a, b model.Coordinate) float64 {
 	return pointToSegment2D(xy{0, 0}, pa, pb)
 }
 
-func segmentToSegmentDistanceM(a, b, c, d model.Coordinate) float64 {
+func segmentToSegmentDistanceM(a, b, c, d catalog.Coordinate) float64 {
 	latMid := 0.25 * (a[1] + b[1] + c[1] + d[1])
 	scaleX := metersPerDegLonEquator * math.Cos(latMid*math.Pi/180.0)
 	pa := xy{0, 0}

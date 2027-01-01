@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/uber/h3-go/v4"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 func repoRoot(t *testing.T) string {
@@ -42,7 +42,7 @@ func TestNormalizePlaceTown(t *testing.T) {
 }
 
 func TestSimplifyOverviewPreservesLoop(t *testing.T) {
-	loop := []model.Coordinate{
+	loop := []catalog.Coordinate{
 		{-98.0, 30.0},
 		{-98.00001, 30.005},
 		{-98.0, 30.01},
@@ -57,10 +57,10 @@ func TestSimplifyOverviewPreservesLoop(t *testing.T) {
 }
 
 func TestGPXTrackAndRouteValidXML(t *testing.T) {
-	obj := &model.CatalogObject{
-		Key:   model.ObjectKey{Kind: model.ObjectKindRoute, ID: "sample-loop"},
+	obj := &catalog.Object{
+		Key:   catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "sample-loop"},
 		Title: "Sample & Loop",
-		Geometry: []model.Coordinate{
+		Geometry: []catalog.Coordinate{
 			{-98.0, 30.0},
 			{-98.01, 30.02},
 			{-98.02, 30.0},
@@ -87,31 +87,31 @@ func TestGPXTrackAndRouteValidXML(t *testing.T) {
 }
 
 func TestPlacesAlongRouteBboxPrefilterParity(t *testing.T) {
-	route := &model.CatalogObject{
-		Key:   model.ObjectKey{Kind: model.ObjectKindRoute, ID: "r1"},
+	route := &catalog.Object{
+		Key:   catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "r1"},
 		Title: "Route 1",
-		Geometry: []model.Coordinate{
+		Geometry: []catalog.Coordinate{
 			{-98.5, 30.2},
 			{-98.4, 30.25},
 		},
-		Route: &model.RoutePayload{},
+		Route: &catalog.RoutePayload{},
 	}
-	catalog := &model.Catalog{
-		Objects: []model.CatalogObject{
+	cat := &catalog.Collection{
+		Objects: []catalog.Object{
 			*route,
 			{
-				Key:   model.ObjectKey{Kind: model.ObjectKindPlace, ID: "near"},
+				Key:   catalog.ObjectKey{Kind: catalog.ObjectKindPlace, ID: "near"},
 				Title: "Near Place",
-				Place: &model.PlacePayload{Coordinates: model.Coordinate{-98.45, 30.225}},
+				Place: &catalog.PlacePayload{Coordinates: catalog.Coordinate{-98.45, 30.225}},
 			},
 			{
-				Key:   model.ObjectKey{Kind: model.ObjectKindPlace, ID: "far"},
+				Key:   catalog.ObjectKey{Kind: catalog.ObjectKindPlace, ID: "far"},
 				Title: "Far Place",
-				Place: &model.PlacePayload{Coordinates: model.Coordinate{-99.5, 31.2}},
+				Place: &catalog.PlacePayload{Coordinates: catalog.Coordinate{-99.5, 31.2}},
 			},
 		},
 	}
-	_, nearby := RoutePlaces(route, catalog, 2000, 10)
+	_, nearby := RoutePlaces(route, cat, 2000, 10)
 	if len(nearby) != 1 || nearby[0].Key.ID != "near" {
 		t.Fatalf("expected only 'near', got %+v", nearby)
 	}
@@ -159,12 +159,12 @@ func TestComputeSiteVersionIgnoresSocialAndDownloads(t *testing.T) {
 
 func TestFCCCacheFilenameParityWithRealCache(t *testing.T) {
 	root := repoRoot(t)
-	reg, _ := model.LoadStateRegistry(root)
-	catalog, loadDiags := model.LoadCatalogForStates(root, reg, "")
+	reg, _ := catalog.LoadStateRegistry(root)
+	cat, loadDiags := catalog.LoadForStates(root, reg, "")
 	if len(loadDiags) > 0 {
 		t.Fatalf("load catalog: %+v", loadDiags)
 	}
-	got := CacheFilenameForObjects(catalog.Objects)
+	got := CacheFilenameForObjects(cat.Objects)
 	cachePath := filepath.Join(root, ".cache", "fcc-coverage", got)
 	if _, err := os.Stat(cachePath); err != nil {
 		t.Fatalf("FCC cache filename mismatch: generated %q, stat error: %v", got, err)
@@ -172,14 +172,14 @@ func TestFCCCacheFilenameParityWithRealCache(t *testing.T) {
 }
 
 func TestZipsPrefixMatchingAndCacheHit(t *testing.T) {
-	tx := []model.StateConfig{{Code: "tx", ZipPrefixes: []string{"733", "750-799", "885"}}}
-	if !MatchesZipPrefixes("78701", tx) || !MatchesZipPrefixes("73301", tx) || !MatchesZipPrefixes("88510", tx) {
+	tx := []catalog.StateConfig{{Code: "tx", ZipPrefixes: []string{"733", "750-799", "885"}}}
+	if !MatchesZIPPrefixes("78701", tx) || !MatchesZIPPrefixes("73301", tx) || !MatchesZIPPrefixes("88510", tx) {
 		t.Fatal("expected TX zips to match")
 	}
-	if MatchesZipPrefixes("33101", tx) {
+	if MatchesZIPPrefixes("33101", tx) {
 		t.Fatal("expected FL zip not to match TX")
 	}
-	data, meta, err := EnsureZipsCache(context.Background(), filepath.Join(repoRoot(t), ".cache", "census-zips"), tx)
+	data, meta, err := EnsureZIPCache(context.Background(), filepath.Join(repoRoot(t), ".cache", "census-zips"), tx)
 	if err != nil || len(data) < 1000 || meta.DatasetYear != "2023" {
 		t.Fatalf("expected TX zips cache hit, got len=%d meta=%+v err=%v", len(data), meta, err)
 	}
@@ -200,7 +200,7 @@ func TestFCCDissolveProducesValidPolygon(t *testing.T) {
 }
 
 func TestBuildStatesManifestSanitizesInternalFields(t *testing.T) {
-	reg, _ := model.LoadStateRegistry(repoRoot(t))
+	reg, _ := catalog.LoadStateRegistry(repoRoot(t))
 	m := BuildStatesManifest(reg)
 	if m.SchemaVersion != 1 || len(m.ActiveStates) != 1 || m.ActiveStates[0] != "tx" {
 		t.Fatalf("unexpected states manifest: %+v", m)

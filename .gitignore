@@ -4,7 +4,6 @@ __pycache__/
 .DS_Store
 .vscode/
 .idea/
-target/
 .tools/
 .mise/
 .cache/
@@ -41,7 +40,6 @@ application_default_credentials.json
 google-services.json
 GoogleService-Info.plist
 config/*.local.json
-services/api/.env*
 *.pem
 *.key
 *.p8

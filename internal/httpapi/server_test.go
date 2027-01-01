@@ -17,10 +17,10 @@ import (
 
 	"github.com/andybalholm/brotli"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/auth"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/conditions"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/engagement"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/matcher"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/reports"
 )
 
@@ -83,26 +83,26 @@ func sampleTxDOTGeoJSON() json.RawMessage {
 	}`)
 }
 
-func testRegistry() *model.StateRegistry {
-	return model.NewStateRegistry([]model.StateConfig{
+func testRegistry() *catalog.StateRegistry {
+	return catalog.NewStateRegistry([]catalog.StateConfig{
 		{
 			SchemaVersion: 1,
 			Code:          "tx",
 			Slug:          "texas",
 			Name:          "Texas",
-			Status:        model.StateStatusActive,
+			Status:        catalog.StateStatusActive,
 			Timezone:      "America/Chicago",
-			DefaultBounds: model.StateBounds{{-100.2, 29.6}, {-96.6, 31.0}},
-			ValidBounds:   model.StateBounds{{-107.0, 25.5}, {-93.0, 36.6}},
+			DefaultBounds: catalog.StateBounds{{-100.2, 29.6}, {-96.6, 31.0}},
+			ValidBounds:   catalog.StateBounds{{-107.0, 25.5}, {-93.0, 36.6}},
 		},
 	})
 }
 
-func newTestHandler(fetcher conditions.UpstreamFetcher, ttl, cooldown time.Duration, guardCfg AbuseGuardConfig, manual []model.ResolvedRoadAdvisory) (http.Handler, *reports.MemorySink) {
+func newTestHandler(fetcher conditions.UpstreamFetcher, ttl, cooldown time.Duration, guardCfg AbuseGuardConfig, manual []catalog.ResolvedRoadAdvisory) (http.Handler, *reports.MemorySink) {
 	m := matcher.New([]matcher.NamedRoute{
-		{ID: "the-three-twisted-sisters-circuit", Coords: []model.Coordinate{{-99.7500, 29.7000}, {-99.7500, 29.8000}}},
-		{ID: "cow-creek-road", Coords: []model.Coordinate{{-98.0500, 30.5000}, {-98.0500, 30.5500}}},
-		{ID: "willow-city-loop-enchanted-rock-run", Coords: []model.Coordinate{{-98.85, 30.43}, {-98.84, 30.44}}},
+		{ID: "the-three-twisted-sisters-circuit", Coords: []catalog.Coordinate{{-99.7500, 29.7000}, {-99.7500, 29.8000}}},
+		{ID: "cow-creek-road", Coords: []catalog.Coordinate{{-98.0500, 30.5000}, {-98.0500, 30.5500}}},
+		{ID: "willow-city-loop-enchanted-rock-run", Coords: []catalog.Coordinate{{-98.85, 30.43}, {-98.84, 30.44}}},
 	})
 	reg := testRegistry()
 	prov := conditions.NewTxDOTProvider(fetcher, ttl)
@@ -373,7 +373,7 @@ func TestXFFSpoofingGlobalLimitEgressBudgetAndHealthExemption(t *testing.T) {
 func TestMethodsURILengthAliasesETag304AndManualAdvisories(t *testing.T) {
 	lat, lon := 30.4374, -98.8486
 	srcURL := "https://www.gillespiecounty.org/"
-	manual := []model.ResolvedRoadAdvisory{
+	manual := []catalog.ResolvedRoadAdvisory{
 		{
 			ID:          "active-county-closure",
 			Road:        "Willow City Loop",

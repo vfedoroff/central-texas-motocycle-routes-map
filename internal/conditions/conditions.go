@@ -1,3 +1,4 @@
+// Package conditions aggregates live road-condition feeds and curated advisories.
 package conditions
 
 import (
@@ -13,8 +14,8 @@ import (
 	_ "time/tzdata" // Embed IANA timezone database for distroless/static runtime.
 
 	"github.com/hashicorp/golang-lru/v2/expirable"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/matcher"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 )
@@ -279,9 +280,9 @@ type failureEntry struct {
 
 type Aggregator struct {
 	matcher          *matcher.Matcher
-	registry         *model.StateRegistry
+	registry         *catalog.StateRegistry
 	providers        []Provider
-	manualAdvisories []model.ResolvedRoadAdvisory
+	manualAdvisories []catalog.ResolvedRoadAdvisory
 	thresholdM       float64
 	failureCooldown  time.Duration
 
@@ -295,9 +296,9 @@ const maxCachedProviders = 128
 
 func NewAggregator(
 	m *matcher.Matcher,
-	registry *model.StateRegistry,
+	registry *catalog.StateRegistry,
 	providers []Provider,
-	manualAdvisories []model.ResolvedRoadAdvisory,
+	manualAdvisories []catalog.ResolvedRoadAdvisory,
 	thresholdM float64,
 	failureCooldown time.Duration,
 ) *Aggregator {
@@ -499,7 +500,7 @@ func (a *Aggregator) Get(ctx context.Context, stateCode string) (*Snapshot, erro
 	}, nil
 }
 
-func MergeManualAdvisories(base []Event, manual []model.ResolvedRoadAdvisory, stateCode, today string) []Event {
+func MergeManualAdvisories(base []Event, manual []catalog.ResolvedRoadAdvisory, stateCode, today string) []Event {
 	out := make([]Event, 0, len(base)+len(manual))
 	out = append(out, base...)
 

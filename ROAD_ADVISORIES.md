@@ -1,6 +1,6 @@
 # Ride Atlas Road Advisories Guide
 
-`content/road-advisories.json` stores curated, non-TxDOT road status advisories (county roads, low-water crossings, state-park gates, local bridge closures, and verified gravel or chip-seal warnings) that do not appear in the live TxDOT DriveTexas feed.
+`content/states/{code}/road-advisories.json` stores curated, non-TxDOT road status advisories (county roads, low-water crossings, state-park gates, local bridge closures, and verified gravel or chip-seal warnings) that do not appear in the live TxDOT DriveTexas feed.
 
 Automated CI validates this file on every build, exports public alerts to `/data/manual-conditions.json`, and merges active advisories into both the web map UI and `GET /api/v1/conditions` (ready for iOS).
 
@@ -8,9 +8,9 @@ Automated CI validates this file on every build, exports public alerts to `/data
 
 ## Files
 
-- Authored data file: [`content/road-advisories.json`](content/road-advisories.json)
+- Authored data file (Texas): [`content/states/tx/road-advisories.json`](content/states/tx/road-advisories.json)
 - JSON Schema (draft `2020-12`): [`config/road-advisories.schema.json`](config/road-advisories.schema.json)
-- Validator & date resolution: `catalog-model::advisories` (`cargo xtask validate`)
+- Validator & date resolution: `internal/catalog` (`mise run validate` / `go run ./cmd/atlas validate`)
 
 ---
 
@@ -35,8 +35,10 @@ Automated CI validates this file on every build, exports public alerts to `/data
 | `from` / `to` | No | Optional segment endpoints (`<= 120` chars each), e.g. `"TX-16"` to `"FM 1323"`. |
 | `desc` | Yes | Plain-text public summary shown to riders (`1..=500` chars). **Must not contain `<` or `>`** (no HTML). |
 | `detour` | No | Boolean (`false` by default). Set `true` if a signed detour is in place. |
-| `route_ids` | No | Unique kebab-case IDs matching route files in `content/routes/*.json`. |
-| `lat` / `lon` | No | Optional WGS84 marker coordinates (`lat` in `25.5..=36.6`, `lon` in `-107.0..=-93.0`). Both must be provided together. |
+| `route_ids` | No | Unique kebab-case IDs matching route files in `content/states/{code}/routes/*.json`. |
+| `lat` / `lon` | No | Optional WGS84 marker coordinates (`lat` in `-90..=90`, `lon` in `-180..=180`; checked against the state's `valid_bounds`). Both must be provided together. |
+| `state` | No | Optional 2-letter lowercase state code (inferred from directory path if omitted). |
+| `jurisdiction_id` | No | Optional jurisdiction ID matching `content/states/{code}/jurisdictions.json`. |
 | `source_label` | Yes | Public attribution (`1..=120` chars), e.g. `"Gillespie County Road Dept"`. |
 | `source_url` | No | Optional `https://` reference URL (`<= 512` chars, no whitespace). |
 | `verified_on` | Yes | ISO date `YYYY-MM-DD` when the source was verified. |
@@ -48,8 +50,8 @@ Automated CI validates this file on every build, exports public alerts to `/data
 
 ## Lifecycle & Expiration Rules
 
-- **Automatic expiration in runtime:** The UI and Rust API compare each entry's resolved `valid_until` against the current date in **Texas Central Time (`America/Chicago`)**. Once `today > valid_until`, the advisory automatically disappears from the map, `Alerts` panel, route details, and `/api/v1/conditions` without needing an immediate emergency rebuild.
-- **Validation behavior (`cargo xtask validate`):**
+- **Automatic expiration in runtime:** The UI and Go API compare each entry's resolved `valid_until` against the current date in the state's configured timezone (e.g. `America/Chicago` for Texas). Once `today > valid_until`, the advisory automatically disappears from the map, `Alerts` panel, route details, and `/api/v1/conditions` without needing an immediate emergency rebuild.
+- **Validation behavior (`mise run validate`):**
   - Unknown fields (`deny_unknown_fields`), invalid dates, specifying both or neither of `valid_until`/`valid_for_days`, `> 180` day spans, invalid coordinates, `<`/`>` in `desc`, non-HTTPS `source_url`, or nonexistent `route_ids` fail validation with an **Error**.
   - Expired entries (`valid_until < today`) emit a **Warning** (`expired_road_advisory`) without failing CI builds, reminding agents/maintainers to prune or re-verify stale records on the next update.
 
@@ -88,15 +90,15 @@ Automated CI validates this file on every build, exports public alerts to `/data
 
 ## AI Agent Generation Checklist
 
-When an automated agent updates [`content/road-advisories.json`](content/road-advisories.json):
+When an automated agent updates [`content/states/tx/road-advisories.json`](content/states/tx/road-advisories.json):
 
-1. **Read the contract first:** Inspect [`config/road-advisories.schema.json`](config/road-advisories.schema.json) and existing [`content/road-advisories.json`](content/road-advisories.json).
-2. **Collect valid route IDs:** Check filenames in `content/routes/*.json` so every `route_ids` entry exactly matches an existing route ID.
+1. **Read the contract first:** Inspect [`config/road-advisories.schema.json`](config/road-advisories.schema.json) and existing [`content/states/tx/road-advisories.json`](content/states/tx/road-advisories.json).
+2. **Collect valid route IDs:** Check filenames in `content/states/tx/routes/*.json` so every `route_ids` entry exactly matches an existing route ID.
 3. **Avoid fabrication or TxDOT duplication:** Only record factual advisories backed by a real county, park, municipal, or rider-report source. Prefer non-TxDOT gaps (county/park roads, low-water crossings) rather than duplicating live state highway alerts already covered by DriveTexas.
 4. **Enforce freshness & prune stale entries:** Remove entries whose `valid_until` has passed (unless re-verified from the source with a new `verified_on`), and use `comment` to document verification context and follow-up dates.
 5. **Format deterministically:** Sort `advisories` alphabetically by `id` and format JSON with 2-space indentation and a trailing newline.
 6. **Validate before committing:** Run:
    ```bash
-   cargo xtask validate
+   mise run validate
    ```
    Confirm zero errors before staging and committing.

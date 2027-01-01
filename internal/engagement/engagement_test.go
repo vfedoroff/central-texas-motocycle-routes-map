@@ -68,7 +68,7 @@ func TestMemoryStoreHandlesTogglesSyncAndDelete(t *testing.T) {
 		t.Fatalf("unexpected post bookmark: %+v err=%v", postBM, err)
 	}
 
-	sumBytes, _, err := svc.GetSummaryEncoded(ctx)
+	sumBytes, _, err := svc.SummaryEncoded(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestMemoryStoreHandlesTogglesSyncAndDelete(t *testing.T) {
 	if _, _, err := svc.UpdateVote(ctx, "u1", KindPost, "post-1", UpdateRequest{Bookmarked: &fl}, &mike); err != nil {
 		t.Fatal(err)
 	}
-	meAfter, err := svc.GetUserState(ctx, "u1", &mike)
+	meAfter, err := svc.UserState(ctx, "u1", &mike)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestMemoryStoreHandlesTogglesSyncAndDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	sumBytesAfter, _, err := svc.GetSummaryEncoded(ctx)
+	sumBytesAfter, _, err := svc.SummaryEncoded(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

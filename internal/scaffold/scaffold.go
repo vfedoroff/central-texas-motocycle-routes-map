@@ -1,3 +1,4 @@
+// Package scaffold creates starter files for routes, places, posts, advisories, and states.
 package scaffold
 
 import (
@@ -8,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 // Report summarizes files created (or planned under DryRun) by scaffold operations.
@@ -97,9 +98,9 @@ func IsValidKebabID(id string) bool {
 
 func resolveDate(date string) (string, error) {
 	if strings.TrimSpace(date) == "" {
-		return model.CurrentUTCDateOnly(), nil
+		return catalog.CurrentUTCDateOnly(), nil
 	}
-	if _, ok := model.ParseDateOnly(date); !ok {
+	if _, ok := catalog.ParseDateOnly(date); !ok {
 		return "", fmt.Errorf("invalid date %q (expected YYYY-MM-DD)", date)
 	}
 	return strings.TrimSpace(date), nil
@@ -355,13 +356,13 @@ func CreateAdvisory(opts AdvisoryOptions) (Report, error) {
 	if days == 0 {
 		days = 30
 	}
-	if days > model.MaxValidityDays {
-		return Report{}, fmt.Errorf("valid-for-days must be 1..=%d", model.MaxValidityDays)
+	if days > catalog.MaxValidityDays {
+		return Report{}, fmt.Errorf("valid-for-days must be 1..=%d", catalog.MaxValidityDays)
 	}
 
 	baseDir := stateContentDir(opts.Root, opts.State)
 	advPath := filepath.Join(baseDir, "road-advisories.json")
-	file := model.RoadAdvisoriesFile{SchemaVersion: 1, Advisories: []model.RoadAdvisoryInput{}}
+	file := catalog.RoadAdvisoriesFile{SchemaVersion: 1, Advisories: []catalog.RoadAdvisoryInput{}}
 	if raw, err := os.ReadFile(advPath); err == nil {
 		if err := json.Unmarshal(raw, &file); err != nil {
 			return Report{}, fmt.Errorf("parse %s: %w", advPath, err)
@@ -372,7 +373,7 @@ func CreateAdvisory(opts AdvisoryOptions) (Report, error) {
 			return Report{}, fmt.Errorf("advisory id %q already exists in %s", opts.ID, advPath)
 		}
 	}
-	file.Advisories = append(file.Advisories, model.RoadAdvisoryInput{
+	file.Advisories = append(file.Advisories, catalog.RoadAdvisoryInput{
 		ID:           opts.ID,
 		Road:         strings.TrimSpace(opts.Road),
 		Kind:         kind,
@@ -431,29 +432,29 @@ func CreateState(opts StateOptions) (Report, error) {
 	jurPath := filepath.Join(dir, "jurisdictions.json")
 	overlaysDir := filepath.Join(dir, "overlays")
 
-	cfg := model.StateConfig{
+	cfg := catalog.StateConfig{
 		SchemaVersion:  1,
 		Code:           code,
 		Slug:           opts.Slug,
 		Name:           strings.TrimSpace(opts.Name),
-		Status:         model.StateStatusDraft,
+		Status:         catalog.StateStatusDraft,
 		Timezone:       strings.TrimSpace(opts.Timezone),
-		DefaultBounds:  model.StateBounds{{-99.0, 29.0}, {-97.0, 31.0}},
-		ValidBounds:    model.StateBounds{{-100.0, 28.0}, {-96.0, 32.0}},
+		DefaultBounds:  catalog.StateBounds{{-99.0, 29.0}, {-97.0, 31.0}},
+		ValidBounds:    catalog.StateBounds{{-100.0, 28.0}, {-96.0, 32.0}},
 		ZipPrefixes:    []string{},
 		RoadPrefixes:   []string{"sr", "cr", "us"},
-		Glossary:       []model.GlossaryEntry{},
-		Subregions:     []model.SubregionConfig{},
-		Overlays:       []model.OverlayConfig{},
-		FuelHints:      model.FuelHints{},
+		Glossary:       []catalog.GlossaryEntry{},
+		Subregions:     []catalog.SubregionConfig{},
+		Overlays:       []catalog.OverlayConfig{},
+		FuelHints:      catalog.FuelHints{},
 		FeaturedRoutes: []string{},
-		Links:          []model.StateLink{},
-		Capabilities:   model.StateCapabilities{},
+		Links:          []catalog.StateLink{},
+		Capabilities:   catalog.StateCapabilities{},
 		Providers:      []string{},
 	}
-	jur := model.JurisdictionsFile{
+	jur := catalog.JurisdictionsFile{
 		SchemaVersion: 1,
-		Jurisdictions: []model.Jurisdiction{},
+		Jurisdictions: []catalog.Jurisdiction{},
 	}
 
 	cfgBytes, err := json.MarshalIndent(cfg, "", "  ")

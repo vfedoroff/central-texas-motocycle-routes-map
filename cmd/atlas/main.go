@@ -1,3 +1,4 @@
+// Command atlas provides the Ride Atlas CLI for validating, building, and managing catalog data.
 package main
 
 import (

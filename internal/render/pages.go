@@ -1,3 +1,4 @@
+// Package render renders HTML pages, Markdown, RSS feeds, sitemaps, and robots.txt.
 package render
 
 import (
@@ -10,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 //go:embed templates/*.html
@@ -37,8 +38,8 @@ func DefaultSiteBranding() SiteBranding {
 	}
 }
 
-// BrandingFromSiteConfig converts model.SiteConfig to SiteBranding.
-func BrandingFromSiteConfig(cfg model.SiteConfig) SiteBranding {
+// BrandingFromSiteConfig converts catalog.SiteConfig to SiteBranding.
+func BrandingFromSiteConfig(cfg catalog.SiteConfig) SiteBranding {
 	b := DefaultSiteBranding()
 	if strings.TrimSpace(cfg.Title) != "" {
 		b.SiteTitle = strings.TrimSpace(cfg.Title)
@@ -249,8 +250,8 @@ var pageTemplateNames = []string{
 	"404.html",
 }
 
-// NewRenderer parses all 17 embedded HTML templates with Option("missingkey=error").
-func NewRenderer() (*Renderer, error) {
+// New parses all 17 embedded HTML templates with Option("missingkey=error").
+func New() (*Renderer, error) {
 	tmpls := make(map[string]*template.Template, len(pageTemplateNames))
 	for _, name := range pageTemplateNames {
 		t, err := template.New(name).Option("missingkey=error").ParseFS(templatesFS, "templates/_chrome.html", "templates/"+name)
@@ -292,7 +293,7 @@ type StateFeedInfo struct {
 }
 
 // BuildStateFeedInfo derives template copy and links from active state configs while keeping Texas parity.
-func BuildStateFeedInfo(branding SiteBranding, activeStates []model.StateConfig) StateFeedInfo {
+func BuildStateFeedInfo(branding SiteBranding, activeStates []catalog.StateConfig) StateFeedInfo {
 	info := StateFeedInfo{
 		RegionName:          "Texas",
 		LiveFeedShort:       "TxDOT",
@@ -337,7 +338,7 @@ func BuildStateFeedInfo(branding SiteBranding, activeStates []model.StateConfig)
 		info.GuideLinks = nil
 		info.ParksAndRoadLinks = nil
 		for _, j := range st.Jurisdictions {
-			if j.Level == model.JurisdictionState || j.Level == model.JurisdictionRegional {
+			if j.Level == catalog.JurisdictionState || j.Level == catalog.JurisdictionRegional {
 				for _, l := range j.Links {
 					info.PrimaryFeeds = append(info.PrimaryFeeds, FeedLink{Label: l.Label, URL: l.URL, Note: j.Note})
 					break
@@ -358,7 +359,7 @@ func BuildStateFeedInfo(branding SiteBranding, activeStates []model.StateConfig)
 		for _, st := range activeStates {
 			names = append(names, st.Name)
 			for _, j := range st.Jurisdictions {
-				if j.Level == model.JurisdictionState && len(j.Links) > 0 {
+				if j.Level == catalog.JurisdictionState && len(j.Links) > 0 {
 					info.PrimaryFeeds = append(info.PrimaryFeeds, FeedLink{Label: j.Links[0].Label, URL: j.Links[0].URL, Note: j.Note})
 				}
 			}
@@ -395,7 +396,7 @@ func sectionBreadcrumbJSONLD(baseURL, siteTitle, label, pageURL string) map[stri
 	}
 }
 
-func buildElevationChart(detail *model.ObjectDetail) *ElevationChartView {
+func buildElevationChart(detail *catalog.ObjectDetail) *ElevationChartView {
 	if detail.Elevation == nil || len(detail.Elevation.Profile) < 2 {
 		return nil
 	}
@@ -605,9 +606,9 @@ func (r *Renderer) RenderRoutesIndex(
 func (r *Renderer) RenderRoutePage(
 	branding SiteBranding,
 	baseURL string,
-	detail *model.ObjectDetail,
+	detail *catalog.ObjectDetail,
 	socialImageURL, previewImageURL string,
-	stateGlossary []model.GlossaryEntry,
+	stateGlossary []catalog.GlossaryEntry,
 	moreRoutes []FeaturedRouteCard,
 ) ([]byte, error) {
 	trimmed := strings.TrimRight(baseURL, "/")
@@ -651,11 +652,11 @@ func (r *Renderer) RenderRoutePage(
 		catColor = CategoryBadgeColor(cat, routeColor)
 	}
 	hasFirstNav, firstNavURL, firstNavLabel, showStart := false, "", "", false
-	var extraNav []model.NavigationLink
+	var extraNav []catalog.NavigationLink
 	if len(detail.NavigationLinks) > 0 {
 		hasFirstNav = true
 		firstNavURL = detail.NavigationLinks[0].URL
-		if detail.NavigationLinks[0].Mode == model.NavigationModeStart {
+		if detail.NavigationLinks[0].Mode == catalog.NavigationModeStart {
 			firstNavLabel = "Directions to start"
 			showStart = true
 		} else {
@@ -669,9 +670,9 @@ func (r *Renderer) RenderRoutePage(
 	routeTypeLabel := ""
 	if detail.RouteType != nil {
 		switch *detail.RouteType {
-		case model.RouteTypeLoop:
+		case catalog.RouteTypeLoop:
 			routeTypeLabel = "Loop"
-		case model.RouteTypeCorridor:
+		case catalog.RouteTypeCorridor:
 			routeTypeLabel = "Corridor"
 		}
 	}
@@ -765,7 +766,7 @@ func (r *Renderer) RenderRoutePage(
 		}
 	}
 	if len(stateGlossary) == 0 {
-		stateGlossary = []model.GlossaryEntry{
+		stateGlossary = []catalog.GlossaryEntry{
 			{Term: "FM / RM / RR", Definition: "Texas road prefixes: Farm-to-Market (FM), Ranch-to-Market (RM), and Ranch Road (RR)."},
 			{Term: "TxDOT", Definition: "Texas Department of Transportation, source of live state highway closure and roadwork alerts."},
 		}
@@ -784,14 +785,14 @@ func (r *Renderer) RenderRoutePage(
 		PreviewImageURL    string
 		OGImageMIME        string
 		JSONLD             template.JS
-		Detail             *model.ObjectDetail
+		Detail             *catalog.ObjectDetail
 		Category           string
 		CategoryColor      string
 		HasFirstNav        bool
 		FirstNavURL        string
 		FirstNavLabel      string
 		ShowStartExplainer bool
-		ExtraNavLinks      []model.NavigationLink
+		ExtraNavLinks      []catalog.NavigationLink
 		EstimatedRideTime  string
 		RouteTypeLabel     string
 		WaypointsJoined    string
@@ -806,7 +807,7 @@ func (r *Renderer) RenderRoutePage(
 		CoverageSummary    string
 		CoverageNoteText   string
 		ShowCoverageNote   bool
-		StateGlossary      []model.GlossaryEntry
+		StateGlossary      []catalog.GlossaryEntry
 		HasAuthorNote      bool
 		AuthorVisited      bool
 		AuthorRec          string
@@ -944,7 +945,7 @@ func (r *Renderer) RenderPlacesIndex(
 func (r *Renderer) RenderPlacePage(
 	branding SiteBranding,
 	baseURL string,
-	detail *model.ObjectDetail,
+	detail *catalog.ObjectDetail,
 	stateName, stateCodeUpper string,
 	socialImageURL, previewImageURL string,
 	nearbyRoutes []PlaceRouteLink,
@@ -1028,7 +1029,7 @@ func (r *Renderer) RenderPlacePage(
 		PreviewImageURL     string
 		OGImageMIME         string
 		JSONLD              template.JS
-		Detail              *model.ObjectDetail
+		Detail              *catalog.ObjectDetail
 		CategoryLabel       string
 		FirstNavURL         string
 		GoogleMapsSearchURL string
@@ -1071,7 +1072,7 @@ func (r *Renderer) RenderPlacePage(
 }
 
 // RenderRoadPage renders roads/{id}/index.html.
-func (r *Renderer) RenderRoadPage(branding SiteBranding, baseURL string, detail *model.ObjectDetail) ([]byte, error) {
+func (r *Renderer) RenderRoadPage(branding SiteBranding, baseURL string, detail *catalog.ObjectDetail) ([]byte, error) {
 	trimmed := strings.TrimRight(baseURL, "/")
 	canonical := fmt.Sprintf("%s/roads/%s/", trimmed, detail.Key.ID)
 	ld := SerializeJSONLD(map[string]any{
@@ -1089,7 +1090,7 @@ func (r *Renderer) RenderRoadPage(branding SiteBranding, baseURL string, detail 
 		Description  string
 		CanonicalURL string
 		JSONLD       template.JS
-		Detail       *model.ObjectDetail
+		Detail       *catalog.ObjectDetail
 		BodyHTML     template.HTML
 	}{
 		Branding:     branding,
@@ -1109,7 +1110,7 @@ func (r *Renderer) RenderAlertsPage(
 	branding SiteBranding,
 	feed StateFeedInfo,
 	baseURL, socialImageURL, previewImageURL string,
-	advisories []model.ResolvedRoadAdvisory,
+	advisories []catalog.ResolvedRoadAdvisory,
 ) ([]byte, error) {
 	trimmed := strings.TrimRight(baseURL, "/")
 	canonical := trimmed + "/alerts/"
@@ -1137,7 +1138,7 @@ func (r *Renderer) RenderAlertsPage(
 		LiveFeedName    string
 		LiveFeedURL     string
 		PrimaryFeeds    []FeedLink
-		Advisories      []model.ResolvedRoadAdvisory
+		Advisories      []catalog.ResolvedRoadAdvisory
 	}{
 		Branding:        branding,
 		Header:          HeaderView{Branding: branding, ActiveNav: "alerts"},
@@ -1191,7 +1192,7 @@ func (r *Renderer) RenderBlogIndex(branding SiteBranding, baseURL string, posts 
 func (r *Renderer) RenderBlogPost(
 	branding SiteBranding,
 	baseURL string,
-	post model.BlogPost,
+	post catalog.BlogPost,
 	bodyHTML, author, coverImageURL string,
 	coverPhoto *CoverPhotoView,
 	relRoutes []BlogRelatedRoute,
@@ -1259,7 +1260,7 @@ func (r *Renderer) RenderBlogPost(
 		OGImageMIME:    OGImageMIME(coverImageURL),
 		JSONLD:         template.JS(ld),
 		KindLabel:      post.Kind.Label(),
-		IsAnnouncement: post.Kind == model.PostKindAnnouncement,
+		IsAnnouncement: post.Kind == catalog.PostKindAnnouncement,
 		Draft:          post.Draft,
 		PublishedOn:    post.PublishedOn,
 		PublishedHuman: FormatHumanDate(post.PublishedOn),
@@ -1457,25 +1458,25 @@ func (r *Renderer) RenderNotFound(branding SiteBranding) ([]byte, error) {
 	})
 }
 
-func extractAuthorNote(note *model.AuthorNote) (has, visited bool, rec, visitedOn string, noteHTML template.HTML) {
+func extractAuthorNote(note *catalog.AuthorNote) (has, visited bool, rec, visitedOn string, noteHTML template.HTML) {
 	if note == nil {
 		return false, false, "", "", ""
 	}
 	has = true
-	visited = note.VisitStatus == model.VisitStatusVisited
+	visited = note.VisitStatus == catalog.VisitStatusVisited
 	if note.Recommendation != nil {
 		rec = string(*note.Recommendation)
 	}
 	if note.VisitedOn != nil {
 		visitedOn = *note.VisitedOn
 	}
-	noteHTML = template.HTML(RenderMarkdown(note.Text))
+	noteHTML = template.HTML(Markdown(note.Text))
 	return
 }
 
-// RelatedRoutesForRoute ranks related routes for route pages (Phase 1):
+// RelatedRoutes ranks related routes for route pages (Phase 1):
 // same state -> same region -> geographic proximity -> same category -> lowercase title -> ID.
-func RelatedRoutesForRoute(target *model.CatalogObject, allObjects []model.CatalogObject, limit int) []model.CatalogObject {
+func RelatedRoutes(target *catalog.Object, allObjects []catalog.Object, limit int) []catalog.Object {
 	if target == nil || limit <= 0 {
 		return nil
 	}
@@ -1487,7 +1488,7 @@ func RelatedRoutesForRoute(target *model.CatalogObject, allObjects []model.Catal
 	targetCenter := geometryCenter(target.Geometry)
 
 	type candidate struct {
-		obj       model.CatalogObject
+		obj       catalog.Object
 		sameState bool
 		sameReg   bool
 		sameCat   bool
@@ -1495,7 +1496,7 @@ func RelatedRoutesForRoute(target *model.CatalogObject, allObjects []model.Catal
 	}
 	var cands []candidate
 	for _, obj := range allObjects {
-		if obj.Key.Kind != model.ObjectKindRoute || obj.Key.ID == target.Key.ID || obj.Route == nil {
+		if obj.Key.Kind != catalog.ObjectKindRoute || obj.Key.ID == target.Key.ID || obj.Route == nil {
 			continue
 		}
 		c := geometryCenter(obj.Geometry)
@@ -1541,14 +1542,14 @@ func RelatedRoutesForRoute(target *model.CatalogObject, allObjects []model.Catal
 	if len(cands) > limit {
 		cands = cands[:limit]
 	}
-	out := make([]model.CatalogObject, len(cands))
+	out := make([]catalog.Object, len(cands))
 	for i, c := range cands {
 		out[i] = c.obj
 	}
 	return out
 }
 
-func geometryCenter(coords []model.Coordinate) [2]float64 {
+func geometryCenter(coords []catalog.Coordinate) [2]float64 {
 	if len(coords) == 0 {
 		return [2]float64{}
 	}

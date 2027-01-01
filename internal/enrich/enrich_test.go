@@ -8,27 +8,27 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 func TestComputeRouteCurvinessStraightVsTwisty(t *testing.T) {
-	straight := make([]model.Coordinate, 0, 20)
+	straight := make([]catalog.Coordinate, 0, 20)
 	for i := range 20 {
-		straight = append(straight, model.Coordinate{-98.0 + float64(i)*0.002, 30.0})
+		straight = append(straight, catalog.Coordinate{-98.0 + float64(i)*0.002, 30.0})
 	}
 	c := ComputeRouteCurviness(straight, 2.3)
 	if c == nil {
 		t.Fatal("expected curviness result for straight route")
 	}
-	if c.TotalTurns != 0 || c.Level != model.CurvinessCruising {
+	if c.TotalTurns != 0 || c.Level != catalog.CurvinessCruising {
 		t.Fatalf("unexpected straight curviness: %+v", c)
 	}
 
-	twisty := make([]model.Coordinate, 0, 40)
+	twisty := make([]catalog.Coordinate, 0, 40)
 	for i := range 40 {
 		lon := -98.0 + float64(i)*0.0005
 		lat := 30.0 + 0.0008*math.Sin(float64(i)*0.9)
-		twisty = append(twisty, model.Coordinate{lon, lat})
+		twisty = append(twisty, catalog.Coordinate{lon, lat})
 	}
 	tc := ComputeRouteCurviness(twisty, 1.5)
 	if tc == nil || tc.TotalTurns == 0 || tc.Score <= 0 {
@@ -57,14 +57,14 @@ func TestComputeRouteElevationHysteresisAndProfile(t *testing.T) {
 }
 
 func TestProcessOSMElementsUsesStateFuelHints(t *testing.T) {
-	route := &model.CatalogObject{
-		Key: model.ObjectKey{Kind: model.ObjectKindRoute, ID: "demo-loop"},
-		Geometry: []model.Coordinate{
+	route := &catalog.Object{
+		Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "demo-loop"},
+		Geometry: []catalog.Coordinate{
 			{-98.000, 30.000},
 			{-98.000, 30.050},
 			{-98.000, 30.100},
 		},
-		Route: &model.RoutePayload{DistanceMi: 7.0, RouteType: model.RouteTypeCorridor},
+		Route: &catalog.RoutePayload{DistanceMi: 7.0, RouteType: catalog.RouteTypeCorridor},
 	}
 	lat1, lon1 := 30.010, -98.000
 	lat2, lon2 := 30.012, -98.000
@@ -83,14 +83,14 @@ func TestProcessOSMElementsUsesStateFuelHints(t *testing.T) {
 			Tags: map[string]string{"amenity": "fuel", "name": "Wawa Food Market"},
 		},
 	}
-	stateCfg := &model.StateConfig{
+	stateCfg := &catalog.StateConfig{
 		Code: "fl",
-		FuelHints: model.FuelHints{
+		FuelHints: catalog.FuelHints{
 			BigBoxChains:    []string{"publix"},
 			PreferredBrands: []string{"wawa"},
 		},
 	}
-	res := ProcessOSMElements(elements, route, nil, model.RouteOverrideEntry{}, nil, stateCfg, "2026-12-31")
+	res := processOSMElements(elements, route, nil, catalog.RouteOverrideEntry{}, nil, stateCfg, "2026-12-31")
 	if len(res.Fuel.Stops) != 1 || res.Fuel.Stops[0].Name != "Wawa Food Market" {
 		t.Fatalf("expected Wawa to survive state big-box filter & win thinning, got %+v", res.Fuel.Stops)
 	}
@@ -109,7 +109,7 @@ func TestFetchRouteElevationAndFCCMocked(t *testing.T) {
 	}))
 	defer elevSrv.Close()
 
-	coords := []model.Coordinate{{-98.0, 30.0}, {-98.0, 30.002}, {-98.0, 30.005}}
+	coords := []catalog.Coordinate{{-98.0, 30.0}, {-98.0, 30.002}, {-98.0, 30.005}}
 	elev, err := FetchRouteElevation(context.Background(), elevSrv.Client(), elevSrv.URL, coords, 0.35, "2026-12-31")
 	if err != nil || elev == nil || elev.GainFt == 0 {
 		t.Fatalf("unexpected mocked elevation: elev=%+v err=%v", elev, err)
@@ -123,15 +123,15 @@ func TestFetchRouteElevationAndFCCMocked(t *testing.T) {
 	}))
 	defer fccSrv.Close()
 
-	longCoords := []model.Coordinate{{-98.0, 30.0}, {-98.0, 30.02}}
-	cov, err := EnrichRouteFromFCC(context.Background(), fccSrv.Client(), fccSrv.URL, longCoords, 1.4, "2026-12-31")
+	longCoords := []catalog.Coordinate{{-98.0, 30.0}, {-98.0, 30.02}}
+	cov, err := RouteFromFCC(context.Background(), fccSrv.Client(), fccSrv.URL, longCoords, 1.4, "2026-12-31")
 	if err != nil || cov == nil || cov.NoServiceMi == 0 {
 		t.Fatalf("unexpected mocked FCC coverage: cov=%+v err=%v", cov, err)
 	}
 }
 
 func TestGeometrySHA256Deterministic(t *testing.T) {
-	coords := []model.Coordinate{{-98.123456, 30.654321}}
+	coords := []catalog.Coordinate{{-98.123456, 30.654321}}
 	h1 := GeometrySHA256(coords)
 	h2 := GeometrySHA256(coords)
 	if len(h1) != 64 || h1 != h2 {

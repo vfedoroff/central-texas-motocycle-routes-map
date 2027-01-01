@@ -1,5 +1,4 @@
 [tools]
-rust = "1.99.0"
 go = "1.27.5"
 golangci-lint = "2.16.0"
 node = "24.21.0"
@@ -10,9 +9,9 @@ opentofu = "1.13.11"
 "npm:@colbymchenry/codegraph" = "1.6.7"
 
 [tasks.setup]
-description = "Install components and Git hooks for the pinned Rust toolchain"
+description = "Install Go dependencies, map UI packages, and Git hooks"
 run = [
-  "rustup component add --toolchain 1.99.0 rustfmt clippy",
+  "go mod download",
   "npm --prefix web/map ci",
   "git config --unset-all core.hooksPath || true",
   "prek install --install-hooks --hook-type pre-commit --hook-type pre-push",
@@ -28,22 +27,28 @@ description = "Show local CodeGraph index status"
 run = "codegraph status"
 
 [tasks."fmt:check"]
-run = "cargo xtask fmt"
+run = "sh -c 'files=\"$(gofmt -l cmd internal)\"; if [ -n \"$files\" ]; then printf \"%s\\n\" \"$files\"; exit 1; fi'"
 
 [tasks."fmt:fix"]
-run = "cargo xtask fmt --fix"
+run = "gofmt -w cmd internal"
 
-[tasks.clippy]
-run = "cargo xtask clippy"
+[tasks.lint]
+run = "golangci-lint run ./..."
 
-[tasks."test:rust"]
-run = "cargo xtask test"
+[tasks."test:go"]
+run = "go test -race ./..."
 
 [tasks.validate]
-run = "cargo xtask validate"
+run = "go run ./cmd/atlas validate"
+
+[tasks.enrich]
+run = "go run ./cmd/atlas enrich"
 
 [tasks.build]
-run = "cargo xtask build"
+run = "npm --prefix web/map run build && go run ./cmd/atlas build --environment production --ui-dir .build/ui --out dist"
+
+[tasks."build:dev"]
+run = "npm --prefix web/map run build && go run ./cmd/atlas build --development --ui-dir .build/ui --out dist"
 
 [tasks."cache:push"]
 description = "Upload local .cache public datasets to GitHub build-cache release"
@@ -55,18 +60,18 @@ run = "sh scripts/build-cache.sh pull"
 
 [tasks.dev]
 description = "Build development site and launch local API + proxied preview server"
-run = "cargo xtask build --development && node scripts/dev.mjs"
+run = "npm --prefix web/map run build && go run ./cmd/atlas build --development --ui-dir .build/ui --out dist && node scripts/dev.mjs"
 
 [tasks."test:browser"]
 run = "npm run test:browser"
 
 [tasks.check]
-description = "Current stage: formatting, clippy, and Rust tests via cargo-xtask"
-run = "cargo xtask check"
+description = "Formatting, golangci-lint, Go race tests, and secret scan"
+run = "mise run fmt:check && mise run lint && mise run test:go && mise run secrets"
 
 [tasks.secrets]
 description = "Scan tracked files for secrets and forbidden cloud configs"
-run = "cargo xtask secrets"
+run = "go run ./cmd/atlas secrets"
 
 [tasks.gitleaks]
 description = "Scan staged Git changes with gitleaks"

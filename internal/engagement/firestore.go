@@ -103,7 +103,7 @@ func (s *FirestoreStore) FetchSummary(ctx context.Context) (Summary, error) {
 	return summary, nil
 }
 
-func (s *FirestoreStore) GetUserState(ctx context.Context, uid string, defaultName *string) (MeResponse, error) {
+func (s *FirestoreStore) UserState(ctx context.Context, uid string, defaultName *string) (MeResponse, error) {
 	profileDoc, err := s.client.Collection("users").Doc(uid).Get(ctx)
 	var profileData map[string]any
 	if err == nil {
@@ -298,7 +298,7 @@ func (s *FirestoreStore) SyncLocal(ctx context.Context, uid string, rodeRoutes, 
 		}
 		total += w
 	}
-	state, err := s.GetUserState(ctx, uid, defaultName)
+	state, err := s.UserState(ctx, uid, defaultName)
 	return state, total, err
 }
 

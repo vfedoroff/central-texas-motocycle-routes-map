@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 // PublicOverlay is a state overlay exposed in /data/states.json (filesystem path replaced by public URL).
@@ -16,23 +16,23 @@ type PublicOverlay struct {
 	DefaultVisible bool   `json:"default_visible"`
 }
 
-// PublicStateConfig is the sanitized public projection of model.StateConfig (omits internal fuel_hints).
+// PublicStateConfig is the sanitized public projection of catalog.StateConfig (omits internal fuel_hints).
 type PublicStateConfig struct {
-	Code           string                  `json:"code"`
-	Slug           string                  `json:"slug"`
-	Name           string                  `json:"name"`
-	Status         model.StateStatus       `json:"status"`
-	Timezone       string                  `json:"timezone"`
-	DefaultBounds  model.StateBounds       `json:"default_bounds"`
-	ValidBounds    model.StateBounds       `json:"valid_bounds"`
-	Subregions     []model.SubregionConfig `json:"subregions"`
-	Overlays       []PublicOverlay         `json:"overlays"`
-	Glossary       []model.GlossaryEntry   `json:"glossary"`
-	FeaturedRoutes []string                `json:"featured_routes"`
-	Links          []model.StateLink       `json:"links"`
-	Capabilities   model.StateCapabilities `json:"capabilities"`
-	Providers      []string                `json:"providers"`
-	Jurisdictions  []model.Jurisdiction    `json:"jurisdictions"`
+	Code           string                    `json:"code"`
+	Slug           string                    `json:"slug"`
+	Name           string                    `json:"name"`
+	Status         catalog.StateStatus       `json:"status"`
+	Timezone       string                    `json:"timezone"`
+	DefaultBounds  catalog.StateBounds       `json:"default_bounds"`
+	ValidBounds    catalog.StateBounds       `json:"valid_bounds"`
+	Subregions     []catalog.SubregionConfig `json:"subregions"`
+	Overlays       []PublicOverlay           `json:"overlays"`
+	Glossary       []catalog.GlossaryEntry   `json:"glossary"`
+	FeaturedRoutes []string                  `json:"featured_routes"`
+	Links          []catalog.StateLink       `json:"links"`
+	Capabilities   catalog.StateCapabilities `json:"capabilities"`
+	Providers      []string                  `json:"providers"`
+	Jurisdictions  []catalog.Jurisdiction    `json:"jurisdictions"`
 }
 
 // StatesManifest is the payload emitted to dist/data/states.json (Phase 1).
@@ -43,12 +43,12 @@ type StatesManifest struct {
 }
 
 // BuildStatesManifest builds the public /data/states.json payload from active states in registry.
-func BuildStatesManifest(registry *model.StateRegistry) StatesManifest {
-	active := []model.StateConfig{}
+func BuildStatesManifest(registry *catalog.StateRegistry) StatesManifest {
+	active := []catalog.StateConfig{}
 	if registry != nil {
 		active = registry.ActiveStates()
 	}
-	slices.SortFunc(active, func(a, b model.StateConfig) int {
+	slices.SortFunc(active, func(a, b catalog.StateConfig) int {
 		return strings.Compare(a.Code, b.Code)
 	})
 
@@ -67,11 +67,11 @@ func BuildStatesManifest(registry *model.StateRegistry) StatesManifest {
 		}
 		subs := st.Subregions
 		if subs == nil {
-			subs = []model.SubregionConfig{}
+			subs = []catalog.SubregionConfig{}
 		}
 		gloss := st.Glossary
 		if gloss == nil {
-			gloss = []model.GlossaryEntry{}
+			gloss = []catalog.GlossaryEntry{}
 		}
 		featured := st.FeaturedRoutes
 		if featured == nil {
@@ -79,7 +79,7 @@ func BuildStatesManifest(registry *model.StateRegistry) StatesManifest {
 		}
 		links := st.Links
 		if links == nil {
-			links = []model.StateLink{}
+			links = []catalog.StateLink{}
 		}
 		provs := st.Providers
 		if provs == nil {
@@ -87,7 +87,7 @@ func BuildStatesManifest(registry *model.StateRegistry) StatesManifest {
 		}
 		jurs := st.Jurisdictions
 		if jurs == nil {
-			jurs = []model.Jurisdiction{}
+			jurs = []catalog.Jurisdiction{}
 		}
 		pub = append(pub, PublicStateConfig{
 			Code:           st.Code,

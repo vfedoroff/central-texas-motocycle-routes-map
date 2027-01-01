@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 const (
@@ -29,8 +29,8 @@ const (
 	allZipsJSONPrefix = "zips-"
 )
 
-// ZipsMetadata records provenance for the ZIP centroid table in build-info.json.
-type ZipsMetadata struct {
+// ZIPMetadata records provenance for the ZIP centroid table in build-info.json.
+type ZIPMetadata struct {
 	DatasetYear string `json:"dataset_year"`
 	FetchedOn   string `json:"fetched_on"`
 	SourceURL   string `json:"source_url,omitempty"`
@@ -44,7 +44,7 @@ type zipPrefixRule struct {
 	width   int
 }
 
-func parseZipPrefixRules(activeStates []model.StateConfig) []zipPrefixRule {
+func parseZipPrefixRules(activeStates []catalog.StateConfig) []zipPrefixRule {
 	var rules []zipPrefixRule
 	for _, st := range activeStates {
 		for _, raw := range st.ZipPrefixes {
@@ -79,8 +79,8 @@ func parseZipPrefixRules(activeStates []model.StateConfig) []zipPrefixRule {
 	return rules
 }
 
-// MatchesZipPrefixes reports whether a 5-digit ZIP code matches any active state prefix rule.
-func MatchesZipPrefixes(zipCode string, activeStates []model.StateConfig) bool {
+// MatchesZIPPrefixes reports whether a 5-digit ZIP code matches any active state prefix rule.
+func MatchesZIPPrefixes(zipCode string, activeStates []catalog.StateConfig) bool {
 	if len(zipCode) != 5 || !isAllDigits(zipCode) {
 		return false
 	}
@@ -102,18 +102,18 @@ func MatchesZipPrefixes(zipCode string, activeStates []model.StateConfig) bool {
 	return false
 }
 
-func isTexasOnly(activeStates []model.StateConfig) bool {
+func isTexasOnly(activeStates []catalog.StateConfig) bool {
 	if len(activeStates) == 0 {
 		return true
 	}
 	return len(activeStates) == 1 && strings.EqualFold(activeStates[0].Code, "tx")
 }
 
-// EnsureZipsCache returns cached ZIP centroid JSON bytes filtered to active states' zip_prefixes.
+// EnsureZIPCache returns cached ZIP centroid JSON bytes filtered to active states' zip_prefixes.
 // Reuses .cache/census-zips/tx-zips-2023.json offline-first when Texas is the only active state.
-func EnsureZipsCache(ctx context.Context, cacheDir string, activeStates []model.StateConfig) ([]byte, ZipsMetadata, error) {
+func EnsureZIPCache(ctx context.Context, cacheDir string, activeStates []catalog.StateConfig) ([]byte, ZIPMetadata, error) {
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
-		return nil, ZipsMetadata{}, fmt.Errorf("create zips cache dir: %w", err)
+		return nil, ZIPMetadata{}, fmt.Errorf("create zips cache dir: %w", err)
 	}
 
 	txOnly := isTexasOnly(activeStates)
@@ -140,28 +140,28 @@ func EnsureZipsCache(ctx context.Context, cacheDir string, activeStates []model.
 	zipPath := filepath.Join(cacheDir, censusZIPFile)
 	if _, err := os.Stat(zipPath); err != nil {
 		if err := downloadFileAtomic(ctx, censusZCTAURL, zipPath); err != nil {
-			return nil, ZipsMetadata{}, fmt.Errorf("download census ZCTA zip: %w", err)
+			return nil, ZIPMetadata{}, fmt.Errorf("download census ZCTA zip: %w", err)
 		}
 	}
 
 	tsvData, err := extractFirstTXTFromZip(zipPath)
 	if err != nil {
-		return nil, ZipsMetadata{}, fmt.Errorf("extract census ZCTA tsv: %w", err)
+		return nil, ZIPMetadata{}, fmt.Errorf("extract census ZCTA tsv: %w", err)
 	}
 
 	table, err := parseZCTATable(tsvData, activeStates)
 	if err != nil {
-		return nil, ZipsMetadata{}, err
+		return nil, ZIPMetadata{}, err
 	}
 	encoded, err := json.Marshal(table)
 	if err != nil {
-		return nil, ZipsMetadata{}, err
+		return nil, ZIPMetadata{}, err
 	}
 	if err := writeFileAtomic(jsonPath, encoded); err != nil {
-		return nil, ZipsMetadata{}, err
+		return nil, ZIPMetadata{}, err
 	}
 
-	meta := ZipsMetadata{
+	meta := ZIPMetadata{
 		DatasetYear: CensusZCTAYear,
 		FetchedOn:   time.Now().UTC().Format(time.DateOnly),
 		SourceURL:   censusZCTAURL,
@@ -172,9 +172,9 @@ func EnsureZipsCache(ctx context.Context, cacheDir string, activeStates []model.
 	return encoded, meta, nil
 }
 
-func readOrInferZipsMeta(metaPath, jsonPath string) ZipsMetadata {
+func readOrInferZipsMeta(metaPath, jsonPath string) ZIPMetadata {
 	if raw, err := os.ReadFile(metaPath); err == nil {
-		var meta ZipsMetadata
+		var meta ZIPMetadata
 		if err := json.Unmarshal(raw, &meta); err == nil && meta.DatasetYear != "" {
 			return meta
 		}
@@ -183,7 +183,7 @@ func readOrInferZipsMeta(metaPath, jsonPath string) ZipsMetadata {
 	if info, err := os.Stat(jsonPath); err == nil {
 		fetched = info.ModTime().UTC().Format(time.DateOnly)
 	}
-	return ZipsMetadata{
+	return ZIPMetadata{
 		DatasetYear: CensusZCTAYear,
 		FetchedOn:   fetched,
 		SourceURL:   censusZCTAURL,
@@ -210,7 +210,7 @@ func extractFirstTXTFromZip(zipPath string) ([]byte, error) {
 	return nil, fmt.Errorf("no .txt file found inside %s", zipPath)
 }
 
-func parseZCTATable(tsv []byte, activeStates []model.StateConfig) (map[string][2]float64, error) {
+func parseZCTATable(tsv []byte, activeStates []catalog.StateConfig) (map[string][2]float64, error) {
 	lines := bytes.Split(tsv, []byte("\n"))
 	if len(lines) < 2 {
 		return nil, fmt.Errorf("census ZCTA TSV is empty")
@@ -241,7 +241,7 @@ func parseZCTATable(tsv []byte, activeStates []model.StateConfig) (map[string][2
 			continue
 		}
 		zipCode := strings.TrimSpace(cols[geoidIdx])
-		if !MatchesZipPrefixes(zipCode, activeStates) {
+		if !MatchesZIPPrefixes(zipCode, activeStates) {
 			continue
 		}
 		lat, err1 := strconv.ParseFloat(strings.TrimSpace(cols[latIdx]), 64)

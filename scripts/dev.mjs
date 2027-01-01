@@ -86,7 +86,7 @@ async function main() {
   process.on('SIGTERM', () => shutdown(0));
 
   console.log(`Starting ride-atlas-api (Go) on http://127.0.0.1:${apiPort} (ENGAGEMENT_BACKEND=${engagementBackend})...`);
-  apiChild = spawn(process.env.GO || 'go', ['run', './cmd/api'], {
+  apiChild = spawn(process.env.GO || 'go', ['run', './cmd/ride-atlas-api'], {
     cwd: repoRoot,
     detached: process.platform !== 'win32',
     stdio: 'inherit',

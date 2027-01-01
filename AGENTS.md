@@ -2,27 +2,27 @@
 
 ## Architecture
 
-Authored catalog records and geometry live in `content/`; site configuration lives in `config/`. The Rust workspace contains `catalog-model`, `catalog-build`, `catalog-ui`, `xtask`, and `services/api`. The Leptos WebAssembly app uses MapLibre GL JS. Browser tests live in `tests/browser/`.
+Authored catalog records and geometry live in `content/`; site configuration lives in `config/`. The Go module (`go.mod`) uses an idiomatic OSS layout: `cmd/atlas/` (CLI for validate/secrets/enrich/scaffold/build), `cmd/ride-atlas-api/` (Cloud Run HTTP API), `internal/` (`catalog`, `site`, `render`, `export`, `media`, `enrich`, `scaffold`, `secrets`, `cli`, `httpapi`, `conditions`, `engagement`, `auth`, `matcher`, `reports`), and `api/` (OpenAPI spec and API docs). The Preact + TypeScript + Vite map SPA lives in `web/map/` and uses MapLibre GL JS. Browser tests live in `tests/browser/`.
 
 ## Generated output
 
-Never manually edit or commit `dist/`, `.build/`, `target/` or node_modules. Build through xtask.
+Never manually edit or commit `dist/`, `.build/`, or `node_modules/`. Build through `mise run build` / `go run ./cmd/atlas build`.
 
 ## Development
 
-Use the pinned toolchain in mise.toml and rust-toolchain.toml. Run `mise install`, `mise run setup`, and `npm ci` for setup.
+Use the pinned toolchain in `mise.toml` (Go `1.27.5`, `golangci-lint` `2.16.0`, Node `24.21.0`). Run `mise install`, `mise run setup`, and `npm ci` for setup.
 
-- `cargo xtask check`: formatting, Clippy and workspace tests.
-- `cargo xtask validate`: catalog schema, references and geometry validation.
-- `cargo xtask enrich`: refresh `content/route-metrics.json` (USGS NED 10m elevation, OSM fuel/surface/low-water crossings, FCC BDC cellular dead zones); supports `--route <id>`, `--force`, and `--only elevation|osm|coverage|all`.
-- `cargo xtask build`: production static site with optimized WebAssembly.
-- `cargo xtask build --development`: local development build with analytics disabled.
+- `mise run check`: `gofmt`, `golangci-lint`, `go test -race ./...`, and `atlas secrets`.
+- `mise run validate` (`go run ./cmd/atlas validate`): catalog schema, references, and geometry validation.
+- `mise run enrich` (`go run ./cmd/atlas enrich`): refresh `content/states/{code}/route-metrics.json` (USGS NED 10m elevation, OSM fuel/surface/low-water crossings, FCC BDC cellular dead zones); supports `--route <id>`, `--force`, and `--only elevation|osm|coverage|all`.
+- `mise run build`: production static site build (`web/map` + `go run ./cmd/atlas build`).
+- `mise run build:dev`: local development build with analytics disabled.
 - `npm run preview`: local server at http://127.0.0.1:8000.
 - `npm run test:browser`: desktop and mobile tests.
 
 ## Content
 
-Use stable kebab-case IDs. A route has metadata in content/routes and GeoJSON in content/geometry/routes. Coordinates use [longitude, latitude]; closed loops use identical first and last coordinates. Maintain references when editing or deleting objects. Cite factual sources and do not invent riding claims. Place records belong in content/places. Keep generated downloads out of Git.
+Use stable kebab-case IDs. Each state lives under `content/states/{code}/` (currently `tx`). A route has metadata in `content/states/{code}/routes/` and GeoJSON in `content/states/{code}/geometry/routes/`. Coordinates use `[longitude, latitude]`; closed loops use identical first and last coordinates. Maintain references when editing or deleting objects. Cite factual sources and do not invent riding claims. Place records belong in `content/states/{code}/places/`. Keep generated downloads out of Git.
 
 ### Route descriptions and ride notes
 
@@ -41,7 +41,7 @@ Use stable kebab-case IDs. A route has metadata in content/routes and GeoJSON in
 
 Choose colors to distinguish individual routes, independently of their categories. A different hex value alone is not enough: nearby shades can still look identical on the map.
 
-- Inspect the colors in `content/routes/` and the new route’s geometry. Prioritize routes that share roads, cross, or appear together at the same map zoom.
+- Inspect the colors in `content/states/{code}/routes/` and the new route’s geometry. Prioritize routes that share roads, cross, or appear together at the same map zoom.
 - Use a qualitative palette with distinct hues, such as a ColorBrewer palette with the colorblind-safe filter enabled. Do not use a sequential gradient for route identities or automatically reuse the category color.
 - Prefer a hue absent from nearby routes. If those routes are green, choose a clearly different hue rather than another green or teal. Also compare lightness and saturation; avoid relying only on red versus green.
 - Use an unused color when practical. Reuse a color only for geographically separated routes that are unlikely to appear together at riding zoom levels. Do not recolor unrelated routes without a reason.
@@ -53,14 +53,14 @@ References: [ColorBrewer map color guidance](https://colorbrewer2.org/) and [Esr
 
 ### Road advisories
 
-Curated non-TxDOT road status advisories live in `content/road-advisories.json` and follow `config/road-advisories.schema.json` and `ROAD_ADVISORIES.md`. Read `ROAD_ADVISORIES.md` and `config/road-advisories.schema.json` before generating or updating entries: cite a factual `source_label` (and HTTPS `source_url` when available), set `verified_on` plus either `valid_for_days` or `valid_until` (max 180 days), keep editorial/agent notes in the internal `comment` field (stripped from public outputs), and run `cargo xtask validate`.
+Curated non-TxDOT road status advisories live in `content/states/{code}/road-advisories.json` and follow `config/road-advisories.schema.json` and `ROAD_ADVISORIES.md`. Read `ROAD_ADVISORIES.md` and `config/road-advisories.schema.json` before generating or updating entries: cite a factual `source_label` (and HTTPS `source_url` when available), set `verified_on` plus either `valid_for_days` or `valid_until` (max 180 days), keep editorial/agent notes in the internal `comment` field (stripped from public outputs), and run `mise run validate`.
 
 ### Route telemetry, fuel, cell coverage, and repair shops
 
-- **Offline enrichment (`content/route-metrics.json`):** Curviness and turn telemetry are computed locally from route geometry during build. Elevation (USGS NED 10m via OpenTopoData), OSM fuel/surface/low-water crossings, and FCC BDC cellular dead zones are cached offline in `content/route-metrics.json` so CI builds stay deterministic. Run `cargo xtask enrich` after adding or changing route geometry.
-- **Fuel stops & overrides (`content/route-overrides.json`):** Big-box fuel pumps (H-E-B, Costco, Walmart, etc.) are filtered out and suburban clusters are thinned automatically. Add rider-favorite stations under `favorite_fuel_stops` in `content/route-overrides.json` or tag a place with `"fuel"` in `content/places/`. Never cache third-party ratings or review text; link directly to Google Maps (`https://www.google.com/maps/search/{query}/@{lat},{lon},18z` or an authored `/maps/place/...` URL) and OpenStreetMap.
-- **Motorcycle repair shops (`content/repair-shops.geojson`):** Manually validated repair and tire-service locations rendered on the `🔧 Repair` map layer and `Repair` sidebar tab. Every entry must have a verified street address, phone, current hours, open operating status, and independent web presence (official site, Facebook page, or active directory). Mark `tire_service` as `"confirmed"` or `"confirmed — loose wheels only"` only when explicitly stated by the shop; otherwise use `"unknown"`.
-- **Data Sources page (`/sources/`):** Keep `crates/catalog-build/templates/sources.html` strictly for external public datasets, attribution, and licenses (OSM, FCC, USGS, TxDOT, basemaps/radar) — not self-authored Ride Atlas lists.
+- **Offline enrichment (`content/states/{code}/route-metrics.json`):** Curviness and turn telemetry are computed locally from route geometry during build. Elevation (USGS NED 10m via OpenTopoData), OSM fuel/surface/low-water crossings, and FCC BDC cellular dead zones are cached offline in `content/states/{code}/route-metrics.json` so CI builds stay deterministic. Run `mise run enrich` after adding or changing route geometry.
+- **Fuel stops & overrides (`content/states/{code}/route-overrides.json`):** Big-box fuel pumps (H-E-B, Costco, Walmart, etc.) are filtered out and suburban clusters are thinned automatically. Add rider-favorite stations under `favorite_fuel_stops` in `content/states/{code}/route-overrides.json` or tag a place with `"fuel"` in `content/states/{code}/places/`. Never cache third-party ratings or review text; link directly to Google Maps (`https://www.google.com/maps/search/{query}/@{lat},{lon},18z` or an authored `/maps/place/...` URL) and OpenStreetMap.
+- **Motorcycle repair shops (`content/states/{code}/repair-shops.geojson`):** Manually validated repair and tire-service locations rendered on the `🔧 Repair` map layer and `Repair` sidebar tab. Every entry must have a verified street address, phone, current hours, open operating status, and independent web presence (official site, Facebook page, or active directory). Mark `tire_service` as `"confirmed"` or `"confirmed — loose wheels only"` only when explicitly stated by the shop; otherwise use `"unknown"`.
+- **Data Sources page (`/sources/`):** Keep `internal/render/templates/sources.html` strictly for external public datasets, attribution, and licenses (OSM, FCC, USGS, TxDOT, basemaps/radar) — not self-authored Ride Atlas lists.
 
 ### Illustrations
 
@@ -76,4 +76,4 @@ Use a consistent **Vintage Texas Screenprint** style for editorial illustrations
 
 Shared route links must use `/routes/{id}/` so social crawlers can read the static page without JavaScript. Keep Open Graph and X card metadata specific to the ride, with absolute image URLs. Generate preview images from route geometry during the catalog build; do not edit generated images by hand. Preview images include the ride title, distance, and Ride Atlas branding. Shared pages (`/routes/{id}/` and `/alerts/`) remain full static, search-indexable pages without JavaScript redirects, displaying route/alert details, preview images, GPX downloads, and an "Open on interactive map" button. Use one Share ride action with native sharing and a clipboard fallback.
 
-Create signed Conventional Commits when requested. Push only when authorized. Agents prepare drafts: local commits and pull requests. Vadym validates every publication and merges himself. Agents never merge, never deploy, and do not run `cargo xtask enrich` unless Vadym asks for it in that task. Internal docs, QA records and plans remain local and ignored. GitHub Actions builds and deploys production output from `main` to Firebase Hosting (`Deploy to Firebase Hosting`) and Cloud Run (`Deploy API to Cloud Run`).
+Create signed Conventional Commits when requested. Push only when authorized. Agents prepare drafts: local commits and pull requests. Vadym validates every publication and merges himself. Agents never merge, never deploy, and do not run `go run ./cmd/atlas enrich` unless Vadym asks for it in that task. Internal docs, QA records and plans remain local and ignored. GitHub Actions builds and deploys production output from `main` to Firebase Hosting (`Deploy to Firebase Hosting`) and Cloud Run (`Deploy API to Cloud Run`).

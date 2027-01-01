@@ -1,3 +1,4 @@
+// Package reports validates, sanitizes, and submits rider issue reports.
 package reports
 
 import (

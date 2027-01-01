@@ -1,3 +1,4 @@
+// Package cli implements the Cobra command-line interface for atlas.
 package cli
 
 import (
@@ -5,7 +6,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 // Version is overridden at link time via -ldflags "-X .../internal/cli.Version=...".
@@ -37,17 +38,17 @@ func Execute() error {
 	return NewRootCmd().Execute()
 }
 
-func printDiagnostics(diags []model.Diagnostic) int {
+func printDiagnostics(diags []catalog.Diagnostic) int {
 	errCount := 0
 	for _, d := range diags {
-		if d.Severity == model.SeverityError {
+		if d.Severity == catalog.SeverityError {
 			errCount++
 		}
 		var prefix string
 		switch d.Severity {
-		case model.SeverityError:
+		case catalog.SeverityError:
 			prefix = "ERROR"
-		case model.SeverityReview:
+		case catalog.SeverityReview:
 			prefix = "REVIEW"
 		default:
 			prefix = "WARN"

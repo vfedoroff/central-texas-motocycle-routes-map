@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/sitebuild"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/site"
 )
 
 func newBuildCmd(rootPath *string) *cobra.Command {
@@ -33,7 +33,7 @@ func newBuildCmd(rootPath *string) *cobra.Command {
 					uiDir = candidate
 				}
 			}
-			report, err := sitebuild.BuildSite(cmd.Context(), sitebuild.BuildConfig{
+			report, err := site.Build(cmd.Context(), site.Config{
 				Root:        *rootPath,
 				Out:         outDir,
 				Environment: env,

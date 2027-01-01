@@ -14,7 +14,7 @@ import (
 	ghtml "github.com/yuin/goldmark/renderer/html"
 	"github.com/yuin/goldmark/text"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 // IsSafeLink allows credential-free http/https URLs and root-relative paths (excluding //).
@@ -49,9 +49,9 @@ var safeMarkdown = goldmark.New(
 	),
 )
 
-// RenderMarkdown converts Markdown to safe HTML:
+// Markdown converts Markdown to safe HTML:
 // drops raw HTML blocks/inlines, drops images, and sanitizes unsafe link destinations to "#".
-func RenderMarkdown(input string) string {
+func Markdown(input string) string {
 	src := []byte(input)
 	doc := safeMarkdown.Parser().Parse(text.NewReader(src))
 
@@ -199,21 +199,21 @@ func SlugifyCategory(label string) string {
 }
 
 // PlaceCategoryLabel returns the display label for a place category.
-func PlaceCategoryLabel(cat model.PlaceCategory) string {
+func PlaceCategoryLabel(cat catalog.PlaceCategory) string {
 	switch cat {
-	case model.PlaceCategoryViewpoint:
+	case catalog.PlaceCategoryViewpoint:
 		return "Viewpoint"
-	case model.PlaceCategoryFood:
+	case catalog.PlaceCategoryFood:
 		return "Food & Drink"
-	case model.PlaceCategoryLandmark:
+	case catalog.PlaceCategoryLandmark:
 		return "Landmark"
-	case model.PlaceCategoryStop:
+	case catalog.PlaceCategoryStop:
 		return "Stop"
-	case model.PlaceCategoryNature:
+	case catalog.PlaceCategoryNature:
 		return "Nature"
-	case model.PlaceCategoryHistory:
+	case catalog.PlaceCategoryHistory:
 		return "History"
-	case model.PlaceCategoryFilm:
+	case catalog.PlaceCategoryFilm:
 		return "Film Locations"
 	default:
 		return "Other"

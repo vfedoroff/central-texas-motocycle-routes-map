@@ -6,16 +6,14 @@ on:
     branches:
       - main
     paths:
-      - "services/api/**"
-      - "crates/catalog-model/**"
-      - "content/routes/**"
-      - "content/geometry/routes/**"
-      - "content/places/**"
+      - "go.mod"
+      - "go.sum"
+      - "cmd/ride-atlas-api/**"
+      - "internal/**"
+      - "content/states/**"
       - "content/posts/**"
-      - "content/road-advisories.json"
       - "config/site.json"
-      - "Cargo.toml"
-      - "Cargo.lock"
+      - "Dockerfile"
       - ".dockerignore"
       - ".github/workflows/deploy-api.yml"
 
@@ -34,28 +32,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      - name: Setup Go toolchain
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
-          toolchain: "1.99.0"
-
-      - name: Cache Cargo dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-api-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-api-
+          go-version: "1.27.5"
+          cache: true
 
       - name: Run secret scan, catalog validation, and API tests
         run: |
-          cargo xtask secrets
-          cargo xtask validate
-          cargo test -p ride-atlas-api --locked
+          go run ./cmd/atlas secrets
+          go run ./cmd/atlas validate
+          go test -race ./cmd/ride-atlas-api/... ./internal/auth/... ./internal/catalog/... ./internal/conditions/... ./internal/engagement/... ./internal/httpapi/... ./internal/matcher/... ./internal/reports/...
 
       - name: Check Cloud Run deploy secrets
         id: check_secrets
@@ -121,7 +108,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: services/api/Dockerfile
+          file: Dockerfile
           push: true
           tags: ${{ steps.image.outputs.uri }}
           cache-from: type=gha

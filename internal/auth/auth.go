@@ -1,3 +1,4 @@
+// Package auth verifies Firebase ID tokens and extracts bearer credentials.
 package auth
 
 import (

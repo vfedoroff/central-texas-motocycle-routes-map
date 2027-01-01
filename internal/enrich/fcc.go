@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 const (
@@ -60,11 +60,11 @@ type indexedHex struct {
 	minLat float64
 	maxLon float64
 	maxLat float64
-	rings  [][]model.Coordinate
+	rings  [][]catalog.Coordinate
 }
 
-// EnrichRouteFromFCC queries FCC H3 Res-8 polygons along route geometry and builds RouteCoverage.
-func EnrichRouteFromFCC(ctx context.Context, client *http.Client, endpoint string, coords []model.Coordinate, totalMi float64, updatedOn string) (*model.RouteCoverage, error) {
+// RouteFromFCC queries FCC H3 Res-8 polygons along route geometry and builds RouteCoverage.
+func RouteFromFCC(ctx context.Context, client *http.Client, endpoint string, coords []catalog.Coordinate, totalMi float64, updatedOn string) (*catalog.RouteCoverage, error) {
 	if endpoint == "" {
 		endpoint = fccRes8QueryURL
 	}
@@ -98,12 +98,12 @@ func EnrichRouteFromFCC(ctx context.Context, client *http.Client, endpoint strin
 		start = end - 1
 	}
 
-	statuses := ClassifySamplesAgainstHexes(sampled, hexes)
-	return BuildRouteCoverage(sampled, statuses, totalMi, updatedOn), nil
+	statuses := classifySamplesAgainstHexes(sampled, hexes)
+	return buildRouteCoverage(sampled, statuses, totalMi, updatedOn), nil
 }
 
-// ClassifySamplesAgainstHexes labels each sample Covered > Weak > NoService.
-func ClassifySamplesAgainstHexes(sampled []TrackSample, hexes []indexedHex) []hexStatus {
+// classifySamplesAgainstHexes labels each sample Covered > Weak > NoService.
+func classifySamplesAgainstHexes(sampled []TrackSample, hexes []indexedHex) []hexStatus {
 	statuses := make([]hexStatus, len(sampled))
 	for i, s := range sampled {
 		lon, lat := s.Coord[0], s.Coord[1]
@@ -125,10 +125,10 @@ func ClassifySamplesAgainstHexes(sampled []TrackSample, hexes []indexedHex) []he
 	return statuses
 }
 
-// BuildRouteCoverage aggregates contiguous non-covered runs into RouteCoverage.
-func BuildRouteCoverage(sampled []TrackSample, statuses []hexStatus, totalMi float64, updatedOn string) *model.RouteCoverage {
+// buildRouteCoverage aggregates contiguous non-covered runs into RouteCoverage.
+func buildRouteCoverage(sampled []TrackSample, statuses []hexStatus, totalMi float64, updatedOn string) *catalog.RouteCoverage {
 	var noServiceMi, weakMi, longestDead float64
-	var deadZones []model.DeadZoneSegment
+	var deadZones []catalog.DeadZoneSegment
 
 	i := 0
 	for i < len(statuses) {
@@ -164,11 +164,11 @@ func BuildRouteCoverage(sampled []TrackSample, statuses []hexStatus, totalMi flo
 					longestDead = lenMi
 				}
 			}
-			rawCoords := make([]model.Coordinate, 0, j-i)
+			rawCoords := make([]catalog.Coordinate, 0, j-i)
 			for k := i; k < j; k++ {
 				rawCoords = append(rawCoords, sampled[k].Coord)
 			}
-			deadZones = append(deadZones, model.DeadZoneSegment{
+			deadZones = append(deadZones, catalog.DeadZoneSegment{
 				StartMi:     round1(startMi),
 				EndMi:       round1(endMi),
 				LengthMi:    round1(lenMi),
@@ -184,7 +184,7 @@ func BuildRouteCoverage(sampled []TrackSample, statuses []hexStatus, totalMi flo
 	if totalMi > 0 {
 		noServicePct = round1(math.Min((noServiceMi/totalMi)*100.0, 100.0))
 	}
-	return &model.RouteCoverage{
+	return &catalog.RouteCoverage{
 		NoServiceMi:       noServiceMi,
 		NoServicePct:      noServicePct,
 		LongestDeadZoneMi: round1(longestDead),
@@ -196,12 +196,12 @@ func BuildRouteCoverage(sampled []TrackSample, statuses []hexStatus, totalMi flo
 	}
 }
 
-func decimateDeadZoneCoords(coords []model.Coordinate) []model.Coordinate {
+func decimateDeadZoneCoords(coords []catalog.Coordinate) []catalog.Coordinate {
 	if len(coords) <= 40 {
 		return coords
 	}
 	stride := max(len(coords)/35, 2)
-	out := make([]model.Coordinate, 0, len(coords)/stride+2)
+	out := make([]catalog.Coordinate, 0, len(coords)/stride+2)
 	for i := 0; i < len(coords); i += stride {
 		out = append(out, coords[i])
 	}
@@ -261,17 +261,17 @@ func indexFCCHex(f fccFeature) (indexedHex, bool) {
 	}, true
 }
 
-func extractOuterRings(g fccGeometry) [][]model.Coordinate {
+func extractOuterRings(g fccGeometry) [][]catalog.Coordinate {
 	switch g.Type {
 	case "Polygon":
-		var poly [][]model.Coordinate
+		var poly [][]catalog.Coordinate
 		if err := json.Unmarshal(g.Coordinates, &poly); err == nil && len(poly) > 0 {
-			return [][]model.Coordinate{poly[0]}
+			return [][]catalog.Coordinate{poly[0]}
 		}
 	case "MultiPolygon":
-		var mp [][][]model.Coordinate
+		var mp [][][]catalog.Coordinate
 		if err := json.Unmarshal(g.Coordinates, &mp); err == nil {
-			out := make([][]model.Coordinate, 0, len(mp))
+			out := make([][]catalog.Coordinate, 0, len(mp))
 			for _, poly := range mp {
 				if len(poly) > 0 {
 					out = append(out, poly[0])
@@ -283,7 +283,7 @@ func extractOuterRings(g fccGeometry) [][]model.Coordinate {
 	return nil
 }
 
-func pointInRings(lon, lat float64, rings [][]model.Coordinate) bool {
+func pointInRings(lon, lat float64, rings [][]catalog.Coordinate) bool {
 	for _, ring := range rings {
 		if pointInRing(lon, lat, ring) {
 			return true
@@ -292,7 +292,7 @@ func pointInRings(lon, lat float64, rings [][]model.Coordinate) bool {
 	return false
 }
 
-func pointInRing(x, y float64, ring []model.Coordinate) bool {
+func pointInRing(x, y float64, ring []catalog.Coordinate) bool {
 	inside := false
 	n := len(ring)
 	for i, j := 0, n-1; i < n; j, i = i, i+1 {

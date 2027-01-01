@@ -10,8 +10,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/matcher"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
 )
 
 func TestPrettifiesTxDOTRoutesAndStripsHTML(t *testing.T) {
@@ -58,7 +58,7 @@ func TestFormatsIANATimezonesForDSTAndNonDST(t *testing.T) {
 
 func TestNormalizesAndSortsTxDOTFeaturesWithRouteMatching(t *testing.T) {
 	m := matcher.New([]matcher.NamedRoute{
-		{ID: "three-sisters", Coords: []model.Coordinate{{-99.75, 29.70}, {-99.75, 29.80}}},
+		{ID: "three-sisters", Coords: []catalog.Coordinate{{-99.75, 29.70}, {-99.75, 29.80}}},
 	})
 	raw := json.RawMessage(`{
 		"type": "FeatureCollection",

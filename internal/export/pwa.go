@@ -16,7 +16,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 // OfflineResource describes a single cached file in offline-manifest.json or a route pack.
@@ -30,15 +30,15 @@ type OfflineResource struct {
 // RouteOfflinePack mirrors dist/data/offline/routes/{id}.json.
 type RouteOfflinePack struct {
 	SchemaVersion uint32            `json:"schema_version"`
-	Key           model.ObjectKey   `json:"key"`
+	Key           catalog.ObjectKey `json:"key"`
 	PackVersion   string            `json:"pack_version"`
 	Resources     []OfflineResource `json:"resources"`
 }
 
 // OfflinePackRef links a route to its pack manifest URL in offline-manifest.json.
 type OfflinePackRef struct {
-	Key         model.ObjectKey `json:"key"`
-	ManifestURL string          `json:"manifest_url"`
+	Key         catalog.ObjectKey `json:"key"`
+	ManifestURL string            `json:"manifest_url"`
 }
 
 // GlobalOfflineManifest mirrors dist/offline-manifest.json.
@@ -184,11 +184,11 @@ func HashStagingFile(stagingRoot, urlPath string) (OfflineResource, bool) {
 }
 
 // ChooseOfflinePhotoVariant picks the largest variant with width <= 960, else the smallest variant.
-func ChooseOfflinePhotoVariant(photo model.OutputPhoto) (string, bool) {
+func ChooseOfflinePhotoVariant(photo catalog.OutputPhoto) (string, bool) {
 	if len(photo.Variants) == 0 {
 		return "", false
 	}
-	var bestUnder *model.PhotoVariant
+	var bestUnder *catalog.PhotoVariant
 	smallest := &photo.Variants[0]
 	for i := range photo.Variants {
 		v := &photo.Variants[i]
@@ -206,7 +206,7 @@ func ChooseOfflinePhotoVariant(photo model.OutputPhoto) (string, bool) {
 }
 
 // BuildRouteOfflinePack builds the offline pack manifest for a single route.
-func BuildRouteOfflinePack(stagingRoot string, routeDetail model.ObjectDetail, placeDetails map[string]model.ObjectDetail) RouteOfflinePack {
+func BuildRouteOfflinePack(stagingRoot string, routeDetail catalog.ObjectDetail, placeDetails map[string]catalog.ObjectDetail) RouteOfflinePack {
 	id := routeDetail.Key.ID
 	urls := []string{
 		fmt.Sprintf("/routes/%s/", id),

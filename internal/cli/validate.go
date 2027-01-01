@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/spf13/cobra"
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 func newValidateCmd(rootPath *string) *cobra.Command {
@@ -24,7 +24,7 @@ func newValidateCmd(rootPath *string) *cobra.Command {
 		RunE: func(_ *cobra.Command, _ []string) error {
 			root := *rootPath
 
-			registry, regDiags := model.LoadStateRegistry(root)
+			registry, regDiags := catalog.LoadStateRegistry(root)
 			errCount := printDiagnostics(regDiags)
 
 			if state != "" {
@@ -33,15 +33,15 @@ func newValidateCmd(rootPath *string) *cobra.Command {
 				}
 			}
 
-			catalog, loadDiags := model.LoadCatalogForStates(root, registry, state)
+			cat, loadDiags := catalog.LoadForStates(root, registry, state)
 			errCount += printDiagnostics(loadDiags)
-			if catalog == nil {
+			if cat == nil {
 				return fmt.Errorf("validation failed with %d error(s)", errCount)
 			}
 
-			errCount += printDiagnostics(model.ValidateCatalogWithOptions(catalog, auditSpurs))
+			errCount += printDiagnostics(catalog.ValidateWithOptions(cat, auditSpurs))
 
-			advisoriesFile, advLoadDiags := model.LoadRoadAdvisoriesForState(root, state)
+			advisoriesFile, advLoadDiags := catalog.LoadRoadAdvisoriesForState(root, state)
 			errCount += printDiagnostics(advLoadDiags)
 			if len(advLoadDiags) == 0 {
 				if registry != nil {
@@ -49,7 +49,7 @@ func newValidateCmd(rootPath *string) *cobra.Command {
 						if state != "" && st.Code != state {
 							continue
 						}
-						rel := path.Join(model.StatesDirRelPath, st.Code, model.RoadAdvisoriesFilename)
+						rel := path.Join(catalog.StatesDirRelPath, st.Code, catalog.RoadAdvisoriesFilename)
 						rawAdv, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
 						if err != nil {
 							if errors.Is(err, fs.ErrNotExist) {
@@ -59,27 +59,27 @@ func newValidateCmd(rootPath *string) *cobra.Command {
 							errCount++
 							continue
 						}
-						if err := model.ValidateRoadAdvisoriesSchema(root, rawAdv); err != nil {
+						if err := catalog.ValidateRoadAdvisoriesSchema(root, rawAdv); err != nil {
 							fmt.Fprintf(os.Stderr, "[ERROR] invalid_road_advisories_schema (%s): %v\n", rel, err)
 							errCount++
 						}
 					}
 				}
-				_, advValDiags := model.ValidateRoadAdvisoriesAt(advisoriesFile, catalog, registry, model.CurrentUTCDateOnly())
+				_, advValDiags := catalog.ValidateRoadAdvisoriesAt(advisoriesFile, cat, registry, catalog.CurrentUTCDateOnly())
 				errCount += printDiagnostics(advValDiags)
 			}
 
-			posts, postLoadDiags := model.LoadPosts(root)
+			posts, postLoadDiags := catalog.LoadPosts(root)
 			errCount += printDiagnostics(postLoadDiags)
 			if len(postLoadDiags) == 0 {
-				errCount += printDiagnostics(model.ValidatePosts(posts, catalog, root))
+				errCount += printDiagnostics(catalog.ValidatePosts(posts, cat, root))
 			}
 
-			if _, err := model.LoadRouteMetricsForState(root, state); err != nil {
+			if _, err := catalog.LoadRouteMetricsForState(root, state); err != nil {
 				fmt.Fprintf(os.Stderr, "[ERROR] route_metrics: %v\n", err)
 				errCount++
 			}
-			if _, err := model.LoadRouteOverridesForState(root, state); err != nil {
+			if _, err := catalog.LoadRouteOverridesForState(root, state); err != nil {
 				fmt.Fprintf(os.Stderr, "[ERROR] route_overrides: %v\n", err)
 				errCount++
 			}
@@ -88,7 +88,7 @@ func newValidateCmd(rootPath *string) *cobra.Command {
 				return fmt.Errorf("validation failed with %d error(s)", errCount)
 			}
 
-			fmt.Printf("✓ Catalog is valid (%d objects checked).\n", len(catalog.Objects))
+			fmt.Printf("✓ Catalog is valid (%d objects checked).\n", len(cat.Objects))
 			return nil
 		},
 	}

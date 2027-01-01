@@ -39,48 +39,50 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            sha_cmd: sha256sum
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            sha_cmd: shasum -a 256
-    runs-on: ${{ matrix.os }}
+          - target: linux-amd64
+            goos: linux
+            goarch: amd64
+          - target: linux-arm64
+            goos: linux
+            goarch: arm64
+          - target: darwin-arm64
+            goos: darwin
+            goarch: arm64
+          - target: darwin-amd64
+            goos: darwin
+            goarch: amd64
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      - name: Setup Go toolchain
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
-          toolchain: "1.99.0"
+          go-version: "1.27.5"
+          cache: true
 
-      - name: Cache Cargo dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            target/
-          key: ${{ runner.os }}-cargo-ssg-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-ssg-
-
-      - name: Build catalog-build release binary
+      - name: Build atlas release binary
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          VERSION: ${{ github.ref_name }}
         run: |
-          cargo build -p catalog-build --release --locked
-          ./target/release/catalog-build --version
+          mkdir -p release-dist/bin
+          CGO_ENABLED=0 go build -trimpath \
+            -ldflags="-s -w -X github.com/vfedoroff/central-texas-motocycle-routes-map/internal/cli.Version=${VERSION}" \
+            -o release-dist/bin/atlas ./cmd/atlas
+          if [ "$GOOS" = "linux" ] && [ "$GOARCH" = "amd64" ]; then
+            ./release-dist/bin/atlas --version
+          fi
 
       - name: Package binary archive and checksum
         env:
           TARGET: ${{ matrix.target }}
-          SHA_CMD: ${{ matrix.sha_cmd }}
         run: |
-          mkdir -p release-dist
-          ARCHIVE="catalog-build-${TARGET}.tar.gz"
-          tar -C target/release -czf "release-dist/${ARCHIVE}" catalog-build
-          (cd release-dist && $SHA_CMD "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          ARCHIVE="atlas-${TARGET}.tar.gz"
+          tar -C release-dist/bin -czf "release-dist/${ARCHIVE}" atlas
+          (cd release-dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
           cat "release-dist/${ARCHIVE}.sha256"
 
       - name: Upload binary archive to GitHub Release

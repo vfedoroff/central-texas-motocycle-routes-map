@@ -8,7 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 func newInfoCmd(rootPath *string) *cobra.Command {
@@ -17,23 +17,23 @@ func newInfoCmd(rootPath *string) *cobra.Command {
 		Use:   "info",
 		Short: "Summarize catalog counts, active states, and cache status",
 		RunE: func(_ *cobra.Command, _ []string) error {
-			siteCfg, err := model.LoadSiteConfig(*rootPath)
+			siteCfg, err := catalog.LoadSiteConfig(*rootPath)
 			if err != nil {
 				return err
 			}
-			reg, _ := model.LoadStateRegistry(*rootPath)
-			catalog, _ := model.LoadCatalogForStates(*rootPath, reg, "")
-			posts, _ := model.LoadPosts(*rootPath)
-			adv, _ := model.LoadRoadAdvisories(*rootPath)
+			reg, _ := catalog.LoadStateRegistry(*rootPath)
+			cat, _ := catalog.LoadForStates(*rootPath, reg, "")
+			posts, _ := catalog.LoadPosts(*rootPath)
+			adv, _ := catalog.LoadRoadAdvisories(*rootPath)
 
 			routes, places, roads := 0, 0, 0
-			for _, obj := range catalog.Objects {
+			for _, obj := range cat.Objects {
 				switch obj.Key.Kind {
-				case model.ObjectKindRoute:
+				case catalog.ObjectKindRoute:
 					routes++
-				case model.ObjectKindPlace:
+				case catalog.ObjectKindPlace:
 					places++
-				case model.ObjectKindRoad:
+				case catalog.ObjectKindRoad:
 					roads++
 				}
 			}

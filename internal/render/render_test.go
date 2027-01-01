@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 func TestMarkdownSanitization(t *testing.T) {
 	raw := `Hello <script>alert(1)</script> ![img](http://evil/x.png) [bad](javascript:alert(1)) [ok](https://example.com) [rel](/routes/)`
-	out := RenderMarkdown(raw)
+	out := Markdown(raw)
 	if strings.Contains(out, "<script") || strings.Contains(out, "<img") || strings.Contains(out, "javascript:") {
 		t.Fatalf("unsafe HTML survived markdown sanitizer: %s", out)
 	}
@@ -19,22 +19,22 @@ func TestMarkdownSanitization(t *testing.T) {
 }
 
 func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
-	r, err := NewRenderer()
+	r, err := New()
 	if err != nil {
-		t.Fatalf("NewRenderer: %v", err)
+		t.Fatalf("New: %v", err)
 	}
 	branding := DefaultSiteBranding()
-	feed := BuildStateFeedInfo(branding, []model.StateConfig{{Code: "tx", Name: "Texas"}})
+	feed := BuildStateFeedInfo(branding, []catalog.StateConfig{{Code: "tx", Name: "Texas"}})
 	base := "https://ride.v79tx.com"
 
 	cat := "Twisties & Canyons"
 	col := "#b91c1c"
 	dist := 42.5
-	rt := model.RouteTypeLoop
+	rt := catalog.RouteTypeLoop
 	gpx := "/downloads/routes/demo.gpx"
 	geom := "/data/geometry/routes/demo.geojson"
-	routeDetail := &model.ObjectDetail{
-		Key:             model.ObjectKey{Kind: model.ObjectKindRoute, ID: "demo"},
+	routeDetail := &catalog.ObjectDetail{
+		Key:             catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "demo"},
 		Title:           "Demo *Twisty* Ride",
 		Summary:         "Great hill country loop",
 		Category:        &cat,
@@ -43,33 +43,33 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 		RouteType:       &rt,
 		GPXURL:          &gpx,
 		GeometryURL:     &geom,
-		NavigationLinks: []model.NavigationLink{{Label: "Open", URL: "https://www.google.com/maps/dir/?api=1", Mode: model.NavigationModeStage}},
+		NavigationLinks: []catalog.NavigationLink{{Label: "Open", URL: "https://www.google.com/maps/dir/?api=1", Mode: catalog.NavigationModeStage}},
 	}
-	pc := model.PlaceCategoryViewpoint
-	coord := model.Coordinate{-98.5, 30.2}
+	pc := catalog.PlaceCategoryViewpoint
+	coord := catalog.Coordinate{-98.5, 30.2}
 	addr := "123 Main St, Fredericksburg, TX"
-	placeDetail := &model.ObjectDetail{
-		Key:           model.ObjectKey{Kind: model.ObjectKindPlace, ID: "demo-place"},
+	placeDetail := &catalog.ObjectDetail{
+		Key:           catalog.ObjectKey{Kind: catalog.ObjectKindPlace, ID: "demo-place"},
 		Title:         "Demo Overlook",
 		Summary:       "Scenic stop",
 		PlaceCategory: &pc,
 		Coordinates:   &coord,
 		Address:       &addr,
 	}
-	roadDetail := &model.ObjectDetail{
-		Key:     model.ObjectKey{Kind: model.ObjectKindRoad, ID: "demo-road"},
+	roadDetail := &catalog.ObjectDetail{
+		Key:     catalog.ObjectKey{Kind: catalog.ObjectKindRoad, ID: "demo-road"},
 		Title:   "RM 337",
 		Summary: "Scenic canyon road",
 	}
-	post := model.BlogPost{
+	post := catalog.BlogPost{
 		ID:           "2026-12-27-test",
-		Kind:         model.PostKindStory,
+		Kind:         catalog.PostKindStory,
 		Title:        "Test Post",
 		Summary:      "Short summary",
 		PublishedOn:  "2026-12-27",
 		BodyMarkdown: "Hello world.",
 	}
-	adv := []model.ResolvedRoadAdvisory{{
+	adv := []catalog.ResolvedRoadAdvisory{{
 		ID: "a1", Road: "RM 336", Kind: "Z", Desc: "Closed", SourceLabel: "County", VerifiedOn: "2026-12-01", ValidUntil: "2027-01-01",
 	}}
 	card := FeaturedRouteCard{
@@ -137,30 +137,30 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 }
 
 func TestRelatedRoutesForRoutePrioritizesState(t *testing.T) {
-	txTarget := &model.CatalogObject{
-		Key: model.ObjectKey{Kind: model.ObjectKindRoute, ID: "tx-a"}, Title: "TX A", State: "tx", Region: "hill-country",
-		Route: &model.RoutePayload{Category: "Twisties"}, Geometry: []model.Coordinate{{-98.5, 30.2}},
+	txTarget := &catalog.Object{
+		Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "tx-a"}, Title: "TX A", State: "tx", Region: "hill-country",
+		Route: &catalog.RoutePayload{Category: "Twisties"}, Geometry: []catalog.Coordinate{{-98.5, 30.2}},
 	}
-	all := []model.CatalogObject{
+	all := []catalog.Object{
 		*txTarget,
-		{Key: model.ObjectKey{Kind: model.ObjectKindRoute, ID: "fl-twisty"}, Title: "FL Twisty", State: "fl", Route: &model.RoutePayload{Category: "Twisties"}, Geometry: []model.Coordinate{{-81.5, 29.0}}},
-		{Key: model.ObjectKey{Kind: model.ObjectKindRoute, ID: "tx-cruise"}, Title: "TX Cruise", State: "tx", Region: "hill-country", Route: &model.RoutePayload{Category: "Cruising"}, Geometry: []model.Coordinate{{-98.6, 30.3}}},
+		{Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "fl-twisty"}, Title: "FL Twisty", State: "fl", Route: &catalog.RoutePayload{Category: "Twisties"}, Geometry: []catalog.Coordinate{{-81.5, 29.0}}},
+		{Key: catalog.ObjectKey{Kind: catalog.ObjectKindRoute, ID: "tx-cruise"}, Title: "TX Cruise", State: "tx", Region: "hill-country", Route: &catalog.RoutePayload{Category: "Cruising"}, Geometry: []catalog.Coordinate{{-98.6, 30.3}}},
 	}
-	got := RelatedRoutesForRoute(txTarget, all, 2)
+	got := RelatedRoutes(txTarget, all, 2)
 	if len(got) != 2 || got[0].Key.ID != "tx-cruise" {
 		t.Fatalf("expected same-state route first, got %+v", got)
 	}
 }
 
 func TestSitemapIndexAndRobots(t *testing.T) {
-	xmlIdx := RenderSitemapIndex([]SitemapIndexEntry{
+	xmlIdx := SitemapIndex([]SitemapIndexEntry{
 		{Loc: "https://ride.v79tx.com/sitemap-global.xml"},
 		{Loc: "https://ride.v79tx.com/sitemap-tx.xml", LastMod: "2026-12-27"},
 	})
 	if !strings.Contains(xmlIdx, "<sitemapindex") || !strings.Contains(xmlIdx, "sitemap-tx.xml") {
 		t.Fatalf("unexpected sitemap index: %s", xmlIdx)
 	}
-	if !strings.Contains(RenderRobotsTxt("https://ride.v79tx.com", false), "Disallow: /") {
+	if !strings.Contains(RobotsTxt("https://ride.v79tx.com", false), "Disallow: /") {
 		t.Fatal("expected non-prod robots.txt to disallow /")
 	}
 }

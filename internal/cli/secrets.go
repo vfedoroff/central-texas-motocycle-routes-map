@@ -12,7 +12,7 @@ func newSecretsCmd(rootPath *string) *cobra.Command {
 		Use:   "secrets",
 		Short: "Scan tracked or staged repository files for secrets and forbidden cloud configs",
 		RunE: func(_ *cobra.Command, _ []string) error {
-			return secrets.RunSecretScan(*rootPath, staged)
+			return secrets.Scan(*rootPath, staged)
 		},
 	}
 

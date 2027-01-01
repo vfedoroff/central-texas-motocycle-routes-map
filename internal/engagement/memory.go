@@ -47,7 +47,7 @@ func (s *MemoryStore) FetchSummary(_ context.Context) (Summary, error) {
 	return summary, nil
 }
 
-func (s *MemoryStore) GetUserState(_ context.Context, uid string, defaultName *string) (MeResponse, error) {
+func (s *MemoryStore) UserState(_ context.Context, uid string, defaultName *string) (MeResponse, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 

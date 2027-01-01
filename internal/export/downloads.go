@@ -8,7 +8,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 	gpxEarthRadiusM      = 6371000.0
 )
 
-func gpxHaversineM(a, b model.Coordinate) float64 {
+func gpxHaversineM(a, b catalog.Coordinate) float64 {
 	lat1 := a[1] * math.Pi / 180.0
 	lat2 := b[1] * math.Pi / 180.0
 	dLat := (b[1] - a[1]) * math.Pi / 180.0
@@ -37,13 +37,13 @@ func round6(v float64) float64 {
 }
 
 // DensifyTrackCoords linearly interpolates segments longer than maxSegmentM while preserving original vertices.
-func DensifyTrackCoords(coords []model.Coordinate, maxSegmentM float64) []model.Coordinate {
+func DensifyTrackCoords(coords []catalog.Coordinate, maxSegmentM float64) []catalog.Coordinate {
 	if len(coords) <= 1 || maxSegmentM <= 0 {
-		out := make([]model.Coordinate, len(coords))
+		out := make([]catalog.Coordinate, len(coords))
 		copy(out, coords)
 		return out
 	}
-	out := make([]model.Coordinate, 0, len(coords))
+	out := make([]catalog.Coordinate, 0, len(coords))
 	out = append(out, coords[0])
 	for i := 1; i < len(coords); i++ {
 		a, b := coords[i-1], coords[i]
@@ -52,7 +52,7 @@ func DensifyTrackCoords(coords []model.Coordinate, maxSegmentM float64) []model.
 			steps := int(math.Ceil(dist / maxSegmentM))
 			for s := 1; s < steps; s++ {
 				t := float64(s) / float64(steps)
-				out = append(out, model.Coordinate{
+				out = append(out, catalog.Coordinate{
 					round6(a[0] + t*(b[0]-a[0])),
 					round6(a[1] + t*(b[1]-a[1])),
 				})
@@ -64,9 +64,9 @@ func DensifyTrackCoords(coords []model.Coordinate, maxSegmentM float64) []model.
 }
 
 // SelectRouteShapingPoints selects up to 95 GPX route shaping points nudged off sharp intersections.
-func SelectRouteShapingPoints(coords []model.Coordinate) []model.Coordinate {
+func SelectRouteShapingPoints(coords []catalog.Coordinate) []catalog.Coordinate {
 	if len(coords) <= 2 {
-		out := make([]model.Coordinate, len(coords))
+		out := make([]catalog.Coordinate, len(coords))
 		copy(out, coords)
 		return out
 	}
@@ -88,7 +88,7 @@ func SelectRouteShapingPoints(coords []model.Coordinate) []model.Coordinate {
 
 	n := len(work)
 	if n <= 2 {
-		out := make([]model.Coordinate, len(work))
+		out := make([]catalog.Coordinate, len(work))
 		copy(out, work)
 		return out
 	}
@@ -202,14 +202,14 @@ func SelectRouteShapingPoints(coords []model.Coordinate) []model.Coordinate {
 		selected = slices.Delete(selected, dropPos, dropPos+1)
 	}
 
-	out := make([]model.Coordinate, len(selected))
+	out := make([]catalog.Coordinate, len(selected))
 	for i, idx := range selected {
 		out[i] = work[idx]
 	}
 	return out
 }
 
-func gpxCumDist(coords []model.Coordinate) []float64 {
+func gpxCumDist(coords []catalog.Coordinate) []float64 {
 	cum := make([]float64, len(coords))
 	for i := 1; i < len(coords); i++ {
 		cum[i] = cum[i-1] + gpxHaversineM(coords[i-1], coords[i])
@@ -217,7 +217,7 @@ func gpxCumDist(coords []model.Coordinate) []float64 {
 	return cum
 }
 
-func perpDistMeters(p, a, b model.Coordinate) float64 {
+func perpDistMeters(p, a, b catalog.Coordinate) float64 {
 	latMid := ((a[1] + b[1]) * 0.5) * math.Pi / 180.0
 	kx := math.Cos(latMid) * 111320.0
 	ky := 110540.0
@@ -230,11 +230,11 @@ func perpDistMeters(p, a, b model.Coordinate) float64 {
 	if lenSq > 1e-6 {
 		t = math.Max(0, math.Min(1, (apx*abx+apy*aby)/lenSq))
 	}
-	proj := model.Coordinate{a[0] + t*(b[0]-a[0]), a[1] + t*(b[1]-a[1])}
+	proj := catalog.Coordinate{a[0] + t*(b[0]-a[0]), a[1] + t*(b[1]-a[1])}
 	return gpxHaversineM(p, proj)
 }
 
-func localTurnAngleDeg(coords []model.Coordinate, idx int) float64 {
+func localTurnAngleDeg(coords []catalog.Coordinate, idx int) float64 {
 	if idx <= 0 || idx >= len(coords)-1 {
 		return 0
 	}
@@ -253,7 +253,7 @@ func localTurnAngleDeg(coords []model.Coordinate, idx int) float64 {
 	return math.Abs(diff)
 }
 
-func nudgeOffIntersection(coords []model.Coordinate, cum []float64, idx int) int {
+func nudgeOffIntersection(coords []catalog.Coordinate, cum []float64, idx int) int {
 	if idx <= 0 || idx >= len(coords)-1 || localTurnAngleDeg(coords, idx) <= intersectionTurnDeg {
 		return idx
 	}
@@ -348,7 +348,7 @@ type gpxTrkPt struct {
 	Lon string `xml:"lon,attr"`
 }
 
-func buildGPXWaypoints(stops []model.StopDetail) []gpxWpt {
+func buildGPXWaypoints(stops []catalog.StopDetail) []gpxWpt {
 	if len(stops) == 0 {
 		return nil
 	}
@@ -385,7 +385,7 @@ func marshalGPX(doc gpxDoc) ([]byte, error) {
 }
 
 // RenderGPXTrack produces a GPX 1.1 Track file densified to <= 250 m segments.
-func RenderGPXTrack(obj *model.CatalogObject, stops []model.StopDetail) ([]byte, error) {
+func RenderGPXTrack(obj *catalog.Object, stops []catalog.StopDetail) ([]byte, error) {
 	densified := DensifyTrackCoords(obj.Geometry, maxGPXTrackSegmentM)
 	pts := make([]gpxTrkPt, len(densified))
 	for i, c := range densified {
@@ -406,7 +406,7 @@ func RenderGPXTrack(obj *model.CatalogObject, stops []model.StopDetail) ([]byte,
 }
 
 // RenderGPXRoute produces a GPX 1.1 Route file with Garmin TripExtensions plus a backup track.
-func RenderGPXRoute(obj *model.CatalogObject, stops []model.StopDetail) ([]byte, error) {
+func RenderGPXRoute(obj *catalog.Object, stops []catalog.StopDetail) ([]byte, error) {
 	shaping := SelectRouteShapingPoints(obj.Geometry)
 	rtePts := make([]gpxRtePt, len(shaping))
 	for i, c := range shaping {
@@ -453,7 +453,7 @@ func RenderGPXRoute(obj *model.CatalogObject, stops []model.StopDetail) ([]byte,
 }
 
 // RenderRouteGeoJSON returns a standalone GeoJSON Feature download for a route.
-func RenderRouteGeoJSON(coords []model.Coordinate) ([]byte, error) {
+func RenderRouteGeoJSON(coords []catalog.Coordinate) ([]byte, error) {
 	feature := map[string]any{
 		"type":       "Feature",
 		"properties": map[string]any{},

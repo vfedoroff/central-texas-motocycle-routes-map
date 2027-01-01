@@ -17,7 +17,8 @@
 *.pfx
 *.jks
 *.keystore
-target
+api
+content/media
 node_modules
 web
 dist

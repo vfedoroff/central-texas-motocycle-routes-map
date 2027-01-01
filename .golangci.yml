@@ -6,8 +6,28 @@ linters:
     - govet
     - ineffassign
     - misspell
+    - revive
     - staticcheck
     - unused
+  settings:
+    revive:
+      rules:
+        - name: var-naming
+        - name: unexported-return
+        - name: error-naming
+        - name: error-strings
+        - name: receiver-naming
+        - name: context-as-argument
+        - name: unused-parameter
+        - name: package-comments
+        - name: exported
+          arguments:
+            - disableChecksOnConstants
+            - disableChecksOnFunctions
+            - disableChecksOnMethods
+            - disableChecksOnTypes
+            - disableChecksOnVariables
+            - checkPrivateReceivers
 
 formatters:
   enable:

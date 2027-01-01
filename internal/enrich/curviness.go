@@ -3,7 +3,7 @@ package enrich
 import (
 	"math"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 const (
@@ -32,7 +32,7 @@ type detectedTurn struct {
 }
 
 // ComputeRouteCurviness computes deterministic local turn and curviness metrics from route geometry.
-func ComputeRouteCurviness(coords []model.Coordinate, totalMi float64) *model.RouteCurviness {
+func ComputeRouteCurviness(coords []catalog.Coordinate, totalMi float64) *catalog.RouteCurviness {
 	if len(coords) < 4 || totalMi <= 0.1 {
 		return nil
 	}
@@ -244,17 +244,17 @@ func ComputeRouteCurviness(coords []model.Coordinate, totalMi float64) *model.Ro
 	turnsPerMile := round1(float64(totalTurns) / totalMi)
 	score := round2(weightedSum / totalMi)
 
-	level := model.CurvinessCruising
+	level := catalog.CurvinessCruising
 	switch {
 	case score >= 3.2:
-		level = model.CurvinessTechnical
+		level = catalog.CurvinessTechnical
 	case score >= 1.6:
-		level = model.CurvinessTwisty
+		level = catalog.CurvinessTwisty
 	case score >= 0.8:
-		level = model.CurvinessFlowing
+		level = catalog.CurvinessFlowing
 	}
 
-	return &model.RouteCurviness{
+	return &catalog.RouteCurviness{
 		TotalTurns:          totalTurns,
 		TurnsPerMile:        turnsPerMile,
 		Sweepers:            sweepers,

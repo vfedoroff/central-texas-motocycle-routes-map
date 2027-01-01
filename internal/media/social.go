@@ -1,3 +1,4 @@
+// Package media processes authored photos and renders social preview map images.
 package media
 
 import (
@@ -29,7 +30,7 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 
-	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/model"
+	"github.com/vfedoroff/central-texas-motocycle-routes-map/internal/catalog"
 )
 
 //go:embed assets/fonts/Roboto.ttf
@@ -70,7 +71,7 @@ type cachedBasemapEntry struct {
 	pngPath string
 	width   int
 	height  int
-	extent  MapViewport
+	extent  Viewport
 }
 
 func loadBasemapIndex(mapCacheDir string) []cachedBasemapEntry {
@@ -99,7 +100,7 @@ func loadBasemapIndex(mapCacheDir string) []cachedBasemapEntry {
 		if err != nil {
 			continue
 		}
-		var ext MapViewport
+		var ext Viewport
 		if err := json.Unmarshal(rawJSON, &ext); err != nil || !ext.isValid() {
 			continue
 		}
@@ -123,7 +124,7 @@ func loadBasemapIndex(mapCacheDir string) []cachedBasemapEntry {
 	return idx
 }
 
-func recordBasemapEntry(mapCacheDir, pngPath string, width, height int, ext MapViewport) {
+func recordBasemapEntry(mapCacheDir, pngPath string, width, height int, ext Viewport) {
 	cacheIndexMu.Lock()
 	defer cacheIndexMu.Unlock()
 	cacheIndexByDir[mapCacheDir] = append(cacheIndexByDir[mapCacheDir], cachedBasemapEntry{
@@ -134,11 +135,11 @@ func recordBasemapEntry(mapCacheDir, pngPath string, width, height int, ext MapV
 	})
 }
 
-func findCachedBasemap(viewport MapViewport, width, height int, mapCacheDir string) (string, MapViewport, bool) {
+func findCachedBasemap(viewport Viewport, width, height int, mapCacheDir string) (string, Viewport, bool) {
 	pngPath, jsonPath, err := viewport.cachePathsSized(mapCacheDir, width, height)
 	if err == nil {
 		if rawJSON, err := os.ReadFile(jsonPath); err == nil {
-			var ext MapViewport
+			var ext Viewport
 			if err := json.Unmarshal(rawJSON, &ext); err == nil && ext.isValid() {
 				if _, err := os.Stat(pngPath); err == nil {
 					return pngPath, ext, true
@@ -157,16 +158,16 @@ func findCachedBasemap(viewport MapViewport, width, height int, mapCacheDir stri
 			return entry.pngPath, entry.extent, true
 		}
 	}
-	return "", MapViewport{}, false
+	return "", Viewport{}, false
 }
 
 var loadFontOnce = sync.OnceValues(func() (*opentype.Font, error) {
 	return opentype.Parse(robotoTTF)
 })
 
-// RenderedPreview returns the emitted JPEG filenames inside the target social directory.
+// Preview returns the emitted JPEG filenames inside the target social directory.
 // Phase 0.1: zero PNG files are emitted into dist/social/.
-type RenderedPreview struct {
+type Preview struct {
 	OGFilename   string
 	FullFilename string
 	CardFilename string
@@ -184,8 +185,8 @@ type AlertPin struct {
 	IsClosure bool
 }
 
-// MapViewport represents an EPSG:3857 bounding box matching Rust MapViewport.
-type MapViewport struct {
+// Viewport represents an EPSG:3857 bounding box matching Rust Viewport.
+type Viewport struct {
 	XMin float64 `json:"xmin"`
 	YMin float64 `json:"ymin"`
 	XMax float64 `json:"xmax"`
@@ -203,29 +204,29 @@ func projectWebMercator(coord [2]float64) [2]float64 {
 }
 
 // ViewportForRoute computes an EPSG:3857 viewport for the 1200x420 alerts map panel.
-func ViewportForRoute(coords [][2]float64) (MapViewport, error) {
+func ViewportForRoute(coords [][2]float64) (Viewport, error) {
 	return viewportForAspect(coords, 2160.0, 600.0, 1200.0, 420.0)
 }
 
 // ViewportForFullRoute computes an EPSG:3857 viewport for a 1200x630 full preview.
-func ViewportForFullRoute(coords [][2]float64) (MapViewport, error) {
+func ViewportForFullRoute(coords [][2]float64) (Viewport, error) {
 	return viewportForAspect(coords, 2000.0, 760.0, 1200.0, 630.0)
 }
 
 // ViewportForPlace computes a fixed ~20x10.5 km viewport around a place coordinate.
-func ViewportForPlace(coord [2]float64) (MapViewport, error) {
+func ViewportForPlace(coord [2]float64) (Viewport, error) {
 	lon, lat := coord[0], coord[1]
 	if isBadCoord(lon, lat) {
-		return MapViewport{}, fmt.Errorf("invalid place coordinates: %v", coord)
+		return Viewport{}, fmt.Errorf("invalid place coordinates: %v", coord)
 	}
 	c := projectWebMercator(coord)
 	const halfW = 10000.0
 	const halfH = halfW * (630.0 / 1200.0)
-	return MapViewport{XMin: c[0] - halfW, XMax: c[0] + halfW, YMin: c[1] - halfH, YMax: c[1] + halfH}, nil
+	return Viewport{XMin: c[0] - halfW, XMax: c[0] + halfW, YMin: c[1] - halfH, YMax: c[1] + halfH}, nil
 }
 
 // AlertsViewport computes the combined map viewport covering all routes (or defaults).
-func AlertsViewport(routes []RoutePreviewInput) (MapViewport, error) {
+func AlertsViewport(routes []RoutePreviewInput) (Viewport, error) {
 	minLon, minLat := math.Inf(1), math.Inf(1)
 	maxLon, maxLat := math.Inf(-1), math.Inf(-1)
 	count := 0
@@ -246,7 +247,7 @@ func AlertsViewport(routes []RoutePreviewInput) (MapViewport, error) {
 }
 
 // AlertsViewportForPins fits the alerts panel around active alert pins.
-func AlertsViewportForPins(pins []AlertPin) (MapViewport, error) {
+func AlertsViewportForPins(pins []AlertPin) (Viewport, error) {
 	minLon, minLat := math.Inf(1), math.Inf(1)
 	maxLon, maxLat := math.Inf(-1), math.Inf(-1)
 	count := 0
@@ -268,15 +269,15 @@ func AlertsViewportForPins(pins []AlertPin) (MapViewport, error) {
 	return ViewportForRoute([][2]float64{{cx - halfLon, cy - halfLat}, {cx + halfLon, cy + halfLat}})
 }
 
-func viewportForAspect(coords [][2]float64, padW, padH, halfWFactor, halfHFactor float64) (MapViewport, error) {
+func viewportForAspect(coords [][2]float64, padW, padH, halfWFactor, halfHFactor float64) (Viewport, error) {
 	if len(coords) == 0 {
-		return MapViewport{}, fmt.Errorf("empty coordinates for preview viewport")
+		return Viewport{}, fmt.Errorf("empty coordinates for preview viewport")
 	}
 	minX, minY := math.Inf(1), math.Inf(1)
 	maxX, maxY := math.Inf(-1), math.Inf(-1)
 	for _, c := range coords {
 		if isBadCoord(c[0], c[1]) {
-			return MapViewport{}, fmt.Errorf("invalid coordinate for preview viewport: %v", c)
+			return Viewport{}, fmt.Errorf("invalid coordinate for preview viewport: %v", c)
 		}
 		p := projectWebMercator(c)
 		minX, minY = math.Min(minX, p[0]), math.Min(minY, p[1])
@@ -285,7 +286,7 @@ func viewportForAspect(coords [][2]float64, padW, padH, halfWFactor, halfHFactor
 	mpp := math.Max((maxX-minX)/padW, math.Max((maxY-minY)/padH, 2.0))
 	cx := 0.5 * (minX + maxX)
 	cy := 0.5 * (minY + maxY)
-	return MapViewport{
+	return Viewport{
 		XMin: cx - halfWFactor*mpp,
 		XMax: cx + halfWFactor*mpp,
 		YMin: cy - halfHFactor*mpp,
@@ -293,7 +294,7 @@ func viewportForAspect(coords [][2]float64, padW, padH, halfWFactor, halfHFactor
 	}, nil
 }
 
-func (v MapViewport) pixelIn(coord [2]float64, w, h float64) [2]float64 {
+func (v Viewport) pixelIn(coord [2]float64, w, h float64) [2]float64 {
 	p := projectWebMercator(coord)
 	return [2]float64{
 		(p[0] - v.XMin) / (v.XMax - v.XMin) * w,
@@ -303,7 +304,7 @@ func (v MapViewport) pixelIn(coord [2]float64, w, h float64) [2]float64 {
 
 // RequestURLSized matches Rust url::Url::query_pairs_mut() parameter order and encoding
 // so .cache/social-maps/{sha256}.{png,json} achieves 100% cache hit parity with Rust.
-func (v MapViewport) RequestURLSized(width, height int) string {
+func (v Viewport) RequestURLSized(width, height int) string {
 	bbox := formatFloatRust(v.XMin) + "," + formatFloatRust(v.YMin) + "," + formatFloatRust(v.XMax) + "," + formatFloatRust(v.YMax)
 	return mapServiceURL + "?" +
 		"bbox=" + url.QueryEscape(bbox) +
@@ -316,14 +317,14 @@ func (v MapViewport) RequestURLSized(width, height int) string {
 		"&f=json"
 }
 
-func (v MapViewport) cachePathsSized(dir string, width, height int) (pngPath, jsonPath string, err error) {
+func (v Viewport) cachePathsSized(dir string, width, height int) (pngPath, jsonPath string, err error) {
 	sum := sha256.Sum256([]byte(v.RequestURLSized(width, height)))
 	key := hex.EncodeToString(sum[:])
 	return filepath.Join(dir, key+".png"), filepath.Join(dir, key+".json"), nil
 }
 
 // RenderRouteImage renders route OG/full/card JPEGs into outDir with stem (e.g. route ID).
-func RenderRouteImage(ctx context.Context, coords []model.Coordinate, colorHex, title string, distanceMi float64, regionShort, outDir, stem, mapCacheDir string) (RenderedPreview, error) {
+func RenderRouteImage(ctx context.Context, coords []catalog.Coordinate, colorHex, title string, distanceMi float64, regionShort, outDir, stem, mapCacheDir string) (Preview, error) {
 	pts := toCoordPairs(coords)
 	key := cacheKeyRoute(pts, colorHex, title, distanceMi, regionShort)
 	if prev, ok := tryUseRenderCache(mapCacheDir, outDir, stem, key); ok {
@@ -332,15 +333,15 @@ func RenderRouteImage(ctx context.Context, coords []model.Coordinate, colorHex, 
 
 	viewport, err := ViewportForFullRoute(pts)
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	baseImg, actualVP, err := fetchOrLoadBasemap(ctx, viewport, fullExportW, fullExportH, mapCacheDir)
 	if err != nil {
-		return RenderedPreview{}, fmt.Errorf("route basemap %s: %w", stem, err)
+		return Preview{}, fmt.Errorf("route basemap %s: %w", stem, err)
 	}
 	parsedFont, err := loadFontOnce()
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 
 	dc := gg.NewContext(fullCanvasW, fullCanvasH)
@@ -381,7 +382,7 @@ func RenderRouteImage(ctx context.Context, coords []model.Coordinate, colorHex, 
 }
 
 // RenderOverviewImage renders the regional overview OG/full/card JPEGs.
-func RenderOverviewImage(ctx context.Context, routes []RoutePreviewInput, regionShort string, filterBounds *model.StateBounds, outDir, stem, mapCacheDir string) (RenderedPreview, error) {
+func RenderOverviewImage(ctx context.Context, routes []RoutePreviewInput, regionShort string, filterBounds *catalog.StateBounds, outDir, stem, mapCacheDir string) (Preview, error) {
 	key := cacheKeyOverview(routes, regionShort)
 	if prev, ok := tryUseRenderCache(mapCacheDir, outDir, stem, key); ok {
 		return prev, nil
@@ -411,15 +412,15 @@ func RenderOverviewImage(ctx context.Context, routes []RoutePreviewInput, region
 
 	viewport, err := ViewportForFullRoute(vpPts)
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	baseImg, actualVP, err := fetchOrLoadBasemap(ctx, viewport, fullExportW, fullExportH, mapCacheDir)
 	if err != nil {
-		return RenderedPreview{}, fmt.Errorf("overview basemap: %w", err)
+		return Preview{}, fmt.Errorf("overview basemap: %w", err)
 	}
 	parsedFont, err := loadFontOnce()
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 
 	dc := gg.NewContext(fullCanvasW, fullCanvasH)
@@ -444,7 +445,7 @@ func RenderOverviewImage(ctx context.Context, routes []RoutePreviewInput, region
 }
 
 // RenderPlaceImage renders place OG/full/card JPEGs.
-func RenderPlaceImage(ctx context.Context, coord model.Coordinate, title, categoryLabel, town, fallbackRegion, outDir, stem, mapCacheDir string) (RenderedPreview, error) {
+func RenderPlaceImage(ctx context.Context, coord catalog.Coordinate, title, categoryLabel, town, fallbackRegion, outDir, stem, mapCacheDir string) (Preview, error) {
 	pt := [2]float64{coord[0], coord[1]}
 	key := cacheKeyPlace(pt, title, categoryLabel, town)
 	if prev, ok := tryUseRenderCache(mapCacheDir, outDir, stem, key); ok {
@@ -453,15 +454,15 @@ func RenderPlaceImage(ctx context.Context, coord model.Coordinate, title, catego
 
 	viewport, err := ViewportForPlace(pt)
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	baseImg, actualVP, err := fetchOrLoadBasemap(ctx, viewport, fullExportW, fullExportH, mapCacheDir)
 	if err != nil {
-		return RenderedPreview{}, fmt.Errorf("place basemap %s: %w", stem, err)
+		return Preview{}, fmt.Errorf("place basemap %s: %w", stem, err)
 	}
 	parsedFont, err := loadFontOnce()
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 
 	dc := gg.NewContext(fullCanvasW, fullCanvasH)
@@ -491,13 +492,13 @@ func RenderPlaceImage(ctx context.Context, coord model.Coordinate, title, catego
 }
 
 // RenderAlertsImage renders the alerts OG/full/card JPEGs (same branded image for OG & preview).
-func RenderAlertsImage(ctx context.Context, routes []RoutePreviewInput, pins []AlertPin, heading, subheading, outDir, stem, mapCacheDir string) (RenderedPreview, error) {
+func RenderAlertsImage(ctx context.Context, routes []RoutePreviewInput, pins []AlertPin, heading, subheading, outDir, stem, mapCacheDir string) (Preview, error) {
 	key := cacheKeyAlerts(routes, pins, heading, subheading)
 	if prev, ok := tryUseRenderCache(mapCacheDir, outDir, stem, key); ok {
 		return prev, nil
 	}
 
-	var viewport MapViewport
+	var viewport Viewport
 	var err error
 	if len(pins) > 0 {
 		viewport, err = AlertsViewportForPins(pins)
@@ -505,15 +506,15 @@ func RenderAlertsImage(ctx context.Context, routes []RoutePreviewInput, pins []A
 		viewport, err = AlertsViewport(routes)
 	}
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	baseImg, actualVP, err := fetchOrLoadBasemap(ctx, viewport, exportWidth, exportHeight, mapCacheDir)
 	if err != nil {
-		return RenderedPreview{}, fmt.Errorf("alerts basemap: %w", err)
+		return Preview{}, fmt.Errorf("alerts basemap: %w", err)
 	}
 	parsedFont, err := loadFontOnce()
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 
 	dc := gg.NewContext(fullCanvasW, fullCanvasH)
@@ -687,18 +688,18 @@ func encodeJPEG(src image.Image, w, h, quality int) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func encodeAndPublish(ogCanvas, fullCanvas image.Image, mapCacheDir, outDir, stem, key string) (RenderedPreview, error) {
+func encodeAndPublish(ogCanvas, fullCanvas image.Image, mapCacheDir, outDir, stem, key string) (Preview, error) {
 	ogBytes, err := encodeJPEG(ogCanvas, fullExportW, fullExportH, ogJPEGQual)
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	fullBytes, err := encodeJPEG(fullCanvas, fullExportW, fullExportH, fullJPEGQual)
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	cardBytes, err := encodeJPEG(fullCanvas, cardWidth, cardHeight, cardJPEGQual)
 	if err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 
 	rDir := filepath.Join(renderCacheDirFor(mapCacheDir), key)
@@ -710,50 +711,50 @@ func encodeAndPublish(ogCanvas, fullCanvas image.Image, mapCacheDir, outDir, ste
 	return publishBytes(outDir, stem, ogBytes, fullBytes, cardBytes)
 }
 
-func tryUseRenderCache(mapCacheDir, outDir, stem, key string) (RenderedPreview, bool) {
+func tryUseRenderCache(mapCacheDir, outDir, stem, key string) (Preview, bool) {
 	rDir := filepath.Join(renderCacheDirFor(mapCacheDir), key)
 	ogBytes, err1 := os.ReadFile(filepath.Join(rDir, "og.jpg"))
 	fullBytes, err2 := os.ReadFile(filepath.Join(rDir, "full.jpg"))
 	cardBytes, err3 := os.ReadFile(filepath.Join(rDir, "card.jpg"))
 	if err1 != nil || err2 != nil || err3 != nil {
-		return RenderedPreview{}, false
+		return Preview{}, false
 	}
 	if !bytes.HasPrefix(ogBytes, jpegMagic) || !bytes.HasPrefix(fullBytes, jpegMagic) || !bytes.HasPrefix(cardBytes, jpegMagic) {
-		return RenderedPreview{}, false
+		return Preview{}, false
 	}
 	prev, err := publishBytes(outDir, stem, ogBytes, fullBytes, cardBytes)
 	if err != nil {
-		return RenderedPreview{}, false
+		return Preview{}, false
 	}
 	return prev, true
 }
 
-func publishBytes(outDir, stem string, ogBytes, fullBytes, cardBytes []byte) (RenderedPreview, error) {
+func publishBytes(outDir, stem string, ogBytes, fullBytes, cardBytes []byte) (Preview, error) {
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	ogName := fmt.Sprintf("%s-og.%s.jpg", stem, fp12(ogBytes))
 	fullName := fmt.Sprintf("%s.%s.jpg", stem, fp12(fullBytes))
 	cardName := fmt.Sprintf("%s-card.%s.jpg", stem, fp12(cardBytes))
 	if err := writeFileAtomic(filepath.Join(outDir, ogName), ogBytes); err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	if err := writeFileAtomic(filepath.Join(outDir, fullName), fullBytes); err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
 	if err := writeFileAtomic(filepath.Join(outDir, cardName), cardBytes); err != nil {
-		return RenderedPreview{}, err
+		return Preview{}, err
 	}
-	return RenderedPreview{OGFilename: ogName, FullFilename: fullName, CardFilename: cardName}, nil
+	return Preview{OGFilename: ogName, FullFilename: fullName, CardFilename: cardName}, nil
 }
 
 func renderCacheDirFor(mapCacheDir string) string {
 	return filepath.Join(filepath.Dir(mapCacheDir), "social-renders")
 }
 
-func fetchOrLoadBasemap(ctx context.Context, viewport MapViewport, width, height int, mapCacheDir string) (image.Image, MapViewport, error) {
+func fetchOrLoadBasemap(ctx context.Context, viewport Viewport, width, height int, mapCacheDir string) (image.Image, Viewport, error) {
 	if err := os.MkdirAll(mapCacheDir, 0o755); err != nil {
-		return nil, MapViewport{}, err
+		return nil, Viewport{}, err
 	}
 	if hitPNG, actualVP, ok := findCachedBasemap(viewport, width, height, mapCacheDir); ok {
 		if rawPNG, err := os.ReadFile(hitPNG); err == nil {
@@ -765,38 +766,38 @@ func fetchOrLoadBasemap(ctx context.Context, viewport MapViewport, width, height
 	}
 	pngPath, jsonPath, err := viewport.cachePathsSized(mapCacheDir, width, height)
 	if err != nil {
-		return nil, MapViewport{}, err
+		return nil, Viewport{}, err
 	}
 
 	reqURL := viewport.RequestURLSized(width, height)
 	client := &http.Client{Timeout: 60 * time.Second}
 	var exportResp struct {
-		Href   string      `json:"href"`
-		Width  int         `json:"width"`
-		Height int         `json:"height"`
-		Extent MapViewport `json:"extent"`
+		Href   string   `json:"href"`
+		Width  int      `json:"width"`
+		Height int      `json:"height"`
+		Extent Viewport `json:"extent"`
 	}
 	metaBytes, err := httpGetWithRetry(ctx, client, reqURL)
 	if err != nil {
-		return nil, MapViewport{}, err
+		return nil, Viewport{}, err
 	}
 	if err := json.Unmarshal(metaBytes, &exportResp); err != nil {
-		return nil, MapViewport{}, fmt.Errorf("decode USGS export json: %w", err)
+		return nil, Viewport{}, fmt.Errorf("decode USGS export json: %w", err)
 	}
 	if exportResp.Width != width || exportResp.Height != height || !exportResp.Extent.isValid() {
-		return nil, MapViewport{}, fmt.Errorf("unexpected USGS export dimensions or extent")
+		return nil, Viewport{}, fmt.Errorf("unexpected USGS export dimensions or extent")
 	}
 	parsedHref, err := url.Parse(exportResp.Href)
 	if err != nil || parsedHref.Scheme != "https" || !strings.EqualFold(parsedHref.Hostname(), "basemap.nationalmap.gov") {
-		return nil, MapViewport{}, fmt.Errorf("unexpected USGS image href: %q", exportResp.Href)
+		return nil, Viewport{}, fmt.Errorf("unexpected USGS image href: %q", exportResp.Href)
 	}
 	imgBytes, err := httpGetWithRetry(ctx, client, exportResp.Href)
 	if err != nil {
-		return nil, MapViewport{}, err
+		return nil, Viewport{}, err
 	}
 	img, err := png.Decode(bytes.NewReader(imgBytes))
 	if err != nil || img.Bounds().Dx() != width || img.Bounds().Dy() != height {
-		return nil, MapViewport{}, fmt.Errorf("invalid USGS PNG image")
+		return nil, Viewport{}, fmt.Errorf("invalid USGS PNG image")
 	}
 	_ = writeFileAtomic(pngPath, imgBytes)
 	if extentBytes, err := json.Marshal(exportResp.Extent); err == nil {
@@ -806,7 +807,7 @@ func fetchOrLoadBasemap(ctx context.Context, viewport MapViewport, width, height
 	return img, exportResp.Extent, nil
 }
 
-func (v MapViewport) isValid() bool {
+func (v Viewport) isValid() bool {
 	return !math.IsNaN(v.XMin) && !math.IsNaN(v.YMin) && !math.IsNaN(v.XMax) && !math.IsNaN(v.YMax) &&
 		!math.IsInf(v.XMin, 0) && !math.IsInf(v.YMin, 0) && !math.IsInf(v.XMax, 0) && !math.IsInf(v.YMax, 0) &&
 		v.XMin < v.XMax && v.YMin < v.YMax
@@ -961,7 +962,7 @@ func isBadCoord(lon, lat float64) bool {
 		math.Abs(lon) > 180 || math.Abs(lat) > 85
 }
 
-func toCoordPairs(coords []model.Coordinate) [][2]float64 {
+func toCoordPairs(coords []catalog.Coordinate) [][2]float64 {
 	out := make([][2]float64, len(coords))
 	for i, c := range coords {
 		out[i] = [2]float64{c[0], c[1]}

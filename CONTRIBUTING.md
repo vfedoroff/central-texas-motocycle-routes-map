@@ -12,8 +12,8 @@ Thank you for your interest in contributing to the Central Texas Ride Atlas! Thi
 2. **Loop or Scenic Corridor**: Day rides should either be continuous loops (15–180 miles) or scenic corridors connecting key regions.
 3. **No Parking Lot or Private Driveway Incursions**:
    - Loops must start and terminate directly on public road centerline intersections.
-   - Do **not** route into gas station forecourts, restaurant parking lots, or residential driveways. Stops are modeled separately as POIs (`content/places/`).
-4. **Zero-Spur Topology**: All loops must be free of accidental out-and-back spurs or cul-de-sac detours (`cargo xtask validate`).
+   - Do **not** route into gas station forecourts, restaurant parking lots, or residential driveways. Stops are modeled separately as POIs (`content/states/{code}/places/`).
+4. **Zero-Spur Topology**: All loops must be free of accidental out-and-back spurs or cul-de-sac detours (`mise run validate`).
 5. **Factual Sourcing**: All claims, roads, and places must include factual references (e.g. TxDOT highway records, state park maps) with access dates.
 6. **No Unlicensed Photography**: Only submit photos you took yourself or that are licensed under an open license (`CC-BY-4.0`, `CC0`).
 
@@ -21,14 +21,14 @@ Thank you for your interest in contributing to the Central Texas Ride Atlas! Thi
 
 ## 2. Setting Up Your Development Environment
 
-We use [mise](https://mise.jdx.dev/) to pin identical Rust, Node.js, and Trunk toolchains:
+We use [mise](https://mise.jdx.dev/) to pin identical Go, `golangci-lint`, and Node.js toolchains:
 
 ```sh
 # Trust and install pinned tools
 mise trust
 mise install
 
-# Set up toolchain components (wasm32 target, clippy, rustfmt)
+# Download Go dependencies, map UI packages, and install Git hooks
 mise run setup
 ```
 
@@ -37,10 +37,10 @@ mise run setup
 ## 3. Authored Files vs. Generated Outputs
 
 - **Edit only files in `content/`**:
-  - `content/routes/<id>.json`
-  - `content/geometry/routes/<id>.geojson`
-  - `content/places/<id>.json`
-  - `content/roads/<id>.json`
+  - `content/states/<state>/routes/<id>.json`
+  - `content/states/<state>/geometry/routes/<id>.geojson`
+  - `content/states/<state>/places/<id>.json`
+  - `content/states/<state>/roads/<id>.json`
 - **Never edit or commit generated outputs**:
   - `dist/` is generated and git-ignored.
   - Do not manually author GPX or index files.
@@ -52,18 +52,14 @@ mise run setup
 Before submitting a Pull Request, verify that all automated checks pass locally:
 
 ```sh
-# 1. Format and Clippy checks
-cargo xtask fmt
-cargo xtask clippy
+# 1. Format, golangci-lint, Go race tests, and secret scan
+mise run check
 
-# 2. Workspace unit and integration tests
-cargo xtask test
+# 2. Catalog validation
+mise run validate
 
-# 3. Catalog validation
-cargo xtask validate
-
-# 4. Local preview build
-cargo xtask build --development
+# 3. Local preview build
+mise run build:dev
 npm run preview
 ```
 

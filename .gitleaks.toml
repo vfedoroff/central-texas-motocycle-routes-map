@@ -24,7 +24,7 @@ tags = ["gcp", "firebase"]
 [allowlist]
 description = "Allow documentation placeholders, GitHub Secrets expressions, and scanner definitions"
 paths = [
-  '''^crates/xtask/src/secrets\.rs$''',
+  '''^internal/secrets/secrets\.go$''',
   '''^\.gitleaks\.toml$''',
 ]
 regexes = [
