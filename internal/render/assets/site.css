@@ -1980,29 +1980,38 @@ a {
 
 .hero-zip-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   align-items: center;
 }
 
 .hero-zip-input {
-  width: 136px;
+  width: 158px;
   height: 40px;
+  margin: 0;
   padding: 0 10px;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 14px;
+  line-height: 38px;
   background: var(--surface);
   color: var(--ink);
 }
 
 .hero-radius-select {
   height: 40px;
-  padding: 0 8px;
+  margin: 0;
+  padding: 0 10px;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 14px;
-  background: var(--surface);
+  line-height: 38px;
+  vertical-align: middle;
+  background-color: var(--surface);
   color: var(--ink);
+  cursor: pointer;
 }
 
 .hero-near-me-status {

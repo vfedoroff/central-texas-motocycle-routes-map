@@ -2359,7 +2359,24 @@
       };
 
       // Controls
-      map.addControl(new maplibregl.AttributionControl({ compact: false }), 'top-right');
+      var isNarrowMap = typeof window !== 'undefined' && window.innerWidth < 900;
+      map.addControl(new maplibregl.AttributionControl({ compact: isNarrowMap }), 'top-right');
+      if (isNarrowMap) {
+        var collapseAttribOnce = function () {
+          var attribEl = map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
+          if (attribEl) {
+            attribEl.classList.remove('maplibregl-compact-show');
+            attribEl.removeAttribute('open');
+            map.off('sourcedata', collapseAttribOnce);
+            map.off('styledata', collapseAttribOnce);
+            map.off('idle', collapseAttribOnce);
+          }
+        };
+        collapseAttribOnce();
+        map.on('sourcedata', collapseAttribOnce);
+        map.on('styledata', collapseAttribOnce);
+        map.on('idle', collapseAttribOnce);
+      }
       map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-left');
 
       // Custom Layer Control (top-right)

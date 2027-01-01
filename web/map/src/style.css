@@ -4995,6 +4995,7 @@ body:has(.app-layout) #startup-status { display: none; }
 
 .maplibregl-ctrl-top-right .maplibregl-ctrl-attrib {
   min-height: 22px;
+  margin: 8px 8px 0 0;
 }
 
 .maplibre-control-locate:hover,
