@@ -20,6 +20,9 @@ var templatesFS embed.FS
 // PlacesPerPage is the pagination page size for /places/ and /places/page/{N}/.
 const PlacesPerPage = 24
 
+// RoutesPerPage is the pagination page size for /routes/ and /routes/page/{N}/.
+const RoutesPerPage = 24
+
 // SiteBranding holds site-wide brand and region text derived from SiteConfig.
 type SiteBranding struct {
 	SiteTitle         string
@@ -303,7 +306,7 @@ func BuildStateFeedInfo(branding SiteBranding, activeStates []catalog.StateConfi
 		AlertsHeading:       branding.RegionShort + " Road Alerts & Closures",
 		AlertsDescription:   "Live TxDOT DriveTexas road work, chip seal, and curated Hill Country county road closures on the Ride Atlas motorcycle map.",
 		AlertsImageAlt:      "Central Texas motorcycle route map with road alert locations marked across the Hill Country",
-		ZipsDataPath:        "/data/tx-zips.json",
+		ZipsDataPath:        "/data/zips.json",
 		PrimaryFeeds: []FeedLink{
 			{Label: "TxDOT DriveTexas", URL: "https://drivetexas.org", Note: "Live state highway closures, construction, and chip seal notices"},
 			{Label: "ATXFloods", URL: "https://www.atxfloods.com", Note: "Central Texas low-water crossings and flood closures"},
@@ -465,7 +468,7 @@ func (r *Renderer) RenderHome(
 	return r.exec("home.html", struct {
 		Branding            SiteBranding
 		Header              HeaderView
-		InlineCSS           template.CSS
+		SiteCSSURL          string
 		CanonicalURL        string
 		OGImageURL          string
 		OGImageMIME         string
@@ -483,7 +486,7 @@ func (r *Renderer) RenderHome(
 	}{
 		Branding:            branding,
 		Header:              HeaderView{Branding: branding},
-		InlineCSS:           InlineSiteCSS(),
+		SiteCSSURL:          SiteCSSURL(),
 		CanonicalURL:        canonical,
 		OGImageURL:          ogImageURL,
 		OGImageMIME:         OGImageMIME(ogImageURL),
@@ -547,20 +550,41 @@ func (r *Renderer) RenderRootMap(
 	})
 }
 
-// RenderRoutesIndex renders routes/index.html.
+// RenderRoutesIndex renders routes/index.html or routes/page/{N}/index.html.
 func (r *Renderer) RenderRoutesIndex(
 	branding SiteBranding,
 	baseURL, ogImageURL string,
+	pageNum, totalPages, totalRouteCount int,
 	routes []FeaturedRouteCard,
-	directoryJSON string,
 ) ([]byte, error) {
 	trimmed := strings.TrimRight(baseURL, "/")
 	canonical := trimmed + "/routes/"
+	if pageNum > 1 {
+		canonical = fmt.Sprintf("%s/routes/page/%d/", trimmed, pageNum)
+	}
+	prevURL, nextURL := "", ""
+	if pageNum == 2 {
+		prevURL = trimmed + "/routes/"
+	} else if pageNum > 2 {
+		prevURL = fmt.Sprintf("%s/routes/page/%d/", trimmed, pageNum-1)
+	}
+	if pageNum < totalPages {
+		nextURL = fmt.Sprintf("%s/routes/page/%d/", trimmed, pageNum+1)
+	}
+	pageLinks := make([]PaginationLink, 0, totalPages)
+	for p := 1; p <= totalPages; p++ {
+		u := "/routes/"
+		if p > 1 {
+			u = fmt.Sprintf("/routes/page/%d/", p)
+		}
+		pageLinks = append(pageLinks, PaginationLink{Number: p, URL: u, IsCurrent: p == pageNum})
+	}
+	offset := (pageNum - 1) * RoutesPerPage
 	items := make([]map[string]any, 0, len(routes))
 	for i, rt := range routes {
 		items = append(items, map[string]any{
 			"@type":    "ListItem",
-			"position": i + 1,
+			"position": offset + i + 1,
 			"name":     rt.Title,
 			"url":      trimmed + rt.PageURL,
 		})
@@ -578,27 +602,33 @@ func (r *Renderer) RenderRoutesIndex(
 		},
 	})
 	return r.exec("routes_index.html", struct {
-		Branding      SiteBranding
-		Header        HeaderView
-		InlineCSS     template.CSS
-		CanonicalURL  string
-		OGImageURL    string
-		OGImageMIME   string
-		JSONLD        template.JS
-		RouteCount    int
-		Routes        []FeaturedRouteCard
-		DirectoryJSON template.JS
+		Branding     SiteBranding
+		Header       HeaderView
+		SiteCSSURL   string
+		CanonicalURL string
+		PrevURL      string
+		NextURL      string
+		TotalPages   int
+		PageLinks    []PaginationLink
+		OGImageURL   string
+		OGImageMIME  string
+		JSONLD       template.JS
+		RouteCount   int
+		Routes       []FeaturedRouteCard
 	}{
-		Branding:      branding,
-		Header:        HeaderView{Branding: branding, ActiveNav: "routes"},
-		InlineCSS:     InlineSiteCSS(),
-		CanonicalURL:  canonical,
-		OGImageURL:    ogImageURL,
-		OGImageMIME:   OGImageMIME(ogImageURL),
-		JSONLD:        template.JS(ld),
-		RouteCount:    len(routes),
-		Routes:        routes,
-		DirectoryJSON: template.JS(directoryJSON),
+		Branding:     branding,
+		Header:       HeaderView{Branding: branding, ActiveNav: "routes"},
+		SiteCSSURL:   SiteCSSURL(),
+		CanonicalURL: canonical,
+		PrevURL:      prevURL,
+		NextURL:      nextURL,
+		TotalPages:   totalPages,
+		PageLinks:    pageLinks,
+		OGImageURL:   ogImageURL,
+		OGImageMIME:  OGImageMIME(ogImageURL),
+		JSONLD:       template.JS(ld),
+		RouteCount:   totalRouteCount,
+		Routes:       routes,
 	})
 }
 
@@ -776,7 +806,7 @@ func (r *Renderer) RenderRoutePage(
 	return r.exec("route.html", struct {
 		Branding           SiteBranding
 		Header             HeaderView
-		InlineCSS          template.CSS
+		SiteCSSURL         string
 		Title              string
 		PlainTitle         string
 		Description        string
@@ -818,7 +848,7 @@ func (r *Renderer) RenderRoutePage(
 	}{
 		Branding:           branding,
 		Header:             HeaderView{Branding: branding, ActiveNav: "routes"},
-		InlineCSS:          InlineSiteCSS(),
+		SiteCSSURL:         SiteCSSURL(),
 		Title:              detail.Title,
 		PlainTitle:         StripMarkdownInline(detail.Title),
 		Description:        detail.Summary,
@@ -866,7 +896,6 @@ func (r *Renderer) RenderPlacesIndex(
 	baseURL string,
 	pageNum, totalPages, totalPlaceCount int,
 	places []PlaceDirectoryCard,
-	directoryJSON string,
 ) ([]byte, error) {
 	trimmed := strings.TrimRight(baseURL, "/")
 	canonical := trimmed + "/places/"
@@ -913,31 +942,29 @@ func (r *Renderer) RenderPlacesIndex(
 		},
 	})
 	return r.exec("places_index.html", struct {
-		Branding      SiteBranding
-		Header        HeaderView
-		InlineCSS     template.CSS
-		CanonicalURL  string
-		PrevURL       string
-		NextURL       string
-		TotalPages    int
-		PageLinks     []PaginationLink
-		JSONLD        template.JS
-		PlaceCount    int
-		Places        []PlaceDirectoryCard
-		DirectoryJSON template.JS
+		Branding     SiteBranding
+		Header       HeaderView
+		SiteCSSURL   string
+		CanonicalURL string
+		PrevURL      string
+		NextURL      string
+		TotalPages   int
+		PageLinks    []PaginationLink
+		JSONLD       template.JS
+		PlaceCount   int
+		Places       []PlaceDirectoryCard
 	}{
-		Branding:      branding,
-		Header:        HeaderView{Branding: branding, ActiveNav: "places"},
-		InlineCSS:     InlineSiteCSS(),
-		CanonicalURL:  canonical,
-		PrevURL:       prevURL,
-		NextURL:       nextURL,
-		TotalPages:    totalPages,
-		PageLinks:     pageLinks,
-		JSONLD:        template.JS(ld),
-		PlaceCount:    totalPlaceCount,
-		Places:        places,
-		DirectoryJSON: template.JS(directoryJSON),
+		Branding:     branding,
+		Header:       HeaderView{Branding: branding, ActiveNav: "places"},
+		SiteCSSURL:   SiteCSSURL(),
+		CanonicalURL: canonical,
+		PrevURL:      prevURL,
+		NextURL:      nextURL,
+		TotalPages:   totalPages,
+		PageLinks:    pageLinks,
+		JSONLD:       template.JS(ld),
+		PlaceCount:   totalPlaceCount,
+		Places:       places,
 	})
 }
 
@@ -1021,7 +1048,7 @@ func (r *Renderer) RenderPlacePage(
 	return r.exec("place.html", struct {
 		Branding            SiteBranding
 		Header              HeaderView
-		InlineCSS           template.CSS
+		SiteCSSURL          string
 		Title               string
 		Description         string
 		CanonicalURL        string
@@ -1046,7 +1073,7 @@ func (r *Renderer) RenderPlacePage(
 	}{
 		Branding:            branding,
 		Header:              HeaderView{Branding: branding, ActiveNav: "places"},
-		InlineCSS:           InlineSiteCSS(),
+		SiteCSSURL:          SiteCSSURL(),
 		Title:               plainTitle,
 		Description:         detail.Summary,
 		CanonicalURL:        canonical,
@@ -1085,7 +1112,7 @@ func (r *Renderer) RenderRoadPage(branding SiteBranding, baseURL string, detail 
 	return r.exec("road.html", struct {
 		Branding     SiteBranding
 		Header       HeaderView
-		InlineCSS    template.CSS
+		SiteCSSURL   string
 		Title        string
 		Description  string
 		CanonicalURL string
@@ -1095,7 +1122,7 @@ func (r *Renderer) RenderRoadPage(branding SiteBranding, baseURL string, detail 
 	}{
 		Branding:     branding,
 		Header:       HeaderView{Branding: branding},
-		InlineCSS:    InlineSiteCSS(),
+		SiteCSSURL:   SiteCSSURL(),
 		Title:        detail.Title,
 		Description:  detail.Summary,
 		CanonicalURL: canonical,
@@ -1124,7 +1151,7 @@ func (r *Renderer) RenderAlertsPage(
 	return r.exec("alerts.html", struct {
 		Branding        SiteBranding
 		Header          HeaderView
-		InlineCSS       template.CSS
+		SiteCSSURL      string
 		Title           string
 		Heading         string
 		Description     string
@@ -1142,7 +1169,7 @@ func (r *Renderer) RenderAlertsPage(
 	}{
 		Branding:        branding,
 		Header:          HeaderView{Branding: branding, ActiveNav: "alerts"},
-		InlineCSS:       InlineSiteCSS(),
+		SiteCSSURL:      SiteCSSURL(),
 		Title:           feed.AlertsHeading,
 		Heading:         feed.AlertsHeading,
 		Description:     feed.AlertsDescription,
@@ -1174,14 +1201,14 @@ func (r *Renderer) RenderBlogIndex(branding SiteBranding, baseURL string, posts 
 	return r.exec("blog_index.html", struct {
 		Branding     SiteBranding
 		Header       HeaderView
-		InlineCSS    template.CSS
+		SiteCSSURL   string
 		CanonicalURL string
 		JSONLD       template.JS
 		Posts        []PostCardView
 	}{
 		Branding:     branding,
 		Header:       HeaderView{Branding: branding, ActiveNav: "blog"},
-		InlineCSS:    InlineSiteCSS(),
+		SiteCSSURL:   SiteCSSURL(),
 		CanonicalURL: canonical,
 		JSONLD:       template.JS(ld),
 		Posts:        posts,
@@ -1226,7 +1253,7 @@ func (r *Renderer) RenderBlogPost(
 	return r.exec("blog_post.html", struct {
 		Branding       SiteBranding
 		Header         HeaderView
-		InlineCSS      template.CSS
+		SiteCSSURL     string
 		PostID         string
 		Title          string
 		Description    string
@@ -1249,7 +1276,7 @@ func (r *Renderer) RenderBlogPost(
 	}{
 		Branding:       branding,
 		Header:         HeaderView{Branding: branding, ActiveNav: "blog"},
-		InlineCSS:      InlineSiteCSS(),
+		SiteCSSURL:     SiteCSSURL(),
 		PostID:         post.ID,
 		Title:          post.Title,
 		Description:    post.Summary,
@@ -1286,7 +1313,7 @@ func (r *Renderer) RenderAbout(branding SiteBranding, feed StateFeedInfo, baseUR
 	return r.exec("about.html", struct {
 		Branding            SiteBranding
 		Header              HeaderView
-		InlineCSS           template.CSS
+		SiteCSSURL          string
 		CanonicalURL        string
 		JSONLD              template.JS
 		LiveFeedShort       string
@@ -1294,7 +1321,7 @@ func (r *Renderer) RenderAbout(branding SiteBranding, feed StateFeedInfo, baseUR
 	}{
 		Branding:            branding,
 		Header:              HeaderView{Branding: branding},
-		InlineCSS:           InlineSiteCSS(),
+		SiteCSSURL:          SiteCSSURL(),
 		CanonicalURL:        canonical,
 		JSONLD:              template.JS(ld),
 		LiveFeedShort:       feed.LiveFeedShort,
@@ -1316,7 +1343,7 @@ func (r *Renderer) RenderSources(branding SiteBranding, feed StateFeedInfo, base
 	return r.exec("sources.html", struct {
 		Branding     SiteBranding
 		Header       HeaderView
-		InlineCSS    template.CSS
+		SiteCSSURL   string
 		CanonicalURL string
 		JSONLD       template.JS
 		PrimaryFeeds []FeedLink
@@ -1324,7 +1351,7 @@ func (r *Renderer) RenderSources(branding SiteBranding, feed StateFeedInfo, base
 	}{
 		Branding:     branding,
 		Header:       HeaderView{Branding: branding},
-		InlineCSS:    InlineSiteCSS(),
+		SiteCSSURL:   SiteCSSURL(),
 		CanonicalURL: canonical,
 		JSONLD:       template.JS(ld),
 		PrimaryFeeds: feed.PrimaryFeeds,
@@ -1346,14 +1373,14 @@ func (r *Renderer) RenderHowToUseGPX(branding SiteBranding, feed StateFeedInfo, 
 	return r.exec("how_to_use_gpx.html", struct {
 		Branding     SiteBranding
 		Header       HeaderView
-		InlineCSS    template.CSS
+		SiteCSSURL   string
 		CanonicalURL string
 		JSONLD       template.JS
 		RegionName   string
 	}{
 		Branding:     branding,
 		Header:       HeaderView{Branding: branding},
-		InlineCSS:    InlineSiteCSS(),
+		SiteCSSURL:   SiteCSSURL(),
 		CanonicalURL: canonical,
 		JSONLD:       template.JS(ld),
 		RegionName:   feed.RegionName,
@@ -1374,7 +1401,7 @@ func (r *Renderer) RenderLinks(branding SiteBranding, feed StateFeedInfo, baseUR
 	return r.exec("links.html", struct {
 		Branding          SiteBranding
 		Header            HeaderView
-		InlineCSS         template.CSS
+		SiteCSSURL        string
 		CanonicalURL      string
 		JSONLD            template.JS
 		RegionName        string
@@ -1384,7 +1411,7 @@ func (r *Renderer) RenderLinks(branding SiteBranding, feed StateFeedInfo, baseUR
 	}{
 		Branding:          branding,
 		Header:            HeaderView{Branding: branding, ActiveNav: "links"},
-		InlineCSS:         InlineSiteCSS(),
+		SiteCSSURL:        SiteCSSURL(),
 		CanonicalURL:      canonical,
 		JSONLD:            template.JS(ld),
 		RegionName:        feed.RegionName,
@@ -1409,7 +1436,7 @@ func (r *Renderer) RenderPrivacy(branding SiteBranding, baseURL string) ([]byte,
 	return r.exec("privacy.html", struct {
 		Branding      SiteBranding
 		Header        HeaderView
-		InlineCSS     template.CSS
+		SiteCSSURL    string
 		Title         string
 		Description   string
 		CanonicalURL  string
@@ -1418,7 +1445,7 @@ func (r *Renderer) RenderPrivacy(branding SiteBranding, baseURL string) ([]byte,
 	}{
 		Branding:      branding,
 		Header:        HeaderView{Branding: branding},
-		InlineCSS:     InlineSiteCSS(),
+		SiteCSSURL:    SiteCSSURL(),
 		Title:         "Privacy Policy",
 		Description:   desc,
 		CanonicalURL:  canonical,
@@ -1433,13 +1460,13 @@ func (r *Renderer) RenderBookmarks(branding SiteBranding, baseURL, thumbsJSON st
 	return r.exec("bookmarks.html", struct {
 		Branding     SiteBranding
 		Header       HeaderView
-		InlineCSS    template.CSS
+		SiteCSSURL   string
 		CanonicalURL string
 		ThumbsJSON   template.JS
 	}{
 		Branding:     branding,
 		Header:       HeaderView{Branding: branding},
-		InlineCSS:    InlineSiteCSS(),
+		SiteCSSURL:   SiteCSSURL(),
 		CanonicalURL: canonical,
 		ThumbsJSON:   template.JS(thumbsJSON),
 	})
@@ -1448,13 +1475,13 @@ func (r *Renderer) RenderBookmarks(branding SiteBranding, baseURL, thumbsJSON st
 // RenderNotFound renders 404.html.
 func (r *Renderer) RenderNotFound(branding SiteBranding) ([]byte, error) {
 	return r.exec("404.html", struct {
-		Branding  SiteBranding
-		Header    HeaderView
-		InlineCSS template.CSS
+		Branding   SiteBranding
+		Header     HeaderView
+		SiteCSSURL string
 	}{
-		Branding:  branding,
-		Header:    HeaderView{Branding: branding},
-		InlineCSS: InlineSiteCSS(),
+		Branding:   branding,
+		Header:     HeaderView{Branding: branding},
+		SiteCSSURL: SiteCSSURL(),
 	})
 }
 

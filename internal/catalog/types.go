@@ -486,6 +486,9 @@ type Summary struct {
 	DetailURL            string                 `json:"detail_url"`
 	OverviewURL          *string                `json:"overview_url,omitempty"`
 	GeometryURL          *string                `json:"geometry_url,omitempty"`
+	CardImageURL         *string                `json:"card_image_url,omitempty"`
+	ThumbURL             *string                `json:"thumb_url,omitempty"`
+	GPXURL               *string                `json:"gpx_url,omitempty"`
 }
 
 type PhotoVariant struct {

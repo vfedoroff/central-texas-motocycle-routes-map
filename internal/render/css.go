@@ -1,8 +1,9 @@
 package render
 
 import (
+	"crypto/sha256"
 	_ "embed"
-	"html/template"
+	"encoding/hex"
 	"strings"
 	"sync"
 )
@@ -16,13 +17,29 @@ var NotFoundImageAVIF []byte
 //go:embed assets/404-road-glide.jpg
 var NotFoundImageJPG []byte
 
-var inlineCSSOnce = sync.OnceValue(func() string {
-	return minifyCSS(string(SiteCSS))
-})
+var (
+	minifiedCSSOnce = sync.OnceValue(func() []byte {
+		return []byte(minifyCSS(string(SiteCSS)))
+	})
+	siteCSSFileOnce = sync.OnceValue(func() string {
+		sum := sha256.Sum256(minifiedCSSOnce())
+		return "site." + hex.EncodeToString(sum[:6]) + ".css"
+	})
+)
 
-// InlineSiteCSS returns the minified embedded site.css safe for inline <style> tags.
-func InlineSiteCSS() template.CSS {
-	return template.CSS(inlineCSSOnce())
+// MinifiedSiteCSS returns the cached minified bytes of the embedded site.css.
+func MinifiedSiteCSS() []byte {
+	return minifiedCSSOnce()
+}
+
+// SiteCSSFilename returns the content-hashed filename for minified site.css.
+func SiteCSSFilename() string {
+	return siteCSSFileOnce()
+}
+
+// SiteCSSURL returns the root-relative URL for the hashed minified site stylesheet.
+func SiteCSSURL() string {
+	return "/static/" + SiteCSSFilename()
 }
 
 func minifyCSS(raw string) string {

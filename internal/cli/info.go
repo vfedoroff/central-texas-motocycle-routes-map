@@ -54,7 +54,7 @@ func newInfoCmd(rootPath *string) *cobra.Command {
 				"draft_posts":          drafts,
 				"advisories":           len(adv.Advisories),
 				"social_maps_cache":    countDirFiles(filepath.Join(*rootPath, ".cache", "social-maps")),
-				"social_renders_cache": countDirFiles(filepath.Join(*rootPath, ".cache", "social-renders")),
+				"social_renders_cache": countRenderCacheEntries(filepath.Join(*rootPath, ".cache", "social-renders")),
 				"census_zips_cache":    countDirFiles(filepath.Join(*rootPath, ".cache", "census-zips")),
 			}
 			if formatJSON {
@@ -76,4 +76,19 @@ func countDirFiles(dir string) int {
 		return 0
 	}
 	return len(entries)
+}
+
+func countRenderCacheEntries(dir string) int {
+	shards, err := os.ReadDir(dir)
+	if err != nil {
+		return 0
+	}
+	total := 0
+	for _, s := range shards {
+		if !s.IsDir() {
+			continue
+		}
+		total += countDirFiles(filepath.Join(dir, s.Name()))
+	}
+	return total
 }

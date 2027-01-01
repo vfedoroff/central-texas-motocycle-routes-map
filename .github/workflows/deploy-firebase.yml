@@ -68,17 +68,33 @@ jobs:
           npm --prefix web/map test
           npm --prefix web/map run build
 
-      - name: Restore social map previews cache
-        id: social-cache
+      - name: Restore social basemap cache
+        id: social-maps-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            .cache/social-maps
-            .cache/social-renders
-          key: ${{ runner.os }}-social-maps-v5-${{ hashFiles('content/states/**/routes/**', 'content/states/**/geometry/routes/**', 'content/states/**/places/**', 'content/states/**/road-advisories.json', 'internal/media/**') }}
+          path: .cache/social-maps
+          key: ${{ runner.os }}-social-maps-v6-${{ hashFiles('content/states/**/routes/**', 'content/states/**/geometry/routes/**', 'content/states/**/places/**', 'content/states/**/road-advisories.json', 'internal/media/social.go') }}
           restore-keys: |
-            ${{ runner.os }}-social-maps-v5-
+            ${{ runner.os }}-social-maps-v6-
             ${{ runner.os }}-social-maps-
+
+      - name: Restore Texas social renders cache
+        id: social-renders-tx-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/social-renders/tx
+          key: ${{ runner.os }}-social-renders-tx-v6-${{ hashFiles('content/states/tx/routes/**', 'content/states/tx/geometry/routes/**', 'content/states/tx/places/**', 'internal/media/**') }}
+          restore-keys: |
+            ${{ runner.os }}-social-renders-tx-v6-
+
+      - name: Restore global social renders cache
+        id: social-renders-global-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/social-renders/global
+          key: ${{ runner.os }}-social-renders-global-v6-${{ hashFiles('content/states/**/routes/**', 'content/states/**/road-advisories.json', 'internal/media/**') }}
+          restore-keys: |
+            ${{ runner.os }}-social-renders-global-v6-
 
       - name: Cache Census ZIP centroids
         id: zips-cache
@@ -99,7 +115,7 @@ jobs:
             ${{ runner.os }}-fcc-h3-v1-
 
       - name: Seed data caches from build-cache release on cache miss
-        if: steps.social-cache.outputs.cache-hit != 'true' || steps.zips-cache.outputs.cache-hit != 'true' || steps.fcc-cache.outputs.cache-hit != 'true'
+        if: steps.social-maps-cache.outputs.cache-hit != 'true' || steps.zips-cache.outputs.cache-hit != 'true' || steps.fcc-cache.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -112,14 +128,26 @@ jobs:
           .cache/bin/atlas validate --root .
           .cache/bin/atlas build --root . --out dist --ui-dir ./.build/ui --json --environment production
 
-      - name: Save social map previews cache
-        if: success() && steps.social-cache.outputs.cache-hit != 'true'
+      - name: Save social basemap cache
+        if: success() && steps.social-maps-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            .cache/social-maps
-            .cache/social-renders
-          key: ${{ runner.os }}-social-maps-v5-${{ hashFiles('content/states/**/routes/**', 'content/states/**/geometry/routes/**', 'content/states/**/places/**', 'content/states/**/road-advisories.json', 'internal/media/**') }}
+          path: .cache/social-maps
+          key: ${{ runner.os }}-social-maps-v6-${{ hashFiles('content/states/**/routes/**', 'content/states/**/geometry/routes/**', 'content/states/**/places/**', 'content/states/**/road-advisories.json', 'internal/media/social.go') }}
+
+      - name: Save Texas social renders cache
+        if: success() && steps.social-renders-tx-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/social-renders/tx
+          key: ${{ runner.os }}-social-renders-tx-v6-${{ hashFiles('content/states/tx/routes/**', 'content/states/tx/geometry/routes/**', 'content/states/tx/places/**', 'internal/media/**') }}
+
+      - name: Save global social renders cache
+        if: success() && steps.social-renders-global-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/social-renders/global
+          key: ${{ runner.os }}-social-renders-global-v6-${{ hashFiles('content/states/**/routes/**', 'content/states/**/road-advisories.json', 'internal/media/**') }}
 
       - name: Save partial social map previews cache on failure
         if: failure()

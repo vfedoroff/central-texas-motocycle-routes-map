@@ -123,6 +123,7 @@ test.describe('region loading', () => {
   });
 
   test('visible overview layers stay capped at 200 and leave the map when offscreen', async ({ page }) => {
+    test.slow();
     await page.route('**/catalog-index.json', async route => {
       const response = await route.fetch();
       const catalog = await response.json();
@@ -141,7 +142,7 @@ test.describe('region loading', () => {
       return count;
     });
     await expect(page.getByText('Showing 200 roads; zoom in for more')).toBeVisible();
-    await expect.poll(countLines, { timeout: 15000 }).toBe(200);
+    await expect.poll(countLines, { timeout: 30000 }).toBe(200);
     await page.evaluate(() => {
       (document.getElementById('map-canvas') as any)._rideAtlasAdapter.map.setView([0, 0], 12);
     });

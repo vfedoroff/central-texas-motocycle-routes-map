@@ -90,14 +90,14 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 			return r.RenderRootMap(branding, feed, base, "", "{}", nil, nil, nil)
 		}, []string{`id="catalog-config"`, `class="map-page-body"`}},
 		{"routes_index", func() ([]byte, error) {
-			return r.RenderRoutesIndex(branding, base, base+"/social/routes/demo-og.abc.jpg", []FeaturedRouteCard{card}, "[]")
-		}, []string{`data-routes-directory`, `id="routes-directory-data"`}},
+			return r.RenderRoutesIndex(branding, base, base+"/social/routes/demo-og.abc.jpg", 1, 2, 30, []FeaturedRouteCard{card})
+		}, []string{`data-routes-directory`, `/routes/page/2/`, `/static/site.`}},
 		{"route", func() ([]byte, error) {
 			return r.RenderRoutePage(branding, base, routeDetail, base+"/social/routes/demo-og.abc.jpg", "/social/routes/demo.abc.jpg", nil, nil)
 		}, []string{`og:image:type" content="image/jpeg"`, `#b91c1c`, `id="btn-share-route"`, `data-engagement-bar`, `FM / RM / RR`}},
 		{"places_index", func() ([]byte, error) {
-			return r.RenderPlacesIndex(branding, base, 1, 2, 30, []PlaceDirectoryCard{{ID: "p", Title: "P", PageURL: "/places/p/", MapURL: "/map/"}}, "[]")
-		}, []string{`data-places-directory`, `id="places-directory-data"`, `/places/page/2/`}},
+			return r.RenderPlacesIndex(branding, base, 1, 2, 30, []PlaceDirectoryCard{{ID: "p", Title: "P", PageURL: "/places/p/", MapURL: "/map/"}})
+		}, []string{`data-places-directory`, `/places/page/2/`, `/static/site.`}},
 		{"place", func() ([]byte, error) {
 			return r.RenderPlacePage(branding, base, placeDetail, "Texas", "TX", base+"/social/places/demo-place-og.abc.jpg", "/social/places/demo-place.abc.jpg", nil, nil)
 		}, []string{`og:image:type" content="image/jpeg"`, `id="btn-share-place"`, `"addressRegion":"TX"`}},
@@ -112,7 +112,7 @@ func TestAll17TemplatesRenderWithMissingKeyError(t *testing.T) {
 			return r.RenderBlogPost(branding, base, post, "<p>Body</p>", "Ride Atlas", base+"/social/overview-og.abc.jpg", nil, nil, nil)
 		}, []string{`og:image:type" content="image/jpeg"`, `class="article-title"`}},
 		{"about", func() ([]byte, error) { return r.RenderAbout(branding, feed, base) }, []string{`About Ride Atlas`}},
-		{"sources", func() ([]byte, error) { return r.RenderSources(branding, feed, base) }, []string{`Data Sources`, `/data/tx-zips.json`}},
+		{"sources", func() ([]byte, error) { return r.RenderSources(branding, feed, base) }, []string{`Data Sources`, `/data/zips.json`}},
 		{"how_to_use_gpx", func() ([]byte, error) { return r.RenderHowToUseGPX(branding, feed, base) }, []string{`Garmin`}},
 		{"links", func() ([]byte, error) { return r.RenderLinks(branding, feed, base) }, []string{`Harley-Davidson Ride Planner`, `Two Wheeled Texans`}},
 		{"privacy", func() ([]byte, error) { return r.RenderPrivacy(branding, base) }, []string{`id="consent-status-badge"`, `catalog_open_map_click`}},

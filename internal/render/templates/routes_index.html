@@ -19,10 +19,12 @@
   {{else}}
   <meta name="twitter:card" content="summary">
   {{end}}
+  {{if .PrevURL}}<link rel="prev" href="{{.PrevURL}}">{{end}}
+  {{if .NextURL}}<link rel="next" href="{{.NextURL}}">{{end}}
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-  <style>{{.InlineCSS}}</style>
+  <link rel="stylesheet" href="{{.SiteCSSURL}}">
   <script type="application/ld+json">{{.JSONLD}}</script>
 </head>
 <body>
@@ -71,12 +73,18 @@
           </article>
           {{end}}
         </div>
+        {{if gt .TotalPages 1}}
+        <nav class="pagination-nav" aria-label="Rides pagination">
+          {{if .PrevURL}}<a href="{{.PrevURL}}" class="pagination-link" rel="prev">&larr; Previous</a>{{else}}<span class="pagination-link" aria-disabled="true">&larr; Previous</span>{{end}}
+          {{range .PageLinks}}<a href="{{.URL}}" class="pagination-link{{if .IsCurrent}} is-active{{end}}"{{if .IsCurrent}} aria-current="page"{{end}}>{{.Number}}</a>{{end}}
+          {{if .NextURL}}<a href="{{.NextURL}}" class="pagination-link" rel="next">Next &rarr;</a>{{else}}<span class="pagination-link" aria-disabled="true">Next &rarr;</span>{{end}}
+        </nav>
+        {{end}}
         {{end}}
       </div>
     </section>
   </main>
   {{template "site_footer" .Branding}}
-  <script id="routes-directory-data" type="application/json">{{.DirectoryJSON}}</script>
   <script src="/app/analytics-adapter.js" defer></script>
   <script type="module" src="/app/site-widgets.js" defer></script>
 </body>

@@ -17,7 +17,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0f172a">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-  <style>{{.InlineCSS}}</style>
+  <link rel="stylesheet" href="{{.SiteCSSURL}}">
   <script type="application/ld+json">{{.JSONLD}}</script>
 </head>
 <body>
@@ -75,7 +75,6 @@
     </section>
   </main>
   {{template "site_footer" .Branding}}
-  <script id="places-directory-data" type="application/json">{{.DirectoryJSON}}</script>
   <script src="/app/analytics-adapter.js" defer></script>
   <script type="module" src="/app/site-widgets.js" defer></script>
 </body>

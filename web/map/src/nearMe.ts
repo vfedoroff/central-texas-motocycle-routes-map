@@ -33,11 +33,8 @@ export async function loadZipTable(): Promise<ZipTable> {
   if (!zipTablePromise) {
     zipTablePromise = fetch('/data/zips.json')
       .then((res) => {
-        if (res.ok) return res.json() as Promise<ZipTable>;
-        return fetch('/data/tx-zips.json').then((fallback) => {
-          if (!fallback.ok) throw new Error(`HTTP ${fallback.status}`);
-          return fallback.json() as Promise<ZipTable>;
-        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<ZipTable>;
       })
       .then((table) => {
         zipTableCache = table;

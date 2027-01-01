@@ -192,6 +192,93 @@ interface DirRouteItem extends CatalogSummary {
   route_type_label?: string;
 }
 
+function parsePageFromPath(basePath: string): number {
+  const escaped = basePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = window.location.pathname.match(new RegExp(`^${escaped}/page/(\\d+)/?$`));
+  const num = match ? Number(match[1]) : 1;
+  return Number.isFinite(num) && num >= 1 ? Math.floor(num) : 1;
+}
+
+function staticPageHref(basePath: string, p: number): string {
+  return p <= 1 ? `${basePath}/` : `${basePath}/page/${p}/`;
+}
+
+function DirectoryPagination({
+  basePath,
+  ariaLabel,
+  page,
+  totalPages,
+  hasFilters,
+  onPageChange,
+}: {
+  basePath: string;
+  ariaLabel: string;
+  page: number;
+  totalPages: number;
+  hasFilters: boolean;
+  onPageChange: (nextPage: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+  if (!hasFilters) {
+    const pages = Array.from({ length: totalPages }, (_, idx) => idx + 1);
+    return (
+      <nav class="pagination-nav" aria-label={ariaLabel}>
+        {page > 1 ? (
+          <a href={staticPageHref(basePath, page - 1)} class="pagination-link" rel="prev">
+            &larr; Previous
+          </a>
+        ) : (
+          <span class="pagination-link" aria-disabled="true">
+            &larr; Previous
+          </span>
+        )}
+        {pages.map((p) => (
+          <a
+            key={p}
+            href={staticPageHref(basePath, p)}
+            class={p === page ? 'pagination-link is-active' : 'pagination-link'}
+            aria-current={p === page ? 'page' : undefined}
+          >
+            {p}
+          </a>
+        ))}
+        {page < totalPages ? (
+          <a href={staticPageHref(basePath, page + 1)} class="pagination-link" rel="next">
+            Next &rarr;
+          </a>
+        ) : (
+          <span class="pagination-link" aria-disabled="true">
+            Next &rarr;
+          </span>
+        )}
+      </nav>
+    );
+  }
+  return (
+    <nav class="pagination-nav" aria-label={`Filtered ${ariaLabel.toLowerCase()}`}>
+      <button
+        type="button"
+        class="pagination-link"
+        disabled={page === 1}
+        onClick={() => onPageChange(Math.max(1, page - 1))}
+      >
+        &larr; Previous
+      </button>
+      <span class="pagination-link is-active">
+        {page} / {totalPages}
+      </span>
+      <button
+        type="button"
+        class="pagination-link"
+        disabled={page === totalPages}
+        onClick={() => onPageChange(Math.min(totalPages, page + 1))}
+      >
+        Next &rarr;
+      </button>
+    </nav>
+  );
+}
+
 function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[] }) {
   const initial = useMemo(() => parseMapUrlState(window.location.search), []);
   const [query, setQuery] = useState(initial.query);
@@ -204,6 +291,9 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
   const [surface, setSurface] = useState<SurfaceFilter | null>(initial.surface);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [page, setPage] = useState(() => parsePageFromPath('/routes'));
+  const didMountRef = useRef(false);
+  const PAGE_SIZE = 24;
 
   useEffect(() => {
     if (initial.zip && !origin) {
@@ -218,6 +308,11 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
   }, []);
 
   useEffect(() => {
+    if (didMountRef.current) {
+      setPage(1);
+    } else {
+      didMountRef.current = true;
+    }
     const params = serializeMapUrlParams({
       query,
       zip: activeZip,
@@ -261,6 +356,9 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
     () => filterRoutes(initialRoutes, criteria) as DirRouteItem[],
     [initialRoutes, criteria],
   );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const slice = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
   const counts = useMemo(
     () => countRouteOptions(initialRoutes, criteria),
     [initialRoutes, criteria],
@@ -357,7 +455,7 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
             Filters{hasFilters ? ' •' : ''}
           </button>
           <span class="directory-count" aria-live="polite">
-            Showing {filtered.length} of {initialRoutes.length}
+            Showing {filtered.length} of {initialRoutes.length} · Page {safePage} of {totalPages}
           </span>
         </div>
 
@@ -547,7 +645,7 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
         </div>
       ) : (
         <div class="featured-grid routes-directory-grid">
-          {filtered.map((route) => {
+          {slice.map((route) => {
             const distFromOrigin = origin ? summaryDistanceMi(route, origin) : null;
             const rideTime = formatRideTime(route.estimated_ride_time_min);
             return (
@@ -631,6 +729,15 @@ function RoutesDirectoryWidget({ initialRoutes }: { initialRoutes: DirRouteItem[
           })}
         </div>
       )}
+
+      <DirectoryPagination
+        basePath="/routes"
+        ariaLabel="Rides pagination"
+        page={safePage}
+        totalPages={totalPages}
+        hasFilters={hasFilters}
+        onPageChange={setPage}
+      />
     </div>
   );
 }
@@ -649,7 +756,8 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
   const [cats, setCats] = useState<string[]>(initial.placeCategories);
   const [town, setTown] = useState<string | null>(initial.town);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => parsePageFromPath('/places'));
+  const didMountRef = useRef(false);
   const PAGE_SIZE = 24;
 
   useEffect(() => {
@@ -665,7 +773,11 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
   }, []);
 
   useEffect(() => {
-    setPage(1);
+    if (didMountRef.current) {
+      setPage(1);
+    } else {
+      didMountRef.current = true;
+    }
     const params = serializeMapUrlParams({
       tab: 'places',
       query,
@@ -1031,29 +1143,14 @@ function PlacesDirectoryWidget({ initialPlaces }: { initialPlaces: DirPlaceItem[
         </div>
       )}
 
-      {totalPages > 1 && (
-        <nav class="pagination-nav" aria-label="Filtered stops pagination">
-          <button
-            type="button"
-            class="pagination-link"
-            disabled={page === 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            &larr; Previous
-          </button>
-          <span class="pagination-link is-active">
-            {page} / {totalPages}
-          </span>
-          <button
-            type="button"
-            class="pagination-link"
-            disabled={page === totalPages}
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Next &rarr;
-          </button>
-        </nav>
-      )}
+      <DirectoryPagination
+        basePath="/places"
+        ariaLabel="Stops pagination"
+        page={Math.min(page, totalPages)}
+        totalPages={totalPages}
+        hasFilters={hasFilters}
+        onPageChange={setPage}
+      />
     </div>
   );
 }
@@ -1095,28 +1192,30 @@ function mountHeroWidgets() {
 
 function mountDirectories() {
   const routesRoot = document.querySelector<HTMLElement>('[data-routes-directory]');
-  const routesData = document.getElementById('routes-directory-data');
-  if (routesRoot && routesData && routesRoot.dataset.mounted !== '1') {
-    try {
-      const items = JSON.parse(routesData.textContent || '[]') as DirRouteItem[];
-      routesRoot.dataset.mounted = '1';
-      render(<RoutesDirectoryWidget initialRoutes={items} />, routesRoot);
-    } catch {
-      // Keep static SSR grid intact
-    }
-  }
-
   const placesRoot = document.querySelector<HTMLElement>('[data-places-directory]');
-  const placesData = document.getElementById('places-directory-data');
-  if (placesRoot && placesData && placesRoot.dataset.mounted !== '1') {
-    try {
-      const items = JSON.parse(placesData.textContent || '[]') as DirPlaceItem[];
-      placesRoot.dataset.mounted = '1';
-      render(<PlacesDirectoryWidget initialPlaces={items} />, placesRoot);
-    } catch {
+  if (!routesRoot && !placesRoot) return;
+
+  fetch('/catalog-index.json')
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json() as Promise<{ objects?: CatalogSummary[] }>;
+    })
+    .then((idx) => {
+      const objects = Array.isArray(idx.objects) ? idx.objects : [];
+      if (routesRoot && routesRoot.dataset.mounted !== '1') {
+        const items = objects.filter((o) => o.key.kind === 'route') as DirRouteItem[];
+        routesRoot.dataset.mounted = '1';
+        render(<RoutesDirectoryWidget initialRoutes={items} />, routesRoot);
+      }
+      if (placesRoot && placesRoot.dataset.mounted !== '1') {
+        const items = objects.filter((o) => o.key.kind === 'place') as DirPlaceItem[];
+        placesRoot.dataset.mounted = '1';
+        render(<PlacesDirectoryWidget initialPlaces={items} />, placesRoot);
+      }
+    })
+    .catch(() => {
       // Keep static SSR grid intact
-    }
-  }
+    });
 }
 
 interface BookmarksThumbsMap {

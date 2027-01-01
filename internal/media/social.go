@@ -38,8 +38,8 @@ var robotoTTF []byte
 
 const (
 	// RendererVersion invalidates .cache/social-renders/ whenever layout/format changes.
-	// Bumped to 5 for Phase 0.1 (OG images encoded as JPEG q=82, zero PNGs in dist/social/).
-	RendererVersion uint32 = 5
+	// Bumped to 6 for JPEG quality tuning (q=74/60, BiLinear downscale) and per-state sharding.
+	RendererVersion uint32 = 6
 
 	mapServiceURL = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export"
 	exportWidth   = 1200
@@ -51,9 +51,9 @@ const (
 	alertsPanelH  = 840
 	cardWidth     = 640
 	cardHeight    = 336
-	ogJPEGQual    = 82
-	fullJPEGQual  = 82
-	cardJPEGQual  = 68
+	ogJPEGQual    = 74
+	fullJPEGQual  = 74
+	cardJPEGQual  = 60
 	earthRadiusWM = 6378137.0
 )
 
@@ -324,10 +324,10 @@ func (v Viewport) cachePathsSized(dir string, width, height int) (pngPath, jsonP
 }
 
 // RenderRouteImage renders route OG/full/card JPEGs into outDir with stem (e.g. route ID).
-func RenderRouteImage(ctx context.Context, coords []catalog.Coordinate, colorHex, title string, distanceMi float64, regionShort, outDir, stem, mapCacheDir string) (Preview, error) {
+func RenderRouteImage(ctx context.Context, coords []catalog.Coordinate, colorHex, title string, distanceMi float64, regionShort, outDir, stem, mapCacheDir, cacheScope string) (Preview, error) {
 	pts := toCoordPairs(coords)
 	key := cacheKeyRoute(pts, colorHex, title, distanceMi, regionShort)
-	if prev, ok := tryUseRenderCache(mapCacheDir, outDir, stem, key); ok {
+	if prev, ok := tryUseRenderCache(mapCacheDir, cacheScope, outDir, stem, key); ok {
 		return prev, nil
 	}
 
@@ -378,13 +378,13 @@ func RenderRouteImage(ctx context.Context, coords []catalog.Coordinate, colorHex
 		regionShort = "Central Texas"
 	}
 	drawOGOverlay(ogDC, parsedFont, title, fmt.Sprintf("%.1f miles · %s", distanceMi, regionShort))
-	return encodeAndPublish(ogDC.Image(), mapOnly, mapCacheDir, outDir, stem, key)
+	return encodeAndPublish(ogDC.Image(), mapOnly, mapCacheDir, cacheScope, outDir, stem, key)
 }
 
 // RenderOverviewImage renders the regional overview OG/full/card JPEGs.
-func RenderOverviewImage(ctx context.Context, routes []RoutePreviewInput, regionShort string, filterBounds *catalog.StateBounds, outDir, stem, mapCacheDir string) (Preview, error) {
+func RenderOverviewImage(ctx context.Context, routes []RoutePreviewInput, regionShort string, filterBounds *catalog.StateBounds, outDir, stem, mapCacheDir, cacheScope string) (Preview, error) {
 	key := cacheKeyOverview(routes, regionShort)
-	if prev, ok := tryUseRenderCache(mapCacheDir, outDir, stem, key); ok {
+	if prev, ok := tryUseRenderCache(mapCacheDir, cacheScope, outDir, stem, key); ok {
 		return prev, nil
 	}
 
@@ -441,14 +441,14 @@ func RenderOverviewImage(ctx context.Context, routes []RoutePreviewInput, region
 		regionShort = "Central Texas"
 	}
 	drawOGOverlay(ogDC, parsedFont, "Ride Atlas", fmt.Sprintf("%d curated paved motorcycle routes · %s", len(routes), regionShort))
-	return encodeAndPublish(ogDC.Image(), mapOnly, mapCacheDir, outDir, stem, key)
+	return encodeAndPublish(ogDC.Image(), mapOnly, mapCacheDir, cacheScope, outDir, stem, key)
 }
 
 // RenderPlaceImage renders place OG/full/card JPEGs.
-func RenderPlaceImage(ctx context.Context, coord catalog.Coordinate, title, categoryLabel, town, fallbackRegion, outDir, stem, mapCacheDir string) (Preview, error) {
+func RenderPlaceImage(ctx context.Context, coord catalog.Coordinate, title, categoryLabel, town, fallbackRegion, outDir, stem, mapCacheDir, cacheScope string) (Preview, error) {
 	pt := [2]float64{coord[0], coord[1]}
 	key := cacheKeyPlace(pt, title, categoryLabel, town)
-	if prev, ok := tryUseRenderCache(mapCacheDir, outDir, stem, key); ok {
+	if prev, ok := tryUseRenderCache(mapCacheDir, cacheScope, outDir, stem, key); ok {
 		return prev, nil
 	}
 
@@ -488,13 +488,13 @@ func RenderPlaceImage(ctx context.Context, coord catalog.Coordinate, title, cate
 		}
 	}
 	drawOGOverlay(ogDC, parsedFont, title, categoryLabel+" · "+subRegion)
-	return encodeAndPublish(ogDC.Image(), mapOnly, mapCacheDir, outDir, stem, key)
+	return encodeAndPublish(ogDC.Image(), mapOnly, mapCacheDir, cacheScope, outDir, stem, key)
 }
 
 // RenderAlertsImage renders the alerts OG/full/card JPEGs (same branded image for OG & preview).
-func RenderAlertsImage(ctx context.Context, routes []RoutePreviewInput, pins []AlertPin, heading, subheading, outDir, stem, mapCacheDir string) (Preview, error) {
+func RenderAlertsImage(ctx context.Context, routes []RoutePreviewInput, pins []AlertPin, heading, subheading, outDir, stem, mapCacheDir, cacheScope string) (Preview, error) {
 	key := cacheKeyAlerts(routes, pins, heading, subheading)
-	if prev, ok := tryUseRenderCache(mapCacheDir, outDir, stem, key); ok {
+	if prev, ok := tryUseRenderCache(mapCacheDir, cacheScope, outDir, stem, key); ok {
 		return prev, nil
 	}
 
@@ -571,7 +571,7 @@ func RenderAlertsImage(ctx context.Context, routes []RoutePreviewInput, pins []A
 	drawText(dc, parsedFont, "Map services and data available from U.S. Geological Survey, National Geospatial Program.", 750, 1235, 26, color.NRGBA{R: 71, G: 85, B: 105, A: 255})
 
 	img := dc.Image()
-	return encodeAndPublish(img, img, mapCacheDir, outDir, stem, key)
+	return encodeAndPublish(img, img, mapCacheDir, cacheScope, outDir, stem, key)
 }
 
 func drawOGOverlay(dc *gg.Context, parsedFont *opentype.Font, title, subtitle string) {
@@ -680,7 +680,7 @@ func cloneCanvas(src image.Image) *gg.Context {
 
 func encodeJPEG(src image.Image, w, h, quality int) ([]byte, error) {
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	xdraw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), xdraw.Src, nil)
+	xdraw.BiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), xdraw.Src, nil)
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: quality}); err != nil {
 		return nil, err
@@ -688,7 +688,7 @@ func encodeJPEG(src image.Image, w, h, quality int) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func encodeAndPublish(ogCanvas, fullCanvas image.Image, mapCacheDir, outDir, stem, key string) (Preview, error) {
+func encodeAndPublish(ogCanvas, fullCanvas image.Image, mapCacheDir, cacheScope, outDir, stem, key string) (Preview, error) {
 	ogBytes, err := encodeJPEG(ogCanvas, fullExportW, fullExportH, ogJPEGQual)
 	if err != nil {
 		return Preview{}, err
@@ -702,7 +702,7 @@ func encodeAndPublish(ogCanvas, fullCanvas image.Image, mapCacheDir, outDir, ste
 		return Preview{}, err
 	}
 
-	rDir := filepath.Join(renderCacheDirFor(mapCacheDir), key)
+	rDir := filepath.Join(renderCacheDirFor(mapCacheDir, cacheScope), key)
 	if err := os.MkdirAll(rDir, 0o755); err == nil {
 		_ = writeFileAtomic(filepath.Join(rDir, "og.jpg"), ogBytes)
 		_ = writeFileAtomic(filepath.Join(rDir, "full.jpg"), fullBytes)
@@ -711,8 +711,8 @@ func encodeAndPublish(ogCanvas, fullCanvas image.Image, mapCacheDir, outDir, ste
 	return publishBytes(outDir, stem, ogBytes, fullBytes, cardBytes)
 }
 
-func tryUseRenderCache(mapCacheDir, outDir, stem, key string) (Preview, bool) {
-	rDir := filepath.Join(renderCacheDirFor(mapCacheDir), key)
+func tryUseRenderCache(mapCacheDir, cacheScope, outDir, stem, key string) (Preview, bool) {
+	rDir := filepath.Join(renderCacheDirFor(mapCacheDir, cacheScope), key)
 	ogBytes, err1 := os.ReadFile(filepath.Join(rDir, "og.jpg"))
 	fullBytes, err2 := os.ReadFile(filepath.Join(rDir, "full.jpg"))
 	cardBytes, err3 := os.ReadFile(filepath.Join(rDir, "card.jpg"))
@@ -748,8 +748,12 @@ func publishBytes(outDir, stem string, ogBytes, fullBytes, cardBytes []byte) (Pr
 	return Preview{OGFilename: ogName, FullFilename: fullName, CardFilename: cardName}, nil
 }
 
-func renderCacheDirFor(mapCacheDir string) string {
-	return filepath.Join(filepath.Dir(mapCacheDir), "social-renders")
+func renderCacheDirFor(mapCacheDir, cacheScope string) string {
+	scope := strings.TrimSpace(cacheScope)
+	if scope == "" {
+		scope = "global"
+	}
+	return filepath.Join(filepath.Dir(mapCacheDir), "social-renders", scope)
 }
 
 func fetchOrLoadBasemap(ctx context.Context, viewport Viewport, width, height int, mapCacheDir string) (image.Image, Viewport, error) {

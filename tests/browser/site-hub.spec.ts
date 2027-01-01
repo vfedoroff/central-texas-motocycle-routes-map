@@ -52,10 +52,16 @@ test.describe('site hub, blog, about, and legacy redirects', () => {
     expect(routesResp?.status()).toBe(200);
     await expect(page.locator('h1')).toContainText('Central Texas Motorcycle Rides');
     const allRouteCards = page.locator('.routes-directory-grid .route-card');
-    await expect(allRouteCards).toHaveCount(expectedRoutes);
+    await expect(allRouteCards).toHaveCount(24);
     await expect(allRouteCards.first().locator('a.route-card-link')).toHaveAttribute('href', /^\/routes\/[^/]+\/$/);
     // Starting city filter is removed (Fix 4)
     await expect(page.locator('#routes-start-town')).toHaveCount(0);
+    await expect(page.locator('.pagination-nav a[href="/routes/page/2/"]').first()).toBeVisible();
+
+    await page.locator('.pagination-nav a[href="/routes/page/2/"]').first().click();
+    await expect(page).toHaveURL(/\/routes\/page\/2\/(?:\?.*)?$/);
+    await expect(page.locator('.routes-directory-grid .route-card')).toHaveCount(24);
+    expect(expectedRoutes).toBeGreaterThan(24);
 
     // Hydrated offline TX ZIP filter works on /routes/ (Fix 5)
     const dirZip = page.locator('[data-routes-directory] input[placeholder*="ZIP"]').first();

@@ -313,7 +313,7 @@ func BuildState(
 			if r.Route != nil {
 				col, dist = r.Route.Color, r.Route.DistanceMi
 			}
-			prev, err := media.RenderRouteImage(mctx, r.Geometry, col, render.StripMarkdownInline(r.Title), dist, branding.RegionShort, routeOutDir, r.Key.ID, mapCacheDir)
+			prev, err := media.RenderRouteImage(mctx, r.Geometry, col, render.StripMarkdownInline(r.Title), dist, branding.RegionShort, routeOutDir, r.Key.ID, mapCacheDir, stateCfg.Code)
 			if err != nil {
 				return fmt.Errorf("social preview route %s: %w", r.Key.ID, err)
 			}
@@ -333,7 +333,7 @@ func BuildState(
 			if s, ok := summaryByKey[p.Key]; ok && s.Town != nil {
 				town = *s.Town
 			}
-			prev, err := media.RenderPlaceImage(mctx, p.Place.Coordinates, render.StripMarkdownInline(p.Title), render.PlaceCategoryLabel(p.Place.PlaceCategory), town, stateCfg.Name, placeOutDir, p.Key.ID, mapCacheDir)
+			prev, err := media.RenderPlaceImage(mctx, p.Place.Coordinates, render.StripMarkdownInline(p.Title), render.PlaceCategoryLabel(p.Place.PlaceCategory), town, stateCfg.Name, placeOutDir, p.Key.ID, mapCacheDir, stateCfg.Code)
 			if err != nil {
 				return fmt.Errorf("social preview place %s: %w", p.Key.ID, err)
 			}
@@ -352,6 +352,29 @@ func BuildState(
 	placePrevMap := make(map[string]media.Preview, len(places))
 	for i, p := range places {
 		placePrevMap[p.Key.ID] = placePreviews[i]
+	}
+
+	// Enrich state summaries with card/thumb/GPX URLs and plain titles so
+	// /routes/ and /places/ hydrate directly from /catalog-index.json.
+	for i := range stateIdx.Objects {
+		s := &stateIdx.Objects[i]
+		s.Title = render.StripMarkdownInline(s.Title)
+		s.SearchText = render.StripMarkdownInline(s.SearchText)
+		switch s.Key.Kind {
+		case catalog.ObjectKindRoute:
+			if prev := routePrevMap[s.Key.ID]; prev.CardFilename != "" {
+				u := "/social/routes/" + prev.CardFilename
+				s.CardImageURL = &u
+			}
+			gpx := fmt.Sprintf("/downloads/routes/%s.gpx", s.Key.ID)
+			s.GPXURL = &gpx
+		case catalog.ObjectKindPlace:
+			if prev := placePrevMap[s.Key.ID]; prev.CardFilename != "" {
+				u := "/social/places/" + prev.CardFilename
+				s.ThumbURL = &u
+			}
+		}
+		summaryByKey[s.Key] = *s
 	}
 
 	objByKey := make(map[catalog.ObjectKey]*catalog.Object, len(fullCatalog.Objects))
@@ -920,7 +943,7 @@ func MergeGlobal(
 	}
 
 	// Static assets in dist/static/.
-	if err := staging.writeFile("static/site.css", render.SiteCSS); err != nil {
+	if err := staging.writeFile("static/"+render.SiteCSSFilename(), render.MinifiedSiteCSS()); err != nil {
 		return Report{}, err
 	}
 	if err := staging.writeFile("static/404-road-glide.avif", render.NotFoundImageAVIF); err != nil {
@@ -957,7 +980,7 @@ func MergeGlobal(
 		filterBounds = &b
 	}
 	socialDir := filepath.Join(staging.StagingPath, "social")
-	overviewPrev, err := media.RenderOverviewImage(ctx, previewRoutes, branding.RegionShort, filterBounds, socialDir, "overview", mapCacheDir)
+	overviewPrev, err := media.RenderOverviewImage(ctx, previewRoutes, branding.RegionShort, filterBounds, socialDir, "overview", mapCacheDir, "global")
 	if err != nil {
 		return Report{}, fmt.Errorf("overview preview: %w", err)
 	}
@@ -968,7 +991,7 @@ func MergeGlobal(
 		}
 	}
 	feedInfo := render.BuildStateFeedInfo(branding, activeStates)
-	alertsPrev, err := media.RenderAlertsImage(ctx, previewRoutes, alertPins, branding.RegionShort+" Road Alerts", fmt.Sprintf("Live %s & County Closures · %s", feedInfo.LiveFeedShort, branding.RegionShort), socialDir, "alerts", mapCacheDir)
+	alertsPrev, err := media.RenderAlertsImage(ctx, previewRoutes, alertPins, branding.RegionShort+" Road Alerts", fmt.Sprintf("Live %s & County Closures · %s", feedInfo.LiveFeedShort, branding.RegionShort), socialDir, "alerts", mapCacheDir, "global")
 	if err != nil {
 		return Report{}, fmt.Errorf("alerts preview: %w", err)
 	}
@@ -984,9 +1007,6 @@ func MergeGlobal(
 	zipsBytes, zipsMeta, err := export.EnsureZIPCache(ctx, filepath.Join(canonRoot, ".cache", "census-zips"), activeStates)
 	if err != nil {
 		return Report{}, fmt.Errorf("census zips: %w", err)
-	}
-	if err := staging.writeFile("data/tx-zips.json", zipsBytes); err != nil {
-		return Report{}, err
 	}
 	if err := staging.writeFile("data/zips.json", zipsBytes); err != nil {
 		return Report{}, err
@@ -1170,22 +1190,27 @@ func MergeGlobal(
 		routeCards = append(routeCards, card)
 		routeThumbs[s.Key.ID] = card.CardImageURL
 	}
-	routesDirSummaries := filterSummaries(allSummaries, catalog.ObjectKindRoute)
-	for i := range routesDirSummaries {
-		routesDirSummaries[i].Title = render.StripMarkdownInline(routesDirSummaries[i].Title)
-		routesDirSummaries[i].SearchText = render.StripMarkdownInline(routesDirSummaries[i].SearchText)
-	}
-	routesDirJSON := render.SerializeInlineJSON(routesDirSummaries)
 	firstRouteOG := ""
 	if len(routeCards) > 0 {
 		firstRouteOG = fmt.Sprintf("%s/social/routes/%s", baseURL, allRoutePreviews[routeCards[0].ID].OGFilename)
 	}
-	routesIdxHTML, err := renderer.RenderRoutesIndex(branding, baseURL, firstRouteOG, routeCards, routesDirJSON)
-	if err != nil {
-		return Report{}, err
-	}
-	if err := staging.writeFile("routes/index.html", routesIdxHTML); err != nil {
-		return Report{}, err
+	totalRoutePages := max(1, (len(routeCards)+render.RoutesPerPage-1)/render.RoutesPerPage)
+	var routePageSitemap []render.SitemapEntry
+	for p := 1; p <= totalRoutePages; p++ {
+		start := (p - 1) * render.RoutesPerPage
+		end := min(start+render.RoutesPerPage, len(routeCards))
+		routesIdxHTML, err := renderer.RenderRoutesIndex(branding, baseURL, firstRouteOG, p, totalRoutePages, len(routeCards), routeCards[start:end])
+		if err != nil {
+			return Report{}, err
+		}
+		outPath := "routes/index.html"
+		if p > 1 {
+			outPath = fmt.Sprintf("routes/page/%d/index.html", p)
+			routePageSitemap = append(routePageSitemap, render.SitemapEntry{Loc: fmt.Sprintf("%s/routes/page/%d/", baseURL, p)})
+		}
+		if err := staging.writeFile(outPath, routesIdxHTML); err != nil {
+			return Report{}, err
+		}
 	}
 
 	// Build places directory pagination (24 per page).
@@ -1221,18 +1246,12 @@ func MergeGlobal(
 			MapURL: fmt.Sprintf("/map/?kind=place&id=%s", s.Key.ID), ThumbURL: thumb,
 		})
 	}
-	placesDirSummaries := filterSummaries(allSummaries, catalog.ObjectKindPlace)
-	for i := range placesDirSummaries {
-		placesDirSummaries[i].Title = render.StripMarkdownInline(placesDirSummaries[i].Title)
-		placesDirSummaries[i].SearchText = render.StripMarkdownInline(placesDirSummaries[i].SearchText)
-	}
-	placesDirJSON := render.SerializeInlineJSON(placesDirSummaries)
 	totalPages := max(1, (len(allPlaceCards)+render.PlacesPerPage-1)/render.PlacesPerPage)
 	var placePageSitemap []render.SitemapEntry
 	for p := 1; p <= totalPages; p++ {
 		start := (p - 1) * render.PlacesPerPage
 		end := min(start+render.PlacesPerPage, len(allPlaceCards))
-		htmlBytes, err := renderer.RenderPlacesIndex(branding, baseURL, p, totalPages, len(allPlaceCards), allPlaceCards[start:end], placesDirJSON)
+		htmlBytes, err := renderer.RenderPlacesIndex(branding, baseURL, p, totalPages, len(allPlaceCards), allPlaceCards[start:end])
 		if err != nil {
 			return Report{}, err
 		}
@@ -1368,8 +1387,9 @@ func MergeGlobal(
 		{Loc: baseURL + "/"},
 		{Loc: baseURL + "/map/"},
 		{Loc: baseURL + "/routes/"},
-		{Loc: baseURL + "/places/"},
 	}
+	globalEntries = append(globalEntries, routePageSitemap...)
+	globalEntries = append(globalEntries, render.SitemapEntry{Loc: baseURL + "/places/"})
 	globalEntries = append(globalEntries, placePageSitemap...)
 	globalEntries = append(globalEntries,
 		render.SitemapEntry{Loc: baseURL + "/alerts/"},
@@ -1475,7 +1495,7 @@ func MergeGlobal(
 		}
 		shellURLs := []string{
 			"/", "/map/", "/routes/", "/places/", "/blog/", "/about/", "/sources/",
-			"/links/", "/bookmarks/", "/alerts/", "/static/site.css", "/data/posts-index.json",
+			"/links/", "/bookmarks/", "/alerts/", render.SiteCSSURL(), "/data/posts-index.json",
 			"/catalog-index.json", "/manifest.webmanifest", "/data/site-config.json", "/privacy/",
 			"/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-192.png", "/icons/icon-maskable-512.png",
 		}
@@ -1785,16 +1805,6 @@ func firstErrorDiag(label string, diags []catalog.Diagnostic) error {
 		}
 	}
 	return nil
-}
-
-func filterSummaries(all []catalog.Summary, kind catalog.ObjectKind) []catalog.Summary {
-	out := make([]catalog.Summary, 0)
-	for _, s := range all {
-		if s.Key.Kind == kind {
-			out = append(out, s)
-		}
-	}
-	return out
 }
 
 func kindOrder(k catalog.ObjectKind) int {

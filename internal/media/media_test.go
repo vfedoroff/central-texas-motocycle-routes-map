@@ -98,7 +98,7 @@ func TestRenderRouteAndPlaceJPEGOutputsNoPNGs(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			prev, err := RenderRouteImage(context.Background(), coords, "#b91c1c", "Test Route", 12.3, "Central Texas", outDir, "test-route", mapCache)
+			prev, err := RenderRouteImage(context.Background(), coords, "#b91c1c", "Test Route", 12.3, "Central Texas", outDir, "test-route", mapCache, "tx")
 			if err != nil {
 				errs <- err
 				return
