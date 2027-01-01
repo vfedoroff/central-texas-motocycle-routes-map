@@ -1812,6 +1812,11 @@
     let fuelLayerVisible = false;
     let fuelGeoJsonCache = null;
     let fuelFetching = false;
+    let zipsLayerVisible = false;
+    let zipsGeoJsonCache = null;
+    let zipsFetching = false;
+    let zipsHandlersBound = false;
+    let activeZipState = null;
     let deadZonesLayerVisible = false;
     let deadZonesGeoJsonCache = null;
     let deadZonesFetching = false;
@@ -1903,6 +1908,224 @@
           try { map.moveLayer('fuel-stops-circles'); } catch (_) {}
         }
       }
+    }
+
+    function buildRadiusCircleGeoJSON(lon, lat, radiusMi) {
+      const steps = 64;
+      const dLat = radiusMi / 69.0;
+      const cosLat = Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+      const dLon = radiusMi / (69.0 * cosLat);
+      const ring = [];
+      for (let i = 0; i <= steps; i++) {
+        const theta = (i / steps) * Math.PI * 2;
+        ring.push([lon + Math.cos(theta) * dLon, lat + Math.sin(theta) * dLat]);
+      }
+      return {
+        type: 'FeatureCollection',
+        features: [{
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'Polygon', coordinates: [ring] }
+        }]
+      };
+    }
+
+    function ensureZipLayers() {
+      if (!map || !mapReady) return;
+      const beforeRoute = map.getLayer('overview-casing')
+        ? 'overview-casing'
+        : (map.getLayer('overview-lines') ? 'overview-lines' : undefined);
+      if (!map.getSource('zips-radius-source')) {
+        map.addSource('zips-radius-source', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+      }
+      if (!map.getLayer('zips-radius-fill')) {
+        map.addLayer({
+          id: 'zips-radius-fill',
+          type: 'fill',
+          source: 'zips-radius-source',
+          layout: { visibility: 'none' },
+          paint: {
+            'fill-color': '#2563eb',
+            'fill-opacity': 0.06
+          }
+        }, beforeRoute);
+      }
+      if (!map.getLayer('zips-radius-line')) {
+        map.addLayer({
+          id: 'zips-radius-line',
+          type: 'line',
+          source: 'zips-radius-source',
+          layout: { visibility: 'none' },
+          paint: {
+            'line-color': '#2563eb',
+            'line-dasharray': [4, 4],
+            'line-width': 2,
+            'line-opacity': 0.7
+          }
+        }, beforeRoute);
+      }
+      if (!map.getSource('zips-source')) {
+        map.addSource('zips-source', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+      }
+      if (!map.getLayer('zips-dots')) {
+        map.addLayer({
+          id: 'zips-dots',
+          type: 'circle',
+          source: 'zips-source',
+          layout: { visibility: zipsLayerVisible ? 'visible' : 'none' },
+          paint: {
+            'circle-color': '#4f46e5',
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.5, 10, 4, 13, 5],
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 1.5,
+            'circle-opacity': 0.85
+          }
+        });
+      }
+      if (!map.getLayer('zips-labels')) {
+        map.addLayer({
+          id: 'zips-labels',
+          type: 'symbol',
+          source: 'zips-source',
+          layout: {
+            visibility: zipsLayerVisible ? 'visible' : 'none',
+            'text-field': ['get', 'zip'],
+            'text-font': ['Noto Sans Bold'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 7, 10, 10, 12, 13, 13],
+            'text-offset': [0, 1.05],
+            'text-anchor': 'top',
+            'text-allow-overlap': false,
+            'text-padding': 6
+          },
+          paint: {
+            'text-color': '#312e81',
+            'text-halo-color': '#ffffff',
+            'text-halo-width': 2
+          }
+        });
+      }
+      if (!zipsHandlersBound) {
+        zipsHandlersBound = true;
+        ['zips-dots', 'zips-labels'].forEach(function (lid) {
+          map.on('mouseenter', lid, function (e) {
+            if (!e.features || !e.features.length) return;
+            const p = e.features[0].properties || {};
+            map.getCanvas().style.cursor = 'pointer';
+            if (!hoverPopup) {
+              hoverPopup = new window.maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
+            }
+            const span = document.createElement('span');
+            span.className = 'route-name-label';
+            span.textContent = 'ZIP ' + (p.zip || '') + ' · Click to filter';
+            hoverPopup.setLngLat(e.lngLat).setDOMContent(span).addTo(map);
+          });
+          map.on('mouseleave', lid, function () {
+            map.getCanvas().style.cursor = '';
+            if (hoverPopup) hoverPopup.remove();
+          });
+          map.on('click', lid, function (e) {
+            if (!e.features || !e.features.length) return;
+            const p = e.features[0].properties || {};
+            if (p.zip && typeof config.onZipSelect === 'function') {
+              config.onZipSelect(String(p.zip));
+            }
+          });
+        });
+      }
+    }
+
+    function applyActiveZipHighlight() {
+      if (!map || !mapReady) return;
+      const activeZip = activeZipState && activeZipState.zip ? String(activeZipState.zip) : '';
+      if (map.getLayer('zips-dots')) {
+        map.setPaintProperty('zips-dots', 'circle-color',
+          activeZip ? ['case', ['==', ['get', 'zip'], activeZip], '#2563eb', '#4f46e5'] : '#4f46e5'
+        );
+        map.setPaintProperty('zips-dots', 'circle-radius',
+          activeZip
+            ? ['interpolate', ['linear'], ['zoom'],
+                6, ['case', ['==', ['get', 'zip'], activeZip], 6.5, 2.5],
+                10, ['case', ['==', ['get', 'zip'], activeZip], 7.5, 4],
+                13, ['case', ['==', ['get', 'zip'], activeZip], 8.5, 5]
+              ]
+            : ['interpolate', ['linear'], ['zoom'], 6, 2.5, 10, 4, 13, 5]
+        );
+      }
+      if (map.getLayer('zips-labels')) {
+        map.setPaintProperty('zips-labels', 'text-color',
+          activeZip ? ['case', ['==', ['get', 'zip'], activeZip], '#1d4ed8', '#312e81'] : '#312e81'
+        );
+      }
+    }
+
+    function syncZipsLayerToMap() {
+      if (!map || !mapReady) return;
+      ensureZipLayers();
+      if (zipsLayerVisible && !zipsGeoJsonCache && !zipsFetching) {
+        zipsFetching = true;
+        fetch('/data/zips.json')
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            zipsFetching = false;
+            if (!data || destroyed) return;
+            const features = [];
+            Object.keys(data).forEach(function (zip) {
+              const coord = data[zip];
+              if (Array.isArray(coord) && coord.length >= 2) {
+                features.push({
+                  type: 'Feature',
+                  geometry: { type: 'Point', coordinates: [coord[0], coord[1]] },
+                  properties: { zip: zip }
+                });
+              }
+            });
+            zipsGeoJsonCache = { type: 'FeatureCollection', features: features };
+            if (map && mapReady && map.getSource('zips-source')) {
+              map.getSource('zips-source').setData(zipsGeoJsonCache);
+            }
+            if (typeof config.onLayerLoaded === 'function') {
+              config.onLayerLoaded('zips');
+            }
+          })
+          .catch(function (err) {
+            zipsFetching = false;
+            if (!destroyed && typeof config.onLayerError === 'function') {
+              config.onLayerError('zips', (err && err.message) ? String(err.message) : 'Network error');
+            }
+          });
+      }
+      const vis = zipsLayerVisible ? 'visible' : 'none';
+      ['zips-dots', 'zips-labels'].forEach(function (lid) {
+        if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', vis);
+      });
+      applyActiveZipHighlight();
+    }
+
+    function syncZipRadiusToMap() {
+      if (!map || !mapReady) return;
+      ensureZipLayers();
+      const src = map.getSource('zips-radius-source');
+      const hasRadius = Boolean(activeZipState && activeZipState.radiusMi > 0);
+      if (src) {
+        src.setData(hasRadius
+          ? buildRadiusCircleGeoJSON(activeZipState.lon, activeZipState.lat, activeZipState.radiusMi)
+          : { type: 'FeatureCollection', features: [] }
+        );
+      }
+      const vis = hasRadius ? 'visible' : 'none';
+      ['zips-radius-fill', 'zips-radius-line'].forEach(function (lid) {
+        if (map.getLayer(lid)) map.setLayoutProperty(lid, 'visibility', vis);
+      });
+      applyActiveZipHighlight();
     }
 
     function forEachCoord(geom, cb) {
@@ -3077,6 +3300,8 @@
         setRoutesVisible(routesLayerVisible);
         setHillCountryVisible(hillCountryVisible);
         syncFuelLayerToMap();
+        syncZipsLayerToMap();
+        syncZipRadiusToMap();
         syncDeadZonesLayerToMap();
         syncRepairLayerToMap();
         syncRadarToMap();
@@ -3463,6 +3688,20 @@
         syncFuelLayerToMap();
       },
 
+      setZipsLayer: function (visible) {
+        if (destroyed) return;
+        zipsLayerVisible = !!visible;
+        syncZipsLayerToMap();
+      },
+
+      setZipRadius: function (lat, lon, radiusMi, activeZip) {
+        if (destroyed) return;
+        activeZipState = (lat != null && lon != null && radiusMi != null)
+          ? { lat: lat, lon: lon, radiusMi: radiusMi, zip: activeZip || '' }
+          : null;
+        syncZipRadiusToMap();
+      },
+
       focusFuel: function (lat, lon) {
         if (destroyed || !map) return;
         if (!fuelLayerVisible) {
@@ -3504,6 +3743,11 @@
           fuelFetching = false;
           fuelLayerVisible = true;
           syncFuelLayerToMap();
+        } else if (layer === 'zips') {
+          zipsGeoJsonCache = null;
+          zipsFetching = false;
+          zipsLayerVisible = true;
+          syncZipsLayerToMap();
         } else if (layer === 'dead_zones') {
           deadZonesGeoJsonCache = null;
           deadZonesFetching = false;

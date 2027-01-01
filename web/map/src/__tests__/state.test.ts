@@ -39,6 +39,7 @@ describe('CatalogState', () => {
       fuel: false,
       repair: false,
       deadZones: false,
+      zips: false,
     });
     expect(state.routesOverlayVisible).toBe(true);
     expect(state.placesOverlayVisible).toBe(true);
@@ -46,6 +47,7 @@ describe('CatalogState', () => {
     expect(state.fuelLayerVisible).toBe(false);
     expect(state.repairLayerVisible).toBe(false);
     expect(state.deadZonesLayerVisible).toBe(false);
+    expect(state.zipsLayerVisible).toBe(false);
     expect(state.visiblePlaceKeys(sampleIndex)).toEqual([{ kind: 'place', id: 'lookout' }]);
   });
 

@@ -25,6 +25,7 @@ export const DEFAULT_LAYER_STATE = {
   fuel: false,
   repair: false,
   deadZones: false,
+  zips: false,
 } as const;
 
 export type PanelSection = 'catalog' | 'conditions' | 'fuel' | 'repair';
@@ -73,6 +74,7 @@ export class CatalogState {
   hillCountryVisible = false;
   fuelLayerVisible: boolean = DEFAULT_LAYER_STATE.fuel;
   deadZonesLayerVisible: boolean = DEFAULT_LAYER_STATE.deadZones;
+  zipsLayerVisible: boolean = DEFAULT_LAYER_STATE.zips;
   repairLayerVisible: boolean = DEFAULT_LAYER_STATE.repair;
   nearbyRoutesVisible = false;
   savedKeys = new Set<string>();

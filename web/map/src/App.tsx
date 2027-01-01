@@ -100,6 +100,7 @@ function buildLayerFlags(st: CatalogState) {
     fuel: st.fuelLayerVisible,
     repair: st.repairLayerVisible,
     deadZones: st.deadZonesLayerVisible,
+    zips: st.zipsLayerVisible,
   };
 }
 
@@ -144,6 +145,7 @@ export function App({ mode = 'full' }: AppProps) {
         initial.fuelLayerVisible = parsedInit.layers.fuel;
         initial.repairLayerVisible = parsedInit.layers.repair;
         initial.deadZonesLayerVisible = parsedInit.layers.deadZones;
+        initial.zipsLayerVisible = parsedInit.layers.zips;
       }
       if (parsedInit.tab === 'alerts') {
         initial.panel = 'conditions';
@@ -337,6 +339,9 @@ export function App({ mode = 'full' }: AppProps) {
 
   const handleSelectRef = useRef(handleSelect);
   handleSelectRef.current = handleSelect;
+  const handleZipSubmitRef = useRef<(zip: string, radius: RadiusMi) => Promise<void>>(
+    async () => {},
+  );
   const loadDetailRef = useRef(loadDetail);
   loadDetailRef.current = loadDetail;
 
@@ -395,6 +400,7 @@ export function App({ mode = 'full' }: AppProps) {
       stateRef.current.fuelLayerVisible = parsed.layers.fuel;
       stateRef.current.repairLayerVisible = parsed.layers.repair;
       stateRef.current.deadZonesLayerVisible = parsed.layers.deadZones;
+      stateRef.current.zipsLayerVisible = parsed.layers.zips;
     }
     if (parsed.tab === 'alerts') {
       stateRef.current.panel = 'conditions';
@@ -422,6 +428,7 @@ export function App({ mode = 'full' }: AppProps) {
             const radius = parsed.radiusMi ?? 50;
             stateRef.current.setOrigin(res.coords, res.zip, radius);
             mapRef.current?.setUserLocation(res.coords[1], res.coords[0], 0, false);
+            mapRef.current?.setZipRadius(res.coords[1], res.coords[0], radius, res.zip);
             if (!parsed.viewport && !parsed.selection) {
               mapRef.current?.fitBounds(boundsForRadius(res.coords, radius));
             }
@@ -442,6 +449,9 @@ export function App({ mode = 'full' }: AppProps) {
     if (typeof window.createMap === 'function') {
       const adapter = window.createMap('map-canvas', {
         onSelect: (key) => handleSelectRef.current(key),
+        onZipSelect: (zip) => {
+          void handleZipSubmitRef.current(zip, stateRef.current.filter.radiusMi ?? 50);
+        },
         onBoundsChanged: (bounds, initial) => {
           const flat: [number, number, number, number] = [
             bounds[0][0],
@@ -529,6 +539,9 @@ export function App({ mode = 'full' }: AppProps) {
       }
       if (stateRef.current.deadZonesLayerVisible) {
         adapter.setDeadZonesLayer(true);
+      }
+      if (stateRef.current.zipsLayerVisible) {
+        adapter.setZipsLayer(true);
       }
       if (!stateRef.current.routesOverlayVisible) {
         adapter.setRoutesVisible(false);
@@ -986,6 +999,7 @@ export function App({ mode = 'full' }: AppProps) {
     fuel: 'Fuel stops',
     repair: 'Repair shops',
     dead_zones: 'No Cell (FCC)',
+    zips: 'ZIP Codes',
   };
 
   const handleBack = () => {
@@ -1039,6 +1053,7 @@ export function App({ mode = 'full' }: AppProps) {
         }
         st.setOrigin(res.coords, res.zip, radius);
         mapRef.current?.setUserLocation(res.coords[1], res.coords[0], 0, false);
+        mapRef.current?.setZipRadius(res.coords[1], res.coords[0], radius, res.zip);
         mapRef.current?.fitBounds(boundsForRadius(res.coords, radius));
         if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
         bump();
@@ -1048,6 +1063,7 @@ export function App({ mode = 'full' }: AppProps) {
     },
     [st, isHero, bump],
   );
+  handleZipSubmitRef.current = handleZipSubmit;
 
   const handleSearchSelectItem = useCallback(
     (item: SearchIndexItem) => {
@@ -1163,6 +1179,7 @@ export function App({ mode = 'full' }: AppProps) {
     onClearFilters: () => {
       setNearMeError(null);
       st.clearFilters();
+      mapRef.current?.setZipRadius(null, null, null, null);
       if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
       bump();
     },
@@ -1171,6 +1188,7 @@ export function App({ mode = 'full' }: AppProps) {
     onRadiusChange: (radius: RadiusMi) => {
       st.setRadius(radius);
       if (st.userLocation) {
+        mapRef.current?.setZipRadius(st.userLocation[1], st.userLocation[0], radius, st.activeZip);
         mapRef.current?.fitBounds(boundsForRadius(st.userLocation, radius));
       }
       if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
@@ -1180,6 +1198,7 @@ export function App({ mode = 'full' }: AppProps) {
       setNearMeError(null);
       st.setOrigin(null, null, null);
       mapRef.current?.clearUserLocation();
+      mapRef.current?.setZipRadius(null, null, null, null);
       if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
       bump();
     },
@@ -1371,6 +1390,7 @@ export function App({ mode = 'full' }: AppProps) {
     st.hillCountryVisible,
     st.fuelLayerVisible,
     st.deadZonesLayerVisible,
+    st.zipsLayerVisible,
     st.repairLayerVisible,
   ].filter(Boolean).length;
 
@@ -1506,6 +1526,19 @@ export function App({ mode = 'full' }: AppProps) {
               onChange={() => handleToggleDeadZones()}
             />
             <span>No Cell (FCC){layerErrors.dead_zones ? ' (failed)' : ''}</span>
+          </label>
+          <label class="layer-check-row">
+            <input
+              type="checkbox"
+              checked={st.zipsLayerVisible}
+              onChange={() => {
+                st.zipsLayerVisible = !st.zipsLayerVisible;
+                mapRef.current?.setZipsLayer(st.zipsLayerVisible);
+                if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
+                bump();
+              }}
+            />
+            <span>ZIP Codes{layerErrors.zips ? ' (failed)' : ''}</span>
           </label>
           <label class="layer-check-row">
             <input

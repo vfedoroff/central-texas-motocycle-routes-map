@@ -220,4 +220,33 @@ test.describe('map-first UX restructure verification', () => {
       expect(Math.abs(cur.linksY - base.linksY), `${cur.path} Links link Y`).toBeLessThanOrEqual(2);
     }
   });
+
+  test('ZIP Codes layer toggles lazily, updates URL, and shows active radius ring', async ({ page }) => {
+    let zipsStatus = 0;
+    page.on('response', (res) => {
+      if (res.url().includes('/data/zips.json')) zipsStatus = res.status();
+    });
+
+    await page.goto('/map/?zip=78701&radius=50');
+    await page.locator('.btn-map-layers').click();
+    const zipsToggle = page.locator('#map-layers-popover').getByLabel('ZIP Codes');
+    await expect(zipsToggle).toBeVisible();
+    await zipsToggle.check();
+
+    await expect(page).toHaveURL(/layers=[^&]*zips/);
+    await expect.poll(() => zipsStatus).toBe(200);
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const map = (document.getElementById('map-canvas') as any)?._rideAtlasAdapter?.map;
+          if (!map) return false;
+          return (
+            map.getLayoutProperty?.('zips-dots', 'visibility') === 'visible' &&
+            map.getLayoutProperty?.('zips-labels', 'visibility') === 'visible' &&
+            map.getLayoutProperty?.('zips-radius-line', 'visibility') === 'visible'
+          );
+        }),
+      )
+      .toBe(true);
+  });
 });

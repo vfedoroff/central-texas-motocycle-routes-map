@@ -14,6 +14,7 @@ export interface LayerFlags {
   fuel: boolean;
   repair: boolean;
   deadZones: boolean;
+  zips: boolean;
 }
 
 export interface MapViewportCenter {
@@ -81,6 +82,7 @@ export function parseLayersParam(raw: string | null): LayerFlags | null {
     fuel: active.has('fuel'),
     repair: active.has('repair'),
     deadZones: active.has('nocell') || active.has('deadzones') || active.has('dead_zones'),
+    zips: active.has('zips') || active.has('zipcodes'),
   };
 }
 
@@ -91,7 +93,8 @@ export function serializeLayersParam(layers: LayerFlags): string | null {
     layers.conditions === DEFAULT_LAYER_STATE.conditions &&
     layers.fuel === DEFAULT_LAYER_STATE.fuel &&
     layers.repair === DEFAULT_LAYER_STATE.repair &&
-    layers.deadZones === DEFAULT_LAYER_STATE.deadZones;
+    layers.deadZones === DEFAULT_LAYER_STATE.deadZones &&
+    layers.zips === DEFAULT_LAYER_STATE.zips;
   if (isDefault) return null;
   const list: string[] = [];
   if (layers.routes) list.push('routes');
@@ -100,6 +103,7 @@ export function serializeLayersParam(layers: LayerFlags): string | null {
   if (layers.fuel) list.push('fuel');
   if (layers.repair) list.push('repair');
   if (layers.deadZones) list.push('nocell');
+  if (layers.zips) list.push('zips');
   return list.join(',');
 }
 

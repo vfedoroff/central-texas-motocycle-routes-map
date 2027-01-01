@@ -13,6 +13,7 @@ describe('urlState', () => {
         fuel: true,
         repair: false,
         deadZones: false,
+        zips: true,
       },
       query: '1431',
       zip: '78641',
@@ -25,6 +26,7 @@ describe('urlState', () => {
     expect(parsed.tab).toBe('places');
     expect(parsed.layers?.fuel).toBe(true);
     expect(parsed.layers?.repair).toBe(false);
+    expect(parsed.layers?.zips).toBe(true);
     expect(parsed.query).toBe('1431');
     expect(parsed.zip).toBe('78641');
     expect(parsed.radiusMi).toBe(25);
@@ -49,6 +51,7 @@ describe('urlState', () => {
         fuel: false,
         repair: false,
         deadZones: false,
+        zips: false,
       },
     });
     expect(href).toBe('/map/');
