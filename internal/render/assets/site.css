@@ -3264,15 +3264,23 @@ dialog.ra-dialog[open] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 10px 16px;
+  padding-bottom: 16px;
   margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
 }
 
 .bookmarks-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.bookmarks-map-link {
+  padding: 7px 14px;
+  font-size: 13.5px;
+  line-height: 1.2;
 }
 
 .bookmarks-section {
