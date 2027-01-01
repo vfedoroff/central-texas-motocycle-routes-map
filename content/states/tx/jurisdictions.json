@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "jurisdictions": [
+    {
+      "id": "txdot-statewide",
+      "level": "state",
+      "name": "DriveTexas — TxDOT",
+      "states": ["tx"],
+      "provider_id": "txdot-drivetexas",
+      "note": "All state roads (US, TX/SH, FM, RM, RR)",
+      "phone": "800-452-9292",
+      "links": [
+        { "label": "Open", "url": "https://drivetexas.org" }
+      ]
+    },
+    {
+      "id": "txdot-project-tracker",
+      "level": "state",
+      "name": "TxDOT Project Tracker",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Planned & active state road projects",
+      "links": [
+        { "label": "Open", "url": "https://www.txdot.gov/projects/project-tracker.html" }
+      ]
+    },
+    {
+      "id": "tx-atxfloods",
+      "level": "regional",
+      "name": "ATXFloods",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Central Texas low-water crossings & flood closures",
+      "links": [
+        { "label": "Open", "url": "https://www.atxfloods.com" }
+      ]
+    },
+    {
+      "id": "tx-austin-mobility",
+      "level": "municipal",
+      "name": "Austin Mobility",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "City of Austin street closures",
+      "links": [
+        { "label": "Open", "url": "https://www.austintexas.gov/mobility" }
+      ]
+    },
+    {
+      "id": "tx-williamson-county",
+      "level": "county",
+      "name": "Williamson County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Standing closure & detour page · R&B",
+      "phone": "512-943-3330",
+      "links": [
+        { "label": "Closures", "url": "https://www.wilcotx.gov/657/Road-Closures-Detours" },
+        { "label": "Projects", "url": "https://www.wilcotx.gov/2063/Projects-Construction" }
+      ]
+    },
+    {
+      "id": "tx-kerr-county",
+      "level": "county",
+      "name": "Kerr County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Standing R&B closure table",
+      "phone": "830-257-2993",
+      "links": [
+        { "label": "Closures", "url": "https://kerrcountytx.gov/kerr-county-all-departments/kerr-county-road-and-bridge" },
+        { "label": "Facebook", "url": "https://www.facebook.com/kerrcountytexas" }
+      ]
+    },
+    {
+      "id": "tx-gillespie-county",
+      "level": "county",
+      "name": "Gillespie County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Emergency Management road & flood updates",
+      "phone": "830-997-7521",
+      "links": [
+        { "label": "EM Page", "url": "https://www.gillespiecounty.gov/1196/Emergency-Management-Fire-Rescue-EMS" },
+        { "label": "Facebook", "url": "https://www.facebook.com/people/FredericksburgGillespie-County-TX-Emergency-Management/61584893912658/" }
+      ]
+    },
+    {
+      "id": "tx-llano-county",
+      "level": "county",
+      "name": "Llano County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "OEM Facebook posts R&B & TxDOT closures",
+      "links": [
+        { "label": "OEM FB", "url": "https://www.facebook.com/LlanoCountyOEM" },
+        { "label": "County", "url": "https://www.llanocounty.gov/" }
+      ]
+    },
+    {
+      "id": "tx-burnet-county",
+      "level": "county",
+      "name": "Burnet County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Event-driven flood/closure lists",
+      "phone": "512-756-5420",
+      "links": [
+        { "label": "Sheriff FB", "url": "https://www.facebook.com/burnetsheriff" },
+        { "label": "County", "url": "https://www.burnetcountytexas.org/" }
+      ]
+    },
+    {
+      "id": "tx-blanco-county",
+      "level": "county",
+      "name": "Blanco County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "No county closure feed · Judge",
+      "phone": "830-868-4266",
+      "links": [
+        { "label": "Roads Desk", "url": "https://blanco.report/topics/roads-and-traffic" },
+        { "label": "Notices", "url": "https://www.co.blanco.tx.us/page/blanco.Public.Notices" }
+      ]
+    },
+    {
+      "id": "tx-bandera-county",
+      "level": "county",
+      "name": "Bandera County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Event-driven flood lists · R&B",
+      "phone": "830-796-4524",
+      "links": [
+        { "label": "Sheriff FB", "url": "https://www.facebook.com/banderacountysheriff" },
+        { "label": "R&B", "url": "https://www.banderacounty.gov/page/road.bridge" }
+      ]
+    },
+    {
+      "id": "tx-medina-county",
+      "level": "county",
+      "name": "Medina County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Event-driven flood closure lists",
+      "links": [
+        { "label": "OEM FB", "url": "https://www.facebook.com/MedinaCountyOEM" },
+        { "label": "County", "url": "https://www.medinacountytexas.org/" }
+      ]
+    },
+    {
+      "id": "tx-kimble-county",
+      "level": "county",
+      "name": "Kimble County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Sheriff advisories & flood closures",
+      "links": [
+        { "label": "Sheriff FB", "url": "https://www.facebook.com/kimblecountysheriff" },
+        { "label": "County", "url": "https://www.co.kimble.tx.us/" }
+      ]
+    },
+    {
+      "id": "tx-real-county",
+      "level": "county",
+      "name": "Real County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "No online county feed (use DriveTexas) · Sheriff",
+      "phone": "830-232-5201",
+      "links": [
+        { "label": "Sheriff", "url": "https://www.co.real.tx.us/page/real.Sheriff" },
+        { "label": "County", "url": "https://www.co.real.tx.us/" }
+      ]
+    },
+    {
+      "id": "tx-mason-county",
+      "level": "county",
+      "name": "Mason County",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "No online county feed (use DriveTexas) · R&B",
+      "phone": "325-347-2302",
+      "links": [
+        { "label": "County", "url": "https://www.co.mason.tx.us/page/mason.Home" }
+      ]
+    },
+    {
+      "id": "nps-big-bend",
+      "level": "federal",
+      "name": "Big Bend National Park (NPS)",
+      "states": ["tx"],
+      "provider_id": null,
+      "note": "Park road advisories and gate closures",
+      "links": [
+        { "label": "NPS Alerts", "url": "https://www.nps.gov/bibe/planyourvisit/conditions.htm" }
+      ]
+    }
+  ]
+}

@@ -64,3 +64,15 @@ OpenTofu configuration in `infra/` provisions the Google Cloud foundation for th
    - `CORS_ALLOWED_ORIGINS`: override comma-separated allowed CORS origins.
 
 7. **Deploy the API**: push to `main` or run **Actions -> Deploy API to Cloud Run -> Run workflow**.
+
+## Firebase Hosting Retention
+
+Firebase Hosting keeps historical release versions by default, which can quietly consume the 10 GB free storage quota over time. Configure release history retention to **`maxVersionsToKeep = 5`** in **Firebase Console → Hosting → Release history**, or via the Hosting REST API:
+
+```bash
+curl -X PATCH \
+  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "Content-Type: application/json" \
+  -d '{"maxVersionsToKeep": 5}' \
+  "https://firebasehosting.googleapis.com/v1beta1/sites/<SITE_ID>/config?updateMask=maxVersionsToKeep"
+```

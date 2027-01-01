@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "code": "tx",
+  "slug": "texas",
+  "name": "Texas",
+  "status": "active",
+  "timezone": "America/Chicago",
+  "default_bounds": [
+    [-100.2055, 29.6695],
+    [-96.5996, 30.9865]
+  ],
+  "valid_bounds": [
+    [-107.0, 25.5],
+    [-93.0, 36.6]
+  ],
+  "zip_prefixes": ["733", "750-799", "885"],
+  "road_prefixes": ["fm", "rm", "rr", "sh", "tx", "us", "cr", "pr"],
+  "glossary": [
+    {
+      "term": "FM / RM / RR",
+      "definition": "Farm-to-Market, Ranch-to-Market, and Ranch Road designations maintained by TxDOT."
+    },
+    {
+      "term": "TxDOT",
+      "definition": "Texas Department of Transportation, source of live state highway closure and roadwork alerts."
+    }
+  ],
+  "subregions": [
+    {
+      "id": "hill-country",
+      "name": "Texas Hill Country",
+      "default_bounds": [
+        [-100.2055, 29.6695],
+        [-96.5996, 30.9865]
+      ],
+      "overlay_id": "hill-country"
+    }
+  ],
+  "overlays": [
+    {
+      "id": "hill-country",
+      "label": "Hill Country",
+      "path": "content/states/tx/overlays/hill-country.geojson",
+      "default_visible": true
+    }
+  ],
+  "fuel_hints": {
+    "big_box_chains": [
+      "h-e-b",
+      "heb ",
+      "heb fuel",
+      "brookshire",
+      "fiesta",
+      "randalls",
+      "tom thumb"
+    ],
+    "preferred_brands": [
+      "buc-ee",
+      "stripes",
+      "cefco"
+    ]
+  },
+  "featured_routes": [
+    "the-three-twisted-sisters-circuit",
+    "willow-city-loop-enchanted-rock-run",
+    "blanco-river-valley-fm-165-loop",
+    "lime-creek-road-lake-travis-loop"
+  ],
+  "links": [
+    {
+      "label": "Two Wheeled Texans (TWTEX)",
+      "url": "https://www.twtex.com/forums/",
+      "group": "community"
+    },
+    {
+      "label": "Texas State Parks (TPWD)",
+      "url": "https://tpwd.texas.gov/state-parks/",
+      "group": "parks"
+    }
+  ],
+  "capabilities": {
+    "has_seasonal_closures": false,
+    "has_low_water_crossings": true
+  },
+  "providers": [
+    "txdot-drivetexas"
+  ]
+}
