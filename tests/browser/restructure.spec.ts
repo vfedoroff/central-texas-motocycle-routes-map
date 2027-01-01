@@ -78,17 +78,50 @@ test.describe('map-first UX restructure verification', () => {
     await panel.locator('.btn-zip-go').click();
     await expect(panel.locator('.inline-error')).toContainText(/Central Texas|Texas/i);
 
-    // Valid TX ZIP 78701 filters and shows distance badges without external geocoding
+    // Valid TX ZIP 78701 filters, shows distance badges, and renders routes on the map
     await zipInput.fill('78701');
     await panel.locator('.btn-zip-go').click();
     await expect(panel.locator('.chip-active-category', { hasText: 'ZIP 78701' })).toBeVisible();
     await expect(panel.locator('.badge-proximity').first()).toContainText('mi away');
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const map = (document.getElementById('map-canvas') as any)?._rideAtlasAdapter?.map;
+          let count = 0;
+          map?.eachLayer?.((layer: any) => {
+            if (layer.feature?.geometry?.type === 'LineString' && layer.options.weight < 6) count++;
+          });
+          return count;
+        }),
+      )
+      .toBeGreaterThan(0);
 
     // URL carries zip state and restores identically on reload
     await expect(page).toHaveURL(/zip=78701/);
     await page.reload();
     const reloadedPanel = page.locator(isMobile ? '.bottom-panel' : '.sidebar');
     await expect(reloadedPanel.locator('.chip-active-category', { hasText: 'ZIP 78701' })).toBeVisible();
+
+    // Typing a 5-digit ZIP slowly into the sidebar search box clears partial digits and keeps routes on map
+    await reloadedPanel.locator('.chip-active-category', { hasText: 'ZIP 78701' }).click();
+    const sidebarSearch = reloadedPanel.locator('.input-search');
+    await sidebarSearch.fill('7870');
+    await page.waitForTimeout(200);
+    await sidebarSearch.type('1');
+    await expect(reloadedPanel.locator('.chip-active-category', { hasText: 'ZIP 78701' })).toBeVisible();
+    await expect(sidebarSearch).toHaveValue('');
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const map = (document.getElementById('map-canvas') as any)?._rideAtlasAdapter?.map;
+          let count = 0;
+          map?.eachLayer?.((layer: any) => {
+            if (layer.feature?.geometry?.type === 'LineString' && layer.options.weight < 6) count++;
+          });
+          return count;
+        }),
+      )
+      .toBeGreaterThan(0);
   });
 
   test('/how-to-use-gpx/ and /alerts/ load cleanly with expected content', async ({ page }) => {

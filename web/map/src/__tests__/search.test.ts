@@ -3,6 +3,7 @@ import {
   boundsIntersect,
   defaultCatalogFilter,
   filterPlacesOverlay,
+  filterSummariesForOverview,
   filterSummariesWithLocation,
   placeGoogleMapsUrl,
   sortResultKeys,
@@ -106,6 +107,33 @@ describe('search', () => {
       { kind: 'place', id: 'overlook' },
     ]);
     expect(filterPlacesOverlay(sampleIndex, '', null, ['food'])).toEqual([]);
+  });
+
+  it('filters overview routes by userLocation/radius and savedOnly', () => {
+    const overviewIndex: CatalogIndex = {
+      schema_version: 1,
+      objects: [
+        { ...sampleIndex.objects[0], overview_url: '/data/overview/routes/sisters.geojson' },
+        { ...sampleIndex.objects[1], overview_url: '/data/overview/routes/lime-creek.geojson' },
+      ],
+    };
+    const austin: [number, number] = [-97.7426, 30.2706];
+    const vp: [number, number, number, number] = [-101, 29, -97, 31];
+    const nearFilter = { ...defaultCatalogFilter(), radiusMi: 50 as const };
+    expect(
+      filterSummariesForOverview(overviewIndex, nearFilter, vp, austin, null).map((r) => r.key.id),
+    ).toEqual(['lime-creek']);
+
+    const savedFilter = { ...defaultCatalogFilter(), savedOnly: true };
+    expect(
+      filterSummariesForOverview(
+        overviewIndex,
+        savedFilter,
+        vp,
+        null,
+        new Set(['route:sisters']),
+      ).map((r) => r.key.id),
+    ).toEqual(['sisters']);
   });
 
   it('builds Google Maps URLs using exact coordinates for vague or rural addresses', () => {

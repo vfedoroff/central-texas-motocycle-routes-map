@@ -44,7 +44,7 @@ export interface JsMapAdapter {
   locateUser: (onSuccess?: unknown, onError?: unknown) => void;
   probeGrantedLocation: () => void;
   locateUserForAlerts: () => void;
-  setUserLocation: (lat: number, lon: number, accuracy: number) => void;
+  setUserLocation: (lat: number, lon: number, accuracy: number, recenter?: boolean) => void;
   clearUserLocation: () => void;
   resize: () => void;
   destroy: () => void;

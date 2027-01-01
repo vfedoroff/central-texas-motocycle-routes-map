@@ -72,6 +72,7 @@ export function Controls(props: ControlsProps) {
     if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
     const trimmed = value.trim();
     if (/^\d{5}$/.test(trimmed)) {
+      setSearchText('');
       props.onZipSubmit(trimmed, props.radiusMi ?? 50);
       return;
     }

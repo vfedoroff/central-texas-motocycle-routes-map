@@ -264,6 +264,8 @@ export function filterSummariesForOverview(
   index: CatalogIndex,
   filter: CatalogFilter,
   vpBounds: Bounds,
+  userLocation?: Coordinate | null,
+  savedKeys?: ReadonlySet<string> | null,
 ): CatalogSummary[] {
   if (filter.kind === 'place') return [];
   const tokens = filter.query
@@ -275,10 +277,18 @@ export function filterSummariesForOverview(
   const matched = index.objects.filter((summary) => {
     if (!summary.overview_url) return false;
     if (summary.key.kind !== filter.kind) return false;
+    if (filter.savedOnly && (!savedKeys || !savedKeys.has(objectKeyStr(summary.key)))) {
+      return false;
+    }
     if (tokens.length > 0) {
       const st = summary.search_text.toLowerCase();
       for (const token of tokens) {
         if (!st.includes(token)) return false;
+      }
+    }
+    if (userLocation && filter.radiusMi !== null) {
+      if (distanceToUserMi(summary, userLocation) > filter.radiusMi) {
+        return false;
       }
     }
     if (summary.key.kind === 'route' && filter.tags.length > 0) {

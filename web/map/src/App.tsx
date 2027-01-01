@@ -54,11 +54,25 @@ import {
 } from './urlState';
 import {
   type CatalogIndex,
+  type Coordinate,
   type ObjectDetail,
   type ObjectKey,
   type RoadCondition,
   objectKeyStr,
 } from './types';
+
+function boundsForRadius(
+  [lon, lat]: Coordinate,
+  radiusMi: number,
+): [[number, number], [number, number]] {
+  const dLat = radiusMi / 69.0;
+  const cosLat = Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  const dLon = radiusMi / (69.0 * cosLat);
+  return [
+    [lon - dLon, lat - dLat],
+    [lon + dLon, lat + dLat],
+  ];
+}
 
 function urlTabFromState(st: CatalogState): UrlTab {
   if (st.panel === 'conditions') return 'alerts';
@@ -405,8 +419,12 @@ export function App({ mode = 'full' }: AppProps) {
         .then((table) => {
           const res = lookupZipInTable(parsed.zip!, table);
           if (res.ok) {
-            stateRef.current.setOrigin(res.coords, res.zip, parsed.radiusMi ?? 50);
-            mapRef.current?.setUserLocation(res.coords[1], res.coords[0], 0);
+            const radius = parsed.radiusMi ?? 50;
+            stateRef.current.setOrigin(res.coords, res.zip, radius);
+            mapRef.current?.setUserLocation(res.coords[1], res.coords[0], 0, false);
+            if (!parsed.viewport && !parsed.selection) {
+              mapRef.current?.fitBounds(boundsForRadius(res.coords, radius));
+            }
             bump();
           } else {
             setNearMeError(res.message);
@@ -821,7 +839,8 @@ export function App({ mode = 'full' }: AppProps) {
           bump();
         });
     }
-    const matching = filterSummariesForOverview(index, st.filter, st.viewportBounds);
+    const loc = st.sortByNearMe || st.filter.radiusMi !== null ? st.userLocation : null;
+    const matching = filterSummariesForOverview(index, st.filter, st.viewportBounds, loc, st.savedKeys);
     const candidates = matching.map((s) => ({
       key: s.key,
       overviewUrl: s.overview_url!,
@@ -855,7 +874,8 @@ export function App({ mode = 'full' }: AppProps) {
     // Bump filterGeneration passed to setTargetCandidates so failed entries are re-queued.
     const map = mapRef.current;
     if (!map || !index || !st.viewportBounds) return;
-    const matching = filterSummariesForOverview(index, st.filter, st.viewportBounds);
+    const loc = st.sortByNearMe || st.filter.radiusMi !== null ? st.userLocation : null;
+    const matching = filterSummariesForOverview(index, st.filter, st.viewportBounds, loc, st.savedKeys);
     const candidates = matching.map((s) => ({
       key: s.key,
       overviewUrl: s.overview_url!,
@@ -1014,8 +1034,12 @@ export function App({ mode = 'full' }: AppProps) {
           return;
         }
         setNearMeError(null);
+        if (/^\d{1,5}$/.test(st.filter.query.trim())) {
+          st.setQuery('');
+        }
         st.setOrigin(res.coords, res.zip, radius);
-        mapRef.current?.setUserLocation(res.coords[1], res.coords[0], 0);
+        mapRef.current?.setUserLocation(res.coords[1], res.coords[0], 0, false);
+        mapRef.current?.fitBounds(boundsForRadius(res.coords, radius));
         if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
         bump();
       } catch {
@@ -1146,6 +1170,9 @@ export function App({ mode = 'full' }: AppProps) {
     onZipSubmit: handleZipSubmit,
     onRadiusChange: (radius: RadiusMi) => {
       st.setRadius(radius);
+      if (st.userLocation) {
+        mapRef.current?.fitBounds(boundsForRadius(st.userLocation, radius));
+      }
       if (!isHero) syncUrlFromState(st, mapRef.current?.getCenterZoom?.() ?? null, false);
       bump();
     },
