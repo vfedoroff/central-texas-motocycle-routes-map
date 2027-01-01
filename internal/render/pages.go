@@ -562,14 +562,18 @@ func (r *Renderer) RenderRoutesIndex(
 	if pageNum > 1 {
 		canonical = fmt.Sprintf("%s/routes/page/%d/", trimmed, pageNum)
 	}
+	prevPath, nextPath := "", ""
 	prevURL, nextURL := "", ""
 	if pageNum == 2 {
-		prevURL = trimmed + "/routes/"
+		prevPath = "/routes/"
+		prevURL = trimmed + prevPath
 	} else if pageNum > 2 {
-		prevURL = fmt.Sprintf("%s/routes/page/%d/", trimmed, pageNum-1)
+		prevPath = fmt.Sprintf("/routes/page/%d/", pageNum-1)
+		prevURL = trimmed + prevPath
 	}
 	if pageNum < totalPages {
-		nextURL = fmt.Sprintf("%s/routes/page/%d/", trimmed, pageNum+1)
+		nextPath = fmt.Sprintf("/routes/page/%d/", pageNum+1)
+		nextURL = trimmed + nextPath
 	}
 	pageLinks := make([]PaginationLink, 0, totalPages)
 	for p := 1; p <= totalPages; p++ {
@@ -608,6 +612,8 @@ func (r *Renderer) RenderRoutesIndex(
 		CanonicalURL string
 		PrevURL      string
 		NextURL      string
+		PrevPath     string
+		NextPath     string
 		TotalPages   int
 		PageLinks    []PaginationLink
 		OGImageURL   string
@@ -622,6 +628,8 @@ func (r *Renderer) RenderRoutesIndex(
 		CanonicalURL: canonical,
 		PrevURL:      prevURL,
 		NextURL:      nextURL,
+		PrevPath:     prevPath,
+		NextPath:     nextPath,
 		TotalPages:   totalPages,
 		PageLinks:    pageLinks,
 		OGImageURL:   ogImageURL,
@@ -902,14 +910,18 @@ func (r *Renderer) RenderPlacesIndex(
 	if pageNum > 1 {
 		canonical = fmt.Sprintf("%s/places/page/%d/", trimmed, pageNum)
 	}
+	prevPath, nextPath := "", ""
 	prevURL, nextURL := "", ""
 	if pageNum == 2 {
-		prevURL = trimmed + "/places/"
+		prevPath = "/places/"
+		prevURL = trimmed + prevPath
 	} else if pageNum > 2 {
-		prevURL = fmt.Sprintf("%s/places/page/%d/", trimmed, pageNum-1)
+		prevPath = fmt.Sprintf("/places/page/%d/", pageNum-1)
+		prevURL = trimmed + prevPath
 	}
 	if pageNum < totalPages {
-		nextURL = fmt.Sprintf("%s/places/page/%d/", trimmed, pageNum+1)
+		nextPath = fmt.Sprintf("/places/page/%d/", pageNum+1)
+		nextURL = trimmed + nextPath
 	}
 	pageLinks := make([]PaginationLink, 0, totalPages)
 	for p := 1; p <= totalPages; p++ {
@@ -948,6 +960,8 @@ func (r *Renderer) RenderPlacesIndex(
 		CanonicalURL string
 		PrevURL      string
 		NextURL      string
+		PrevPath     string
+		NextPath     string
 		TotalPages   int
 		PageLinks    []PaginationLink
 		JSONLD       template.JS
@@ -960,6 +974,8 @@ func (r *Renderer) RenderPlacesIndex(
 		CanonicalURL: canonical,
 		PrevURL:      prevURL,
 		NextURL:      nextURL,
+		PrevPath:     prevPath,
+		NextPath:     nextPath,
 		TotalPages:   totalPages,
 		PageLinks:    pageLinks,
 		JSONLD:       template.JS(ld),

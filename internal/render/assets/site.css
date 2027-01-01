@@ -299,7 +299,7 @@ a {
 
 /* Main Sections */
 .page-main {
-  padding: 32px 0 56px;
+  padding: 32px 20px 56px;
   display: flex;
   flex-direction: column;
   gap: 40px;
@@ -3227,10 +3227,28 @@ dialog.ra-dialog[open] {
 
 .bookmarks-main {
   min-height: 60vh;
+  gap: 20px;
+}
+
+.bookmarks-main .breadcrumb {
+  margin-bottom: 0;
 }
 
 .bookmarks-header {
-  margin-bottom: 20px;
+  margin-bottom: 0;
+}
+
+.section-heading {
+  margin: 0 0 6px;
+  font-size: clamp(1.6rem, 3vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.section-subheading {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.98rem;
 }
 
 .bookmarks-toolbar {

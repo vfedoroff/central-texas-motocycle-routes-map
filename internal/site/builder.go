@@ -1283,16 +1283,25 @@ func MergeGlobal(
 		featuredCards = routeCards[:min(4, len(routeCards))]
 	}
 	var highlights []render.PlaceCategoryHighlight
-	for _, cat := range []catalog.PlaceCategory{catalog.PlaceCategoryViewpoint, catalog.PlaceCategoryFood, catalog.PlaceCategoryHistory, catalog.PlaceCategoryNature} {
-		if cnt := catCounts[cat]; cnt > 0 {
-			highlights = append(highlights, render.PlaceCategoryHighlight{
-				Label:    render.PlaceCategoryLabel(cat),
-				Count:    cnt,
-				MapURL:   fmt.Sprintf("/map/?kind=place&category=%s", cat),
-				ThumbURL: catThumb[cat],
-			})
+	for cat, cnt := range catCounts {
+		if cnt == 0 {
+			continue
 		}
+		desc := ""
+		if cat == catalog.PlaceCategoryFilm {
+			desc = "Movie & TV filming sites"
+		}
+		highlights = append(highlights, render.PlaceCategoryHighlight{
+			Label:       render.PlaceCategoryLabel(cat),
+			Description: desc,
+			Count:       cnt,
+			MapURL:      fmt.Sprintf("/map/?tab=places&pcat=%s", cat),
+			ThumbURL:    catThumb[cat],
+		})
 	}
+	slices.SortFunc(highlights, func(a, b render.PlaceCategoryHighlight) int {
+		return strings.Compare(a.Label, b.Label)
+	})
 	recentPosts := postCards[:min(3, len(postCards))]
 
 	// Alerts page.

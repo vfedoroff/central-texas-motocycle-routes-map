@@ -1205,11 +1205,13 @@ function mountDirectories() {
       if (routesRoot && routesRoot.dataset.mounted !== '1') {
         const items = objects.filter((o) => o.key.kind === 'route') as DirRouteItem[];
         routesRoot.dataset.mounted = '1';
+        routesRoot.textContent = '';
         render(<RoutesDirectoryWidget initialRoutes={items} />, routesRoot);
       }
       if (placesRoot && placesRoot.dataset.mounted !== '1') {
         const items = objects.filter((o) => o.key.kind === 'place') as DirPlaceItem[];
         placesRoot.dataset.mounted = '1';
+        placesRoot.textContent = '';
         render(<PlacesDirectoryWidget initialPlaces={items} />, placesRoot);
       }
     })

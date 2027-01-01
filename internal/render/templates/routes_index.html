@@ -75,9 +75,9 @@
         </div>
         {{if gt .TotalPages 1}}
         <nav class="pagination-nav" aria-label="Rides pagination">
-          {{if .PrevURL}}<a href="{{.PrevURL}}" class="pagination-link" rel="prev">&larr; Previous</a>{{else}}<span class="pagination-link" aria-disabled="true">&larr; Previous</span>{{end}}
+          {{if .PrevPath}}<a href="{{.PrevPath}}" class="pagination-link" rel="prev">&larr; Previous</a>{{else}}<span class="pagination-link" aria-disabled="true">&larr; Previous</span>{{end}}
           {{range .PageLinks}}<a href="{{.URL}}" class="pagination-link{{if .IsCurrent}} is-active{{end}}"{{if .IsCurrent}} aria-current="page"{{end}}>{{.Number}}</a>{{end}}
-          {{if .NextURL}}<a href="{{.NextURL}}" class="pagination-link" rel="next">Next &rarr;</a>{{else}}<span class="pagination-link" aria-disabled="true">Next &rarr;</span>{{end}}
+          {{if .NextPath}}<a href="{{.NextPath}}" class="pagination-link" rel="next">Next &rarr;</a>{{else}}<span class="pagination-link" aria-disabled="true">Next &rarr;</span>{{end}}
         </nav>
         {{end}}
         {{end}}
