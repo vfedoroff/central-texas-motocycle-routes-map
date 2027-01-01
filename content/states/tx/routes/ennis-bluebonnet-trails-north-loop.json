@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "ennis-bluebonnet-trails-north-loop",
+  "title": "Ennis Bluebonnet Trails: North Loop",
+  "summary": "The north loop of the Ennis bluebonnet trails, farm roads around Bristol that turn blue every April.",
+  "body_markdown": "Ennis, south of Dallas, is the official Bluebonnet City of Texas. The title came from the state legislature in 1997. Every April the Ennis Garden Club maps more than 40 miles of driving trails on the farm roads around town. This route is the north loop, the one the Welcome Center sends people to first. It runs through the farmland around Bristol, and Sugar Ridge Road is the best stretch.\n\nRide this in April or not at all. The trails are mapped from April 1 to 30, and the flowers usually peak in the second or third week. [Rippin](https://rippin.app/motorcycle-rides/dallas-fort-worth/) lists the Ennis trails among the classic Dallas and Fort Worth rides, with the same warning: April only, and the bloom moves around. The rest of the year these are plain farm roads, and there is no reason to ride them.\n\n**Know Before You Go**\n\n- Check the bloom report before you go. The Garden Club drives the trails every week in April and reports where the flowers are. A good road one week can be bare the next.\n- Festival weekend in mid April is slow. Cars stop in the road for photos. A weekday morning is better.\n- The fields are private farmland. Stay on the road and use the pullouts. Do not cross fences for a photo.\n- Maps are free at the Ennis Welcome Center, 201 NW Main Street. Fuel and food are in Ennis.",
+  "tags": [
+    "paved",
+    "must-ride",
+    "seasonal",
+    "wildflowers"
+  ],
+  "sources": [
+    {
+      "title": "Rippin' — Dallas-Fort Worth Motorcycle Rides (Ennis Bluebonnet Trails)",
+      "url": "http://rippin.app/motorcycle-rides/dallas-fort-worth/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "The Best Bluebonnet Trails in Ennis, Texas (North Trail, Sugar Ridge Road)",
+      "url": "https://verybestoftexas.com/ennis/the-best-bluebonnet-trails-in-ennis-texas/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Ennis Bluebonnet Trails guide (official trail, April peak)",
+      "url": "https://waxahachietinyhome.com/bluebonnets-and-wildflowers/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "color": "#65A30D",
+  "distance_mi": 21.3,
+  "waypoints": [
+    "Sugar Ridge Road",
+    "Crisp",
+    "Bristol",
+    "Stacks Road"
+  ],
+  "via": "FM 813 -> FM 660 -> Union Hill Rd -> Stacks Rd -> Sugar Ridge Rd",
+  "geometry_path": "content/states/tx/geometry/routes/ennis-bluebonnet-trails-north-loop.geojson",
+  "route_type": "loop",
+  "navigation_junctions": [],
+  "stops": []
+}

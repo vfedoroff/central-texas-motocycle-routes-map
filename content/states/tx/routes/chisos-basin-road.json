@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "body_markdown": "The Chisos Basin Road is only 6 miles long, but it is the only way into the Chisos Mountains. [Rider lists keep naming it](https://scenic.app/the-best-motorcycle-roads-in-texas-top-10-routes/) even though it is short. The climb is the point.\n\nThe road leaves the main park road at Basin Junction, west of Panther Junction. It climbs more than 2,000 feet above the desert floor, with grades up to 15 percent and tight switchbacks near the top. At the end is the Chisos Basin, at about 5,400 feet. There is a visitor center, a lodge, a campground and a small store. On a hot day the Basin is much cooler than the desert below. The [Ross Maxwell Scenic Drive](/routes/ross-maxwell-scenic-drive/) starts from the same main park road, so the two rides fit in one day.\n\n**Know Before You Go**\n\n- You need a park pass. Check current prices on the [NPS Big Bend fees page](https://www.nps.gov/bibe/planyourvisit/fees.htm).\n- There is no fuel in the Basin. Fuel is at Panther Junction and Rio Grande Village.\n- The speed limit in the park is 45 mph, and this road is slower than that in places. Watch for deer and javelina.\n- Trailers over 20 feet and RVs over 24 feet are not recommended on this road. On a motorcycle, the switchbacks are the fun part.",
+  "tags": [
+    "paved",
+    "must-ride",
+    "state-park",
+    "desert"
+  ],
+  "sources": [
+    {
+      "title": "The Best Motorcycle Roads in Texas: Top 10 Routes — Scenic",
+      "url": "https://scenic.app/the-best-motorcycle-roads-in-texas-top-10-routes/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Paved Roads — Big Bend National Park, National Park Service",
+      "url": "https://www.nps.gov/bibe/planyourvisit/paved-roads.htm",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "navigation_junctions": [],
+  "stops": [],
+  "id": "chisos-basin-road",
+  "title": "Chisos Basin Road",
+  "summary": "Six steep miles from Basin Junction up to the Chisos Basin, the only road into the Chisos Mountains in Big Bend National Park.",
+  "color": "#0369A1",
+  "distance_mi": 6.3,
+  "waypoints": [
+    "Basin Junction",
+    "Chisos Basin"
+  ],
+  "via": "Chisos Basin Road",
+  "geometry_path": "content/states/tx/geometry/routes/chisos-basin-road.geojson",
+  "route_type": "corridor"
+}

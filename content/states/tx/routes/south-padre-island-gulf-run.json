@@ -1,0 +1,51 @@
+{
+  "author_note": null,
+  "body_markdown": "[Riders Share's McAllen guide](https://www.riders-share.com/blog/article/motorcycle-riding-in-mcallen-tx) calls the Gulf run to South Padre Island the signature local ride. This route is the island part of it. It starts in Port Isabel on TX 100 and crosses Laguna Madre on the Queen Isabella Causeway, a bridge about 2.4 miles long. It is the only road to the island.\n\nOn the island the road becomes Park Road 100. It runs north through the town of South Padre Island, past the hotels and bars, and then the buildings thin out. The last miles run between the Gulf and Laguna Madre, with dunes on both sides. Then the pavement just ends, in the sand near the Padre Island National Seashore.\n\nSay it plainly: this road is flat and mostly straight. There are no curves to speak of. You ride it for the water on both sides, the causeway, and the strange feeling of a road that runs out of island. The route is about 15 miles one way, and you ride back the same way you came.\n\n**Know Before You Go**\n\n- The north end is a dead end. There is no way off the island except back over the causeway.\n- Sand blows across the north end of Park Road 100. Crews clear it with loaders, but expect sand on the pavement.\n- Town traffic is heavy on summer weekends and spring break. The quiet part of the road starts north of town.\n- Fuel and food are in Port Isabel and in town. There is nothing at the north end.",
+  "color": "#DC2626",
+  "distance_mi": 14.6,
+  "geometry_path": "content/states/tx/geometry/routes/south-padre-island-gulf-run.geojson",
+  "id": "south-padre-island-gulf-run",
+  "navigation_junctions": [],
+  "photos": [],
+  "related": [],
+  "route_type": "corridor",
+  "schema_version": 1,
+  "sources": [
+    {
+      "accessed_on": "2026-12-31",
+      "title": "Motorcycle Riding in McAllen: Best Rides, Routes, and Clubs — Riders Share",
+      "url": "https://www.riders-share.com/blog/article/motorcycle-riding-in-mcallen-tx"
+    },
+    {
+      "accessed_on": "2026-12-31",
+      "title": "Texas Park Road 100 — Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Texas_Park_Road_100"
+    },
+    {
+      "accessed_on": "2026-12-31",
+      "title": "Explore South Padre Island with a Drive up State Park Road 100 — Texas Highways",
+      "url": "https://texashighways.com/outdoors/water/explore-south-padre-island-with-a-drive-up-state-park-road-100/"
+    },
+    {
+      "accessed_on": "2026-12-31",
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/"
+    }
+  ],
+  "stops": [],
+  "summary": "Port Isabel across the Queen Isabella Causeway and north on Park Road 100 to where the pavement ends, Gulf on one side and Laguna Madre on the other.",
+  "tags": [
+    "paved",
+    "must-ride",
+    "coast"
+  ],
+  "title": "South Padre Island Gulf Run: Port Isabel to the End of the Road",
+  "updated_on": "2026-12-31",
+  "via": "TX 100 -> Queen Isabella Causeway -> PR 100",
+  "waypoints": [
+    "Port Isabel",
+    "Queen Isabella Causeway",
+    "South Padre Island",
+    "End of Park Road 100"
+  ]
+}

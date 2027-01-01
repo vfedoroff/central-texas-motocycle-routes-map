@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "tx-21-piney-woods-crockett-to-milam",
+  "title": "TX 21 Piney Woods: Crockett to Milam",
+  "summary": "TX 21 follows the old El Camino Real east from Crockett through Nacogdoches to Milam, through pine forest the whole way.",
+  "body_markdown": "This is the east end of TX 21, from Crockett to the TX 87 junction below Milam. It is 114 miles. The road follows the old El Camino Real de los Tejas, the Spanish road that ran from Louisiana across Texas. The [Texas Historical Commission](https://thc.texas.gov/blog/camino-real-celebrating-300-years-texas-history) puts the northeast part of that road right here, on modern TX 21 through Crockett, Alto and Nacogdoches.\n\nEast of Crockett the road enters the Davy Crockett National Forest. Mission Tejas State Park is near Weches, just off the road. Then comes Alto, with the Caddo Mounds site nearby, and then Nacogdoches. This route goes through Nacogdoches on the business route and Main Street, not around it on the loop. Nacogdoches is the oldest town in Texas, and it is the natural lunch stop.\n\nEast of Nacogdoches the pines stay, the towns get smaller, and San Augustine is the last real stop. The route ends where TX 21 meets TX 87. Milam is a few miles north on TX 87. [Rippin's Texas list](https://rippin.app/states/texas/best-motorcycle-roads/) names TX 21 for the Crockett to Nacogdoches stretch: tall pines, rolling road, a very different Texas from the Hill Country.\n\n**Know Before You Go**\n\n- This is a long route. Fuel is in Crockett, Alto, Nacogdoches and San Augustine. Do not count on much east of San Augustine.\n- Watch for log trucks and deer.\n- In the shade, wet leaves and pine needles can be slick.",
+  "tags": [
+    "paved",
+    "must-ride",
+    "piney-woods"
+  ],
+  "sources": [
+    {
+      "title": "Rippin' — Best Motorcycle Roads in Texas: 15 Rides Worth It",
+      "url": "https://rippin.app/states/texas/best-motorcycle-roads/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Texas Historical Commission — Camino Real: Celebrating 300 Years of Texas History",
+      "url": "https://thc.texas.gov/blog/camino-real-celebrating-300-years-texas-history",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Texas State Highway 21 — Wikipedia (length, junctions, business route)",
+      "url": "http://en.wikipedia.org/wiki/Texas_State_Highway_21",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "fm-315-chandler-to-palestine"
+    },
+    {
+      "kind": "route",
+      "id": "fm-768-rusk-to-jacksonville"
+    }
+  ],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "color": "#A65628",
+  "distance_mi": 113.8,
+  "waypoints": [
+    "Crockett",
+    "Alto",
+    "Nacogdoches",
+    "San Augustine",
+    "Milam"
+  ],
+  "via": "TX 21 East",
+  "geometry_path": "content/states/tx/geometry/routes/tx-21-piney-woods-crockett-to-milam.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

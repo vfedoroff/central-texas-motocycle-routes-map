@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "palo-duro-canyon-park-road-5",
+  "title": "Palo Duro Canyon: Park Road 5",
+  "summary": "Park Road 5 drops from the rim of Palo Duro Canyon to the floor and loops back, about 16 miles inside the state park.",
+  "body_markdown": "Palo Duro is the second biggest canyon in the country. From the flat plains south of Amarillo you would not guess it is there. Park Road 5 starts at the park entrance east of the town of Canyon, runs along the rim, then drops about 500 feet in switchbacks to the canyon floor.\n\nAt the bottom the road follows the river between red and orange walls. It crosses the water six times on low crossings. The loop in this route goes to the far end of the park road and comes back to the entrance. [Rippin](https://rippin.app/states/texas/best-motorcycle-roads/) names Park Road 5 one of the best motorcycle roads in Texas, and [Scenic](https://scenic.app/the-best-motorcycle-roads-in-texas-top-10-routes/) puts a Palo Duro loop in its Texas top ten. The TX 207 route in this atlas crosses the same canyon country further east.\n\n**Know Before You Go**\n\n- The park charges entry. Check current fees and gate hours on the [TPWD Palo Duro Canyon fees page](https://tpwd.texas.gov/state-parks/palo-duro-canyon/fees-facilities).\n- The low water crossings flood after rain. Do not ride through moving water. Check park alerts before you go.\n- The canyon floor gets very hot in summer. Spring and fall are the good seasons.\n- There is no fuel in the park. Canyon and Amarillo are the fuel stops.",
+  "tags": [
+    "paved",
+    "must-ride",
+    "state-park"
+  ],
+  "sources": [
+    {
+      "title": "Rippin' — Best Motorcycle Roads in Texas (Palo Duro Canyon State Park, Park Road 5)",
+      "url": "https://rippin.app/states/texas/best-motorcycle-roads/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Scenic — The Best Motorcycle Roads in Texas: Top 10 Routes (Palo Duro Canyon Loop)",
+      "url": "https://scenic.app/the-best-motorcycle-roads-in-texas-top-10-routes/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "TrekTexas — Palo Duro Canyon State Park (entry fee, park road)",
+      "url": "https://trektexas.com/palo-duro-canyon-state-park/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "tx-207-claude-to-silverton"
+    },
+    {
+      "kind": "route",
+      "id": "route-66-amarillo-to-adrian"
+    }
+  ],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "color": "#0284C7",
+  "distance_mi": 15.7,
+  "waypoints": [
+    "Park entrance",
+    "Canyon rim",
+    "Canyon floor",
+    "Far end of Park Road 5"
+  ],
+  "via": "Park Road 5",
+  "geometry_path": "content/states/tx/geometry/routes/palo-duro-canyon-park-road-5.geojson",
+  "route_type": "loop",
+  "navigation_junctions": [],
+  "stops": []
+}

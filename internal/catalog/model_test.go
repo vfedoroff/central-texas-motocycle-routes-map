@@ -98,8 +98,8 @@ func TestRealRepositoryCatalogAndConfigs(t *testing.T) {
 	if len(loadDiags) > 0 {
 		t.Fatalf("unexpected load diagnostics: %+v", loadDiags)
 	}
-	if len(catalog.Objects) != 280 {
-		t.Fatalf("expected 280 catalog objects, got %d", len(catalog.Objects))
+	if len(catalog.Objects) != 296 {
+		t.Fatalf("expected 296 catalog objects, got %d", len(catalog.Objects))
 	}
 
 	valDiags := Validate(catalog)

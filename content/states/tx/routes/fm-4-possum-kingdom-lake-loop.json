@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "fm-4-possum-kingdom-lake-loop",
+  "title": "FM 4 & Possum Kingdom Lake Loop",
+  "summary": "A loop from Granbury on FM 4 through Lipan, Santo and Palo Pinto to Possum Kingdom Lake, back through Strawn and Mingus.",
+  "body_markdown": "Start in Granbury and take FM 4 northwest through Lipan and Santo. Past Santo the road climbs into the Palo Pinto Mountains. This is the part riders come for. The Honda Sport Touring Association named the Palo Pinto to Granbury section [one of the top ten roads in Texas](https://en.wikipedia.org/wiki/Farm_to_Market_Road_4) for riding and scenery.\n\nNorth of Palo Pinto, FM 4 meets TX 254. Go west on TX 254, then north on TX 16 to FM 2353. FM 2353 runs south along the east side of Possum Kingdom Lake, past the overlook above the dam, and meets TX 16 again south of the lake. From there the loop goes south through Brad and Strawn, east on TX 108 through Mingus, then FM 1188 and FM 1189 back to Lipan and Granbury. [Rippin' lists FM 4 and the Possum Kingdom Lake loop](http://rippin.app/motorcycle-rides/dallas-fort-worth/) as the first two rides west of Fort Worth.\n\n**Know Before You Go**\n\n- Fuel is in the towns. Do not leave Granbury or Strawn on a low tank.\n- Gravel trucks use FM 4. Watch for loose gravel in the corners.\n- Weekend traffic is heavier near the lake.",
+  "color": "#0E7490",
+  "distance_mi": 171.5,
+  "waypoints": [
+    "Granbury",
+    "Lipan",
+    "Santo",
+    "Lone Camp",
+    "Palo Pinto",
+    "Possum Kingdom Lake",
+    "Brad",
+    "Strawn",
+    "Mingus",
+    "Morgan Mill"
+  ],
+  "via": "FM 4 -> TX 254 -> TX 16 -> FM 2353 -> TX 16 -> TX 108 -> FM 1188 -> FM 1189 -> FM 4",
+  "geometry_path": "content/states/tx/geometry/routes/fm-4-possum-kingdom-lake-loop.geojson",
+  "route_type": "loop",
+  "tags": [
+    "paved",
+    "must-ride"
+  ],
+  "sources": [
+    {
+      "title": "Rippin' — Dallas-Fort Worth motorcycle rides",
+      "url": "http://rippin.app/motorcycle-rides/dallas-fort-worth/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "MotorcycleRoads — The Possum Kingdom Lake Ride",
+      "url": "https://www.motorcycleroads.com/motorcycle-roads/texas/the-possum-kingdom-lake-ride",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "JadoMoto — Texas metro day rides",
+      "url": "https://www.jadomoto.com/blogs/guides/texas-metro-day-rides-overview",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Farm to Market Road 4 — reference",
+      "url": "https://en.wikipedia.org/wiki/Farm_to_Market_Road_4",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "navigation_junctions": [],
+  "stops": []
+}

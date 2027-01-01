@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "id": "jefferson-caddo-lake-loop",
+  "title": "Jefferson & Caddo Lake Loop",
+  "summary": "Bayou-country loop from historic Jefferson to Karnack and the Caddo Lake shore.",
+  "body_markdown": "Jefferson was once a busy river port. Now it is a small historic town with old buildings, restaurants and a bayou at the end of the street. [Rider Magazine](https://ridermagazine.com/texas-motorcycle-rides-the-texas-forest-trail/) sends its Texas Forest Trail through here on the way to Caddo Lake, the only natural lake in Texas. [Motorcycle Man](https://motorcycle-man.com/rides/east-texas-piney-woods-caddo-lake-a-motorcycle-ride-to-jefferson/) names the ride to Jefferson in its best Texas list.\n\nRide east out of Jefferson on FM 134. The road runs through pine woods and farmland to Karnack, on the shore of Caddo Lake. The Caddo Lake National Wildlife Refuge entrance is in Karnack, at Spur 449. From Karnack, SH 43 turns north. If you want to see the lake itself, turn east on FM 2198. It leads to Caddo Lake State Park and dead-ends in the village of Uncertain. Come back the same way.\n\nSH 43 meets SH 49 north of the lake. Turn west and SH 49 brings you back to Jefferson. Coming from the west instead? FM 729 runs along the north side of Lake O' the Pines and ends at SH 49, a few miles west of Jefferson.\n\n**Know Before You Go**\n\n- Fuel and food are in Jefferson. Karnack has little. Plan your stop in town.\n- Wet leaves and pine needles make shaded corners slick.\n- Caddo Lake State Park charges an entry fee. Check current fees on the [TPWD Caddo Lake fees page](https://tpwd.texas.gov/state-parks/caddo-lake/fees-facilities). The FM 2198 side trip is about 5 miles each way.\n- This is slow country. Expect farm traffic and deer near the tree line.",
+  "tags": [
+    "paved",
+    "must-ride",
+    "piney-woods"
+  ],
+  "sources": [
+    {
+      "title": "Rider Magazine, Texas Motorcycle Rides: The Texas Forest Trail",
+      "url": "https://ridermagazine.com/texas-motorcycle-rides-the-texas-forest-trail/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Motorcycle Man, East Texas Motorcycle Ride: Caddo Lake & Jefferson",
+      "url": "https://motorcycle-man.com/rides/east-texas-piney-woods-caddo-lake-a-motorcycle-ride-to-jefferson/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Texas Parks & Wildlife, Caddo Lake Loop",
+      "url": "https://tpwd.texas.gov/huntwild/wildlife/wildlife-trails/ppwe/caddo-lake-loop",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap road geometry via OSRM, pins sampled from OSM FM 134 / TX 43 / TX 49 ways",
+      "url": "https://router.project-osrm.org/route/v1/driving/-94.3458351,32.7583261;-94.2844358,32.7337236;-94.2136026,32.6906878;-94.1698483,32.6669494;-94.1833345,32.6800182;-94.1875059,32.7377885;-94.2049016,32.8064814;-94.276909,32.7964661;-94.3425394,32.767694;-94.3458351,32.7583261?overview=full&geometries=geojson&steps=true",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "color": "#0369A1",
+  "distance_mi": 37.8,
+  "waypoints": [
+    "Jefferson",
+    "Karnack",
+    "Caddo Lake",
+    "SH 49"
+  ],
+  "via": "Jefferson -> FM 134 East -> Karnack -> SH 43 North -> SH 49 West -> Jefferson",
+  "geometry_path": "content/states/tx/geometry/routes/jefferson-caddo-lake-loop.geojson",
+  "route_type": "loop",
+  "navigation_junctions": [],
+  "stops": []
+}

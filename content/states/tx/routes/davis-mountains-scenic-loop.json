@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "body_markdown": "This is a 75-mile loop that starts and ends in Fort Davis. [Rider lists name it again and again](https://rippin.app/states/texas/best-motorcycle-roads/) as one of the best roads in Texas. It is easy to see why. The road stays between 5,000 and 6,000 feet, so the air is cool when the rest of Texas is hot.\n\nFrom Fort Davis, TX 118 climbs northwest past Davis Mountains State Park. About 16 miles out, Spur 78 turns off to the McDonald Observatory. That side road climbs to 6,791 feet. It is the highest paved highway in Texas. The loop itself stays on TX 118, then turns south on TX 166. That half is open grassland and long empty miles, with Sawtooth Mountain on your left. TX 166 ends at TX 17, and TX 17 takes you back into Fort Davis.\n\n**Know Before You Go**\n\n- Fort Davis is the only town on the loop. Get fuel there. There is none on the road.\n- Cell service is weak to none in the mountains. Download your map before you start.\n- Most of the land beside the road is private ranch land. Stay on the highway and at the signed stops.\n- The observatory visitor center is not open every day. Check the hours if you plan to stop.",
+  "tags": [
+    "paved",
+    "must-ride",
+    "desert"
+  ],
+  "sources": [
+    {
+      "title": "Best Motorcycle Roads in Texas — Rippin'",
+      "url": "https://rippin.app/states/texas/best-motorcycle-roads/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Davis Mountains Scenic Loop — Texas Highways",
+      "url": "https://texashighways.com/outdoors/parks/postcards-davis-mountains-scenic-loop/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "navigation_junctions": [],
+  "stops": [],
+  "id": "davis-mountains-scenic-loop",
+  "title": "Davis Mountains Scenic Loop",
+  "summary": "A 75-mile loop from Fort Davis on TX 118 and TX 166, past Davis Mountains State Park and the McDonald Observatory turnoff.",
+  "color": "#B91C1C",
+  "distance_mi": 74.8,
+  "waypoints": [
+    "Fort Davis",
+    "McDonald Observatory turnoff",
+    "TX 166 junction",
+    "Fort Davis"
+  ],
+  "via": "TX 118 and TX 166",
+  "geometry_path": "content/states/tx/geometry/routes/davis-mountains-scenic-loop.geojson",
+  "route_type": "loop"
+}

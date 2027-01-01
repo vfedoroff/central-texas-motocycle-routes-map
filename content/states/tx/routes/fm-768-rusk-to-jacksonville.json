@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "fm-768-rusk-to-jacksonville",
+  "title": "FM 768: Rusk to Jacksonville",
+  "summary": "FM 768 is 16 miles of tight curves between Rusk and Jacksonville, through Gallatin.",
+  "body_markdown": "FM 768 runs from US 84 in Rusk to US 69 in Jacksonville. It is only 16 miles, but none of it is straight for long. The road bends back and forth through the trees, up and down small hills, with Gallatin about halfway.\n\n[Rider Magazine](https://ridermagazine.com/texas-motorcycle-rides-the-texas-forest-trail/) says locals call FM 768 the \"Queen of Motorcycle Roads.\" The magazine rode it as part of the Texas Forest Trail and warned about tight direction changes, close trees and road surfaces that change from turn to turn. That was in 2008, so check the surface as you go. The shape of the road has not changed.\n\nOne thing to know in Gallatin: FM 768 breaks there. The two halves meet FM 22 at different points, so follow the signs through town for a short stretch and pick FM 768 up again on the other side.\n\n**Know Before You Go**\n\n- Fuel and food are in Rusk and Jacksonville. Gallatin is just a crossroads.\n- Expect gravel or mud in some turns, mainly after rain.\n- This is a short road. It works best as part of a longer East Texas day.",
+  "tags": [
+    "paved",
+    "must-ride",
+    "piney-woods"
+  ],
+  "sources": [
+    {
+      "title": "Rider Magazine — Texas Motorcycle Rides: The Texas Forest Trail",
+      "url": "https://ridermagazine.com/texas-motorcycle-rides-the-texas-forest-trail/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "TxDOT highway designation file, FM 768",
+      "url": "https://www.dot.state.tx.us/tpp/hwy/fm0500/fm0768.htm",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "fm-315-chandler-to-palestine"
+    },
+    {
+      "kind": "route",
+      "id": "tx-21-piney-woods-crockett-to-milam"
+    }
+  ],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "color": "#E41A1C",
+  "distance_mi": 16.2,
+  "waypoints": [
+    "Rusk",
+    "Gallatin",
+    "Jacksonville"
+  ],
+  "via": "FM 768 North",
+  "geometry_path": "content/states/tx/geometry/routes/fm-768-rusk-to-jacksonville.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}
