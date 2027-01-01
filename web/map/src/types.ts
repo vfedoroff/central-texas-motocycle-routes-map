@@ -218,6 +218,9 @@ export interface CatalogSummary {
   estimated_ride_time_min?: number | null;
   route_type?: RouteType | null;
   start_label?: string | null;
+  state?: string | null;
+  states?: string[];
+  region?: string | null;
   overview_url?: string | null;
   detail_url?: string | null;
   geometry_url?: string | null;
@@ -300,6 +303,9 @@ export interface ObjectDetail {
   geometry_url?: string | null;
   gpx_url?: string | null;
   gpx_route_url?: string | null;
+  state?: string | null;
+  states?: string[];
+  region?: string | null;
 }
 
 export interface CatalogConfig {

@@ -28,13 +28,16 @@ export function isValidZipFormat(raw: string): boolean {
   return /^\d{5}$/.test(raw.trim());
 }
 
-export async function loadTexasZipTable(): Promise<ZipTable> {
+export async function loadZipTable(): Promise<ZipTable> {
   if (zipTableCache) return zipTableCache;
   if (!zipTablePromise) {
-    zipTablePromise = fetch('/data/tx-zips.json')
+    zipTablePromise = fetch('/data/zips.json')
       .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<ZipTable>;
+        if (res.ok) return res.json() as Promise<ZipTable>;
+        return fetch('/data/tx-zips.json').then((fallback) => {
+          if (!fallback.ok) throw new Error(`HTTP ${fallback.status}`);
+          return fallback.json() as Promise<ZipTable>;
+        });
       })
       .then((table) => {
         zipTableCache = table;
@@ -48,27 +51,44 @@ export async function loadTexasZipTable(): Promise<ZipTable> {
   return zipTablePromise;
 }
 
+export const loadTexasZipTable = loadZipTable;
+
 export type ZipLookupResult =
   | { ok: true; zip: string; coords: Coordinate }
-  | { ok: false; code: 'invalid_format' | 'outside_texas'; zip: string; message: string };
+  | {
+      ok: false;
+      code: 'invalid_format' | 'outside_texas' | 'outside_coverage';
+      zip: string;
+      message: string;
+    };
 
-export function lookupZipInTable(rawZip: string, table: ZipTable): ZipLookupResult {
+export function lookupZipInTable(
+  rawZip: string,
+  table: ZipTable,
+  regionLabel?: string,
+): ZipLookupResult {
   const zip = rawZip.trim();
+  const isDefaultTX = !regionLabel;
+  const label = regionLabel ?? 'Central Texas';
   if (!isValidZipFormat(zip)) {
     return {
       ok: false,
       code: 'invalid_format',
       zip,
-      message: 'Enter a 5-digit Texas ZIP code (for example, 78701).',
+      message: isDefaultTX
+        ? 'Enter a 5-digit Texas ZIP code (for example, 78701).'
+        : `Enter a 5-digit ZIP code within ${label}.`,
     };
   }
   const coords = table[zip];
   if (!coords || coords.length < 2) {
     return {
       ok: false,
-      code: 'outside_texas',
+      code: isDefaultTX ? 'outside_texas' : 'outside_coverage',
       zip,
-      message: `Ride Atlas covers Central Texas — ZIP ${zip} is outside Texas. Try a Texas ZIP like 78701 or explore the Central Texas map.`,
+      message: isDefaultTX
+        ? `Ride Atlas covers Central Texas — ZIP ${zip} is outside Texas. Try a Texas ZIP like 78701 or explore the Central Texas map.`
+        : `Ride Atlas currently covers ${label} — ZIP ${zip} is outside our mapped area.`,
     };
   }
   return { ok: true, zip, coords };

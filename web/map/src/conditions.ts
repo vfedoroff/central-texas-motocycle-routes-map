@@ -154,10 +154,12 @@ export function displaySourceLabel(alert: RoadCondition): string {
   return isCuratedAlert(alert) ? 'Curated source' : TXDOT_SOURCE_LABEL;
 }
 
-export function displaySourceUrl(alert: RoadCondition): string | null {
+export function displaySourceUrl(alert: RoadCondition, fallbackUrl?: string | null): string | null {
   const trimmed = alert.source_url?.trim();
   if (trimmed && trimmed.startsWith('https://')) return trimmed;
-  return isCuratedAlert(alert) ? null : TXDOT_SOURCE_URL;
+  if (isCuratedAlert(alert)) return null;
+  if (fallbackUrl && fallbackUrl.startsWith('https://')) return fallbackUrl;
+  return TXDOT_SOURCE_URL;
 }
 
 export function displayDatesSuffix(alert: RoadCondition): string {

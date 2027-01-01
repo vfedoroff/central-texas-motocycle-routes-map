@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   COUNTY_CONDITION_SOURCES,
   MAX_LISTED_ALERTS,
@@ -14,6 +14,7 @@ import {
   matchedRouteIdsForAlert,
   sortAlerts,
 } from '../conditions';
+import { conditionSourcesFromStates, loadStatesManifest, type StatesManifest } from '../states';
 import type { ConditionsFilter } from '../state';
 import type { CatalogIndex, Coordinate, RoadCondition } from '../types';
 
@@ -60,7 +61,32 @@ export function ConditionsPanel(props: ConditionsPanelProps) {
   const [preferSeverity, setPreferSeverity] = useState(false);
   const [shareStatus, setShareStatus] = useState('');
   const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null);
+  const [statesManifest, setStatesManifest] = useState<StatesManifest | null>(null);
   const manualRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadStatesManifest().then((m) => {
+      if (active && m) setStatesManifest(m);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const sourceGroups = useMemo(() => {
+    const parsed = conditionSourcesFromStates(statesManifest);
+    if (parsed.stateRegional.length > 0 || parsed.county.length > 0) {
+      const groups: Array<[string, typeof STATE_CONDITION_SOURCES]> = [];
+      if (parsed.stateRegional.length > 0) groups.push(['State & Regional', parsed.stateRegional]);
+      if (parsed.county.length > 0) groups.push([parsed.countyHeading, parsed.county]);
+      return groups;
+    }
+    return [
+      ['State & Regional', STATE_CONDITION_SOURCES],
+      ['Hill Country Counties', COUNTY_CONDITION_SOURCES],
+    ] as Array<[string, typeof STATE_CONDITION_SOURCES]>;
+  }, [statesManifest]);
 
   const sortByNearest = Boolean(userLocation) && !preferSeverity;
 
@@ -354,12 +380,7 @@ export function ConditionsPanel(props: ConditionsPanelProps) {
 
       <div class="conditions-sources">
         <h3 class="conditions-sources-heading">Sources</h3>
-        {(
-          [
-            ['State & Regional', STATE_CONDITION_SOURCES],
-            ['Hill Country Counties', COUNTY_CONDITION_SOURCES],
-          ] as const
-        ).map(([groupTitle, entries]) => (
+        {sourceGroups.map(([groupTitle, entries]) => (
           <div key={groupTitle}>
             <h4 class="conditions-sources-subheading">{groupTitle}</h4>
             <ul class="conditions-sources-list">

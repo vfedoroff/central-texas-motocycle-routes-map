@@ -1169,7 +1169,12 @@ func MergeGlobal(
 		routeCards = append(routeCards, card)
 		routeThumbs[s.Key.ID] = card.CardImageURL
 	}
-	routesDirJSON := render.SerializeInlineJSON(filterSummaries(allSummaries, model.ObjectKindRoute))
+	routesDirSummaries := filterSummaries(allSummaries, model.ObjectKindRoute)
+	for i := range routesDirSummaries {
+		routesDirSummaries[i].Title = render.StripMarkdownInline(routesDirSummaries[i].Title)
+		routesDirSummaries[i].SearchText = render.StripMarkdownInline(routesDirSummaries[i].SearchText)
+	}
+	routesDirJSON := render.SerializeInlineJSON(routesDirSummaries)
 	firstRouteOG := ""
 	if len(routeCards) > 0 {
 		firstRouteOG = fmt.Sprintf("%s/social/routes/%s", baseURL, allRoutePreviews[routeCards[0].ID].OGFilename)
@@ -1215,7 +1220,12 @@ func MergeGlobal(
 			MapURL: fmt.Sprintf("/map/?kind=place&id=%s", s.Key.ID), ThumbURL: thumb,
 		})
 	}
-	placesDirJSON := render.SerializeInlineJSON(filterSummaries(allSummaries, model.ObjectKindPlace))
+	placesDirSummaries := filterSummaries(allSummaries, model.ObjectKindPlace)
+	for i := range placesDirSummaries {
+		placesDirSummaries[i].Title = render.StripMarkdownInline(placesDirSummaries[i].Title)
+		placesDirSummaries[i].SearchText = render.StripMarkdownInline(placesDirSummaries[i].SearchText)
+	}
+	placesDirJSON := render.SerializeInlineJSON(placesDirSummaries)
 	totalPages := max(1, (len(allPlaceCards)+render.PlacesPerPage-1)/render.PlacesPerPage)
 	var placePageSitemap []render.SitemapEntry
 	for p := 1; p <= totalPages; p++ {

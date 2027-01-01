@@ -85,14 +85,15 @@ async function main() {
   process.on('SIGINT', () => shutdown(0));
   process.on('SIGTERM', () => shutdown(0));
 
-  console.log(`Starting ride-atlas-api on http://127.0.0.1:${apiPort} (ENGAGEMENT_BACKEND=${engagementBackend})...`);
-  apiChild = spawn('cargo', ['run', '-p', 'ride-atlas-api'], {
+  console.log(`Starting ride-atlas-api (Go) on http://127.0.0.1:${apiPort} (ENGAGEMENT_BACKEND=${engagementBackend})...`);
+  apiChild = spawn(process.env.GO || 'go', ['run', './cmd/api'], {
     cwd: repoRoot,
     detached: process.platform !== 'win32',
     stdio: 'inherit',
     env: {
       ...process.env,
       PORT: String(apiPort),
+      CONTENT_ROOT: repoRoot,
       ENGAGEMENT_BACKEND: engagementBackend,
       CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${webPort},http://localhost:${webPort}`,
     },

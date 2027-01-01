@@ -560,10 +560,10 @@ test.describe('object selection and details', () => {
     await expect(panel.locator('.share-status')).toBeEmpty();
   });
 
-  test('shared page retains preview without JavaScript', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
+  test('shared page retains preview without JavaScript', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
     const page = await context.newPage();
-    await page.goto('http://127.0.0.1:8000/routes/triangle/');
+    await page.goto('/routes/triangle/');
     const preview = page.locator('.route-preview');
     await expect(preview).toBeVisible();
     await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);

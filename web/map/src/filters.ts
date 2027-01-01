@@ -77,6 +77,7 @@ export interface UnifiedRouteCriteria {
   surface?: SurfaceFilter | null;
   origin?: Coordinate | null;
   radiusMi?: RadiusMi | null;
+  state?: string | null;
 }
 
 export interface UnifiedPlaceCriteria {
@@ -85,6 +86,7 @@ export interface UnifiedPlaceCriteria {
   town?: string | null;
   origin?: Coordinate | null;
   radiusMi?: RadiusMi | null;
+  state?: string | null;
 }
 
 export function summaryDistanceMi(
@@ -124,6 +126,12 @@ export function filterRoutes(
     if (criteria.surface) {
       if (deriveSurfaceKind(r) !== criteria.surface) return false;
     }
+    if (criteria.state) {
+      const target = criteria.state.toLowerCase();
+      const primary = (r.state ?? '').toLowerCase();
+      const list = (r.states ?? []).map((s) => s.toLowerCase());
+      if (primary !== target && !list.includes(target)) return false;
+    }
     if (criteria.origin && criteria.radiusMi) {
       if (summaryDistanceMi(r, criteria.origin) > criteria.radiusMi) return false;
     }
@@ -151,6 +159,12 @@ export function filterPlaces(
     if (criteria.town) {
       const t = (p.town ?? normalizePlaceTown(p.address) ?? '').toLowerCase();
       if (t !== criteria.town.toLowerCase()) return false;
+    }
+    if (criteria.state) {
+      const target = criteria.state.toLowerCase();
+      const primary = (p.state ?? '').toLowerCase();
+      const list = (p.states ?? []).map((s) => s.toLowerCase());
+      if (primary !== target && !list.includes(target)) return false;
     }
     if (criteria.origin && criteria.radiusMi) {
       if (summaryDistanceMi(p, criteria.origin) > criteria.radiusMi) return false;

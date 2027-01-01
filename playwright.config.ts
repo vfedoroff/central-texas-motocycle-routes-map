@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const previewPort = process.env.PREVIEW_PORT || '8000';
+const previewBaseURL = `http://127.0.0.1:${previewPort}`;
+
 export default defineConfig({
   testDir: './tests/browser',
   fullyParallel: false,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:8000',
+    baseURL: previewBaseURL,
     trace: 'on-first-retry',
     serviceWorkers: 'block',
   },
@@ -39,9 +42,9 @@ export default defineConfig({
       : []),
   ],
   webServer: {
-    command: 'npm run preview',
-    url: 'http://127.0.0.1:8000',
-    reuseExistingServer: !process.env.CI,
+    command: `PORT=${previewPort} npm run preview`,
+    url: previewBaseURL,
+    reuseExistingServer: !process.env.CI && !process.env.PREVIEW_PORT,
     timeout: 15000,
   },
 });
