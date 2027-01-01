@@ -299,10 +299,18 @@ a {
 
 /* Main Sections */
 .page-main {
-  padding: 32px 20px 56px;
+  padding: 24px 20px 56px;
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 16px;
+}
+
+.home-main {
+  padding-top: 32px;
+}
+
+.page-main > .breadcrumb {
+  margin-bottom: 0;
 }
 
 /* Hero */
@@ -462,6 +470,33 @@ a {
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 16px;
+}
+
+.page-head {
+  margin-bottom: 18px;
+}
+
+.page-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 6px;
+}
+
+.page-head-row .hero-title {
+  margin: 0;
+}
+
+.page-head .hero-lead {
+  margin: 0;
+}
+
+.page-head-cta {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 13.5px;
 }
 
 .section-title {
@@ -1412,14 +1447,20 @@ a {
 .alerts-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-start;
+  gap: 10px 16px;
   flex-wrap: wrap;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
 .alerts-head h1 {
   margin: 0;
+}
+
+.alerts-head .cta-open-map {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 13.5px;
 }
 
 .alerts-source-summary {
@@ -3236,11 +3277,6 @@ dialog.ra-dialog[open] {
 
 .bookmarks-main {
   min-height: 60vh;
-  gap: 20px;
-}
-
-.bookmarks-main .breadcrumb {
-  margin-bottom: 0;
 }
 
 .bookmarks-header {
@@ -3278,7 +3314,8 @@ dialog.ra-dialog[open] {
 }
 
 .bookmarks-map-link {
-  padding: 7px 14px;
+  min-height: 32px;
+  padding: 6px 14px;
   font-size: 13.5px;
   line-height: 1.2;
 }

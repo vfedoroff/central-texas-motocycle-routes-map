@@ -27,12 +27,12 @@
       <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">Stops</span>
     </nav>
     <section>
-      <div class="section-head">
-        <div>
-          <h1 class="hero-title" style="margin-bottom: 6px;">{{.Branding.RegionShort}} Stops &amp; Places</h1>
-          <p class="hero-lead" style="margin-bottom: 0;">{{.PlaceCount}} viewpoints, cafes, historic markers, and film locations along our routes.</p>
+      <div class="page-head">
+        <div class="page-head-row">
+          <h1 class="hero-title">{{.Branding.RegionShort}} Stops &amp; Places</h1>
+          <a id="places-open-map-cta" href="/map/?tab=places" class="btn btn-primary page-head-cta" data-analytics-event="catalog_open_map_click" data-analytics-kind="places_index" data-analytics-id="header">Open on map</a>
         </div>
-        <a id="places-open-map-cta" href="/map/?tab=places" class="btn btn-primary" data-analytics-event="catalog_open_map_click" data-analytics-kind="places_index" data-analytics-id="header">Open on map</a>
+        <p class="hero-lead">{{.PlaceCount}} viewpoints, cafes, historic markers, and film locations along our routes.</p>
       </div>
 
       <div data-places-directory>

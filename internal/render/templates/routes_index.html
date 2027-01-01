@@ -34,12 +34,12 @@
       <a href="/">{{.Branding.SiteTitle}}</a> &rsaquo; <span aria-current="page">Rides</span>
     </nav>
     <section>
-      <div class="section-head">
-        <div>
-          <h1 class="hero-title" style="margin-bottom: 6px;">{{.Branding.RegionShort}} Motorcycle Rides</h1>
-          <p class="hero-lead" style="margin-bottom: 0;">{{.RouteCount}} curated loops and scenic corridors, each with ride notes, maps, and free GPX downloads.</p>
+      <div class="page-head">
+        <div class="page-head-row">
+          <h1 class="hero-title">{{.Branding.RegionShort}} Motorcycle Rides</h1>
+          <a id="routes-open-map-cta" href="/map/?tab=routes" class="btn btn-primary page-head-cta" data-analytics-event="catalog_open_map_click" data-analytics-kind="routes_index" data-analytics-id="header">Open on map</a>
         </div>
-        <a id="routes-open-map-cta" href="/map/?tab=routes" class="btn btn-primary" data-analytics-event="catalog_open_map_click" data-analytics-kind="routes_index" data-analytics-id="header">Open on map</a>
+        <p class="hero-lead">{{.RouteCount}} curated loops and scenic corridors, each with ride notes, maps, and free GPX downloads.</p>
       </div>
 
       <div data-routes-directory>
