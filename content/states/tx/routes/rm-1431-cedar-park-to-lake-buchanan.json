@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "rm-1431-cedar-park-to-lake-buchanan",
+  "title": "RM 1431: Cedar Park to Lake Buchanan",
+  "summary": "RM 1431 runs along the north side of Lake Travis, from Cedar Park through Jonestown, Lago Vista and Marble Falls to Kingsland and Lake Buchanan.",
+  "body_markdown": "RM 1431 is 66.7 miles long. This route uses the western 56 miles, from US 183 in Cedar Park to SH 261 by Lake Buchanan. East of US 183 the road runs through Cedar Park and Round Rock to I-35. That part is city traffic, so it is not in the route.\n\nGoing west, you leave the Austin suburbs through Jonestown and Lago Vista. The road stays near Lake Travis and passes the edge of the Balcones Canyonlands refuge. West of Lago Vista it drops to two lanes. That is the part riders like best: the run through Smithwick to Marble Falls, up and down over the hills with wide views of the Edwards Plateau (per [Switchback's Texas guide](https://www.switchback-moto.com/pois/texas)).\n\nMarble Falls is the place to stop for fuel and food. Blue Bonnet Cafe is just off the road there, at US 281. Past Marble Falls the road goes through Granite Shoals to Kingsland on Lake LBJ, crosses SH 29, and ends at SH 261 near Lake Buchanan. Park Road 4, the road through Inks Lake and Longhorn Cavern state parks, starts a few miles east of the end. The two rides go well together.\n\n**Know Before You Go**\n\n- Cedar Park to Lago Vista is wider and busier. The two-lane part starts west of Lago Vista.\n- The speed limit is 55 mph on much of the road, and police do enforce it.\n- Fuel and food are in the towns: Cedar Park, Lago Vista, Marble Falls, Kingsland. Between Smithwick and Marble Falls there is almost nothing.",
+  "tags": [
+    "paved"
+  ],
+  "sources": [
+    {
+      "title": "Ranch to Market Road 1431 — Wikipedia (length, termini, junctions)",
+      "url": "https://en.wikipedia.org/wiki/Ranch_to_Market_Road_1431",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "TxDOT highway designation file, RM 1431",
+      "url": "http://www.dot.state.tx.us/tpp/hwy/rm/rm1431.htm",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Switchback — Best Motorcycle Roads in Texas (RM-1431 Lake Travis Corridor)",
+      "url": "https://www.switchback-moto.com/pois/texas",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "park-road-4-inks-lake-longhorn-cavern"
+    },
+    {
+      "kind": "route",
+      "id": "leander-rm-1174-rm-1431-loop"
+    }
+  ],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "color": "#CA8A04",
+  "distance_mi": 55.9,
+  "waypoints": [
+    "Cedar Park",
+    "Jonestown",
+    "Lago Vista",
+    "Smithwick",
+    "Marble Falls",
+    "Granite Shoals",
+    "Kingsland",
+    "Lake Buchanan"
+  ],
+  "via": "RM 1431 West",
+  "geometry_path": "content/states/tx/geometry/routes/rm-1431-cedar-park-to-lake-buchanan.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": [
+    {
+      "place_id": "blue-bonnet-cafe",
+      "note": "Marble Falls diner just off RM 1431 at US 281; the natural mid-route food stop."
+    }
+  ]
+}

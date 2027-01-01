@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "id": "park-road-4-inks-lake-longhorn-cavern",
+  "title": "Park Road 4: Inks Lake & Longhorn Cavern",
+  "summary": "Park Road 4 is 15 miles of curves between Inks Lake and Longhorn Cavern state parks, west of Burnet. The CCC built it in the 1930s.",
+  "body_markdown": "Park Road 4 is a 15.5-mile road in western Burnet County. The Civilian Conservation Corps built it in the 1930s to reach Longhorn Cavern, and finished it to Inks Lake around 1942. The road and its stone walls and overlooks are on the National Register of Historic Places.\n\nStart at SH 29 west of Burnet and ride east. First comes Inks Lake State Park, on the granite shore of the lake. Then the road climbs about 400 feet out of Hoover's Valley, curve after curve, with stone overlooks the CCC built. Next is Longhorn Cavern State Park. Tours of the cave are guided and you need a ticket. The park is day use only. The road ends at US 281 south of Burnet.\n\nBoth parks are stops on this route. Park Road 4 also connects well with RM 1431 along Lake Travis.\n\n**Know Before You Go**\n\n- There is no fuel on Park Road 4. Burnet and Marble Falls are the fuel stops.\n- Both parks charge an entry fee. Cave tours need tickets, so check the hours before you plan a stop.\n- This is a park road, not a highway. Expect slow cars near the park gates, mostly on weekends.",
+  "tags": [
+    "paved"
+  ],
+  "sources": [
+    {
+      "title": "Texas Park Road 4 — Wikipedia (length, termini, history)",
+      "url": "https://en.wikipedia.org/wiki/Texas_Park_Road_4",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "TxDOT highway designation file, Park Road 4",
+      "url": "https://www.dot.state.tx.us/tpp/hwy/PR/PR0004.htm",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "webBikeWorld — Park Road 4, Texas: Motorcycle Road Guide",
+      "url": "https://www.webbikeworld.com/best-motorcycle-roads/texas-park-road-4/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Living New Deal — Park Road 4, Burnet TX",
+      "url": "https://livingnewdeal.org/sites/park-road-4-burnet-tx/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "rm-1431-cedar-park-to-lake-buchanan"
+    }
+  ],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "color": "#DB2777",
+  "distance_mi": 15.0,
+  "waypoints": [
+    "SH 29",
+    "Inks Lake State Park",
+    "Hoover's Valley",
+    "Longhorn Cavern State Park",
+    "US 281"
+  ],
+  "via": "Park Road 4 East",
+  "geometry_path": "content/states/tx/geometry/routes/park-road-4-inks-lake-longhorn-cavern.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": [
+    {
+      "place_id": "inks-lake-state-park",
+      "note": "Granite shoreline on Inks Lake; the Devil's Waterhole swimming hole is in the park."
+    },
+    {
+      "place_id": "longhorn-cavern-state-park",
+      "note": "Guided cave tours and a CCC-built visitor area; day use only."
+    }
+  ]
+}
