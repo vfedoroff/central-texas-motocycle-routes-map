@@ -1576,6 +1576,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     // 10. Compose UI assets if ui_dir provided, and capture map_head_assets for Home hero map
     let mut map_head_assets = String::new();
     let mut widgets_script_url = String::new();
+    let mut analytics_script_url = String::new();
     if let Some(ui_dir) = &build_config.ui_dir {
         if ui_dir.exists() {
             if ui_dir.is_symlink() || !ui_dir.canonicalize()?.starts_with(&canonical_root) {
@@ -1599,6 +1600,7 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
                         widgets_script_url = format!("/app/{fname}");
                     } else if fname.starts_with("analytics-adapter-") && fname.ends_with(".js") {
                         fs::copy(entry.path(), staging_root.join("app/analytics-adapter.js"))?;
+                        analytics_script_url = format!("/app/{fname}");
                     }
                 }
             }
@@ -1627,6 +1629,12 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     )?;
     fs::write(staging_root.join("index.html"), home_html)?;
 
+    // 10c. Rewrite un-fingerprinted script tags in generated HTML to fingerprinted bundle URLs
+    // so CDN/browser caches pick up UI updates immediately after deploy.
+    if !widgets_script_url.is_empty() || !analytics_script_url.is_empty() {
+        rewrite_html_script_urls(staging_root, &widgets_script_url, &analytics_script_url)?;
+    }
+
     // 11. Generate PWA assets and offline route packs if PWA is enabled
     if site_config.pwa.enabled {
         crate::pwa::generate_pwa_icons(staging_root)?;
@@ -1641,6 +1649,42 @@ pub fn build_site(build_config: &BuildConfig) -> Result<()> {
     // 12. Commit atomic replacement
     staging.commit()?;
 
+    Ok(())
+}
+
+fn rewrite_html_script_urls(
+    dir: &Path,
+    widgets_script_url: &str,
+    analytics_script_url: &str,
+) -> Result<()> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.is_dir() {
+            rewrite_html_script_urls(&path, widgets_script_url, analytics_script_url)?;
+            continue;
+        }
+        if path.extension().and_then(|e| e.to_str()) != Some("html") {
+            continue;
+        }
+        let html = fs::read_to_string(&path)?;
+        let mut updated = html.clone();
+        if !widgets_script_url.is_empty() {
+            updated = updated.replace(
+                "src=\"/app/site-widgets.js\"",
+                &format!("src=\"{widgets_script_url}\""),
+            );
+        }
+        if !analytics_script_url.is_empty() {
+            updated = updated.replace(
+                "src=\"/app/analytics-adapter.js\"",
+                &format!("src=\"{analytics_script_url}\""),
+            );
+        }
+        if updated != html {
+            fs::write(&path, updated)?;
+        }
+    }
     Ok(())
 }
 

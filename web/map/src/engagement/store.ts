@@ -47,6 +47,7 @@ export interface EngagementState {
   localCheckins: LocalCheckins;
   user: AuthUserSession | null;
   me: MeEngagement | null;
+  authChecking: boolean;
   authBusy: boolean;
   authError: string | null;
   activeDialog: ActiveDialog;
@@ -102,6 +103,7 @@ let state: EngagementState = {
   localCheckins: typeof window !== 'undefined' ? readLocalCheckins() : { routes: [], places: [] },
   user: null,
   me: null,
+  authChecking: false,
   authBusy: false,
   authError: null,
   activeDialog: null,
@@ -289,6 +291,7 @@ function loadUserStateAndSync(): Promise<void> {
 
 async function ensureAuthListener(): Promise<void> {
   if (authUnsubscribe || !state.authEnabled) return;
+  emit({ authChecking: true });
   try {
     authUnsubscribe = await subscribeAuthState(state.authConfig, (user) => {
       if (user) {
@@ -297,7 +300,7 @@ async function ensureAuthListener(): Promise<void> {
         } catch {
           // ignore
         }
-        emit({ user, authError: null });
+        emit({ user, authError: null, authChecking: false });
         void loadUserStateAndSync();
       } else {
         try {
@@ -305,10 +308,11 @@ async function ensureAuthListener(): Promise<void> {
         } catch {
           // ignore
         }
-        emit({ user: null, me: null });
+        emit({ user: null, me: null, authChecking: false });
       }
     });
   } catch {
+    emit({ authChecking: false });
     // Ignore Firebase lazy-load failure offline
   }
 }
@@ -356,9 +360,11 @@ export function initEngagement(): Promise<void> {
           return false;
         }
       })();
+      const onBookmarksPage =
+        typeof window !== 'undefined' && window.location.pathname.startsWith('/bookmarks');
       if (
         state.authEnabled &&
-        (hasHint || isAuthMockActive() || hasStoredDevSession(authConfig))
+        (hasHint || onBookmarksPage || isAuthMockActive() || hasStoredDevSession(authConfig))
       ) {
         tasks.push(ensureAuthListener());
       }

@@ -475,12 +475,22 @@ test('compact bookmark button on map card requires sign-in, syncs with detail vi
   await expect(signInDialog).toContainText('bookmark this item');
   await expect(page.locator(`${listScope} .detail-view`)).toHaveCount(0);
 
-  // Signing in applies pending bookmark and updates header shortcut count
+  // Signing in applies pending bookmark; bookmarks live inside Rider Profile, not in header
   await signInDialog.getByRole('button', { name: 'Continue with Google' }).click();
   await expect(signInDialog).toBeHidden();
   await expect(cardBookmark).toHaveClass(/is-bookmarked/);
   await expect(cardBookmark).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.map-site-header .btn-account-bookmarks')).toContainText('1');
+  await expect(page.locator('.map-site-header .btn-account-bookmarks')).toHaveCount(0);
+
+  await page.locator('.map-site-header .btn-account-pill.is-signed-in').click();
+  const profileDialog = page.locator('#ra-profile-dialog');
+  await expect(profileDialog.locator('.ra-profile-stat-link[href="/bookmarks/"]')).toContainText('1');
+  await expect(profileDialog.locator('.ra-profile-bookmarks-link')).toHaveAttribute(
+    'href',
+    '/bookmarks/',
+  );
+  await profileDialog.getByRole('button', { name: 'Close' }).click();
+  await expect(profileDialog).toBeHidden();
 
   // Filter by "Bookmarked only"
   await page.locator(`${listScope} .btn-toggle-filters`).click();
@@ -539,7 +549,7 @@ test('bookmarks page prompts sign-in, displays routes/stops/posts with tabs, and
   await page.locator('.bookmarks-signed-out').getByRole('button', { name: 'Sign in' }).click();
   await page.locator('#ra-signin-dialog').getByRole('button', { name: 'Continue with Google' }).click();
 
-  await expect(page.locator('.btn-account-bookmarks')).toContainText('3');
+  await expect(page.locator('.btn-account-bookmarks')).toHaveCount(0);
   await expect(page.locator('.bookmarks-tabs')).toBeVisible();
   await expect(page.locator('.bookmarks-tabs').getByRole('tab', { name: 'All (3)' })).toBeVisible();
   await expect(page.locator('.bookmarks-tabs').getByRole('tab', { name: 'Rides (1)' })).toBeVisible();
@@ -555,14 +565,18 @@ test('bookmarks page prompts sign-in, displays routes/stops/posts with tabs, and
   await expect(page.locator('.bookmarks-section .post-card')).toHaveCount(1);
   await page.locator('.bookmarks-section .post-card .btn-card-bookmark').click();
 
-  // Tabs update and header count drops to 2
-  await expect(page.locator('.btn-account-bookmarks')).toContainText('2');
+  // Tabs update and profile count drops to 2
   await expect(page.locator('.bookmarks-tabs').getByRole('tab', { name: 'All (2)' })).toBeVisible();
 
-  // Profile dialog shows Bookmarks stat and link back to /bookmarks/
+  // Profile dialog shows clickable Bookmarks stat tile and link to /bookmarks/
   await page.locator('.btn-account-pill.is-signed-in').click();
   const profileDialog = page.locator('#ra-profile-dialog');
-  await expect(profileDialog.locator('.ra-profile-stats')).toContainText('Bookmarks');
+  await expect(profileDialog.locator('.ra-profile-stat-link[href="/bookmarks/"]')).toContainText(
+    'Bookmarks',
+  );
+  await expect(profileDialog.locator('.ra-profile-stat-link[href="/bookmarks/"]')).toContainText(
+    '2',
+  );
   await expect(profileDialog.locator('.ra-profile-bookmarks-link')).toHaveAttribute(
     'href',
     '/bookmarks/',

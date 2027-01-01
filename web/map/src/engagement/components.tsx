@@ -424,8 +424,10 @@ function ProfileDialog() {
 
       <dl class="ra-profile-stats">
         <div>
-          <dt>Bookmarks</dt>
-          <dd>{bookmarksCount}</dd>
+          <a href="/bookmarks/" class="ra-profile-stat-link">
+            <dt>Bookmarks</dt>
+            <dd>{bookmarksCount}</dd>
+          </a>
         </div>
         <div>
           <dt>Rides</dt>
@@ -706,34 +708,19 @@ function ToastNotice() {
 export function AccountHeaderControl() {
   const snap = useEngagement();
   const displayName = snap.me?.profile.display_name ?? snap.user?.displayName ?? 'Rider';
-  const bookmarksCount = getBookmarkCount(snap);
-  const isBookmarksPage =
-    typeof window !== 'undefined' && window.location.pathname.startsWith('/bookmarks');
 
   return (
     <>
       {snap.user ? (
-        <>
-          <a
-            href="/bookmarks/"
-            class={isBookmarksPage ? 'btn-account-bookmarks is-active' : 'btn-account-bookmarks'}
-            aria-label={bookmarksCount > 0 ? `My Bookmarks (${bookmarksCount})` : 'My Bookmarks'}
-            aria-current={isBookmarksPage ? 'page' : undefined}
-            title="My Bookmarks"
-          >
-            <BookmarkIcon filled={isBookmarksPage || bookmarksCount > 0} />
-            {bookmarksCount > 0 && <span class="account-bookmark-count">{bookmarksCount}</span>}
-          </a>
-          <button
-            type="button"
-            class="btn-account-pill is-signed-in"
-            onClick={openProfileDialog}
-            aria-label={`Rider profile: ${displayName}`}
-          >
-            <span class="account-dot" aria-hidden="true" />
-            <span class="account-label">{displayName}</span>
-          </button>
-        </>
+        <button
+          type="button"
+          class="btn-account-pill is-signed-in"
+          onClick={openProfileDialog}
+          aria-label={`Rider profile: ${displayName}`}
+        >
+          <span class="account-dot" aria-hidden="true" />
+          <span class="account-label">{displayName}</span>
+        </button>
       ) : snap.authEnabled ? (
         <button
           type="button"

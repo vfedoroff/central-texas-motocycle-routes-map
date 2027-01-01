@@ -309,6 +309,12 @@ fn test_successful_ui_composition_and_asset_verification() -> Result<()> {
     assert!(out.join("build-info.json").exists());
     assert!(out.join("app/site-widgets.js").exists());
     assert!(out.join("app/analytics-adapter.js").exists());
+    let routes_html = fs::read_to_string(out.join("routes/index.html"))?;
+    assert!(routes_html.contains("src=\"/app/site-widgets-mock123.js\""));
+    assert!(routes_html.contains("src=\"/app/analytics-adapter-mock123.js\""));
+    let bookmarks_html = fs::read_to_string(out.join("bookmarks/index.html"))?;
+    assert!(bookmarks_html.contains("src=\"/app/site-widgets-mock123.js\""));
+    assert!(bookmarks_html.contains("src=\"/app/analytics-adapter-mock123.js\""));
 
     assert!(out.join("routes/index.html").exists());
     assert!(out.join("places/index.html").exists());

@@ -1245,7 +1245,7 @@ function BookmarksPageWidget() {
     }
   }, [tab, bookmarkedPostIds.length]);
 
-  if (!snap.initialized || (snap.user && !snap.me)) {
+  if (!snap.initialized || snap.authChecking || (snap.user && !snap.me)) {
     return (
       <div class="empty-state bookmarks-state" role="status">
         <p>Loading your bookmarks&hellip;</p>
