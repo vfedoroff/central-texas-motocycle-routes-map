@@ -16,14 +16,14 @@
   ],
   "sources": [
     {
-      "title": "Google Maps itinerary supplied by the rider (snapped to US 183 / TX-29 in Liberty Hill)",
-      "url": "https://www.google.com/maps/dir/30.6537889,-97.8763539/30.620845,-97.690798/30.573034,-97.650648/30.518404,-97.655648/30.568593,-97.409583/Granger+Dam,+Granger,+TX+76530/30.755003,-97.440313/30.771923,-97.635141/30.702705,-97.852014/30.6537889,-97.8763539/",
-      "accessed_on": "2026-10-31"
+      "title": "Route suggested by the rider; geometry derived from OpenStreetMap data via OSRM",
+      "url": "https://www.openstreetmap.org/copyright",
+      "accessed_on": "2027-01-01"
     },
     {
       "title": "OpenStreetMap road geometry via OSRM",
       "url": "https://router.project-osrm.org/route/v1/driving/-97.8763539,30.6537889;-97.85877,30.59202;-97.690798,30.620845;-97.650648,30.573034;-97.655648,30.518404;-97.409583,30.568593;-97.327835,30.7010345;-97.440313,30.755003;-97.635141,30.771923;-97.852014,30.702705;-97.877385,30.707037;-97.8763539,30.6537889?overview=full&geometries=geojson&steps=true",
-      "accessed_on": "2026-10-31"
+      "accessed_on": "2027-01-01"
     },
     {
       "title": "U.S. Army Corps of Engineers: Granger Lake and Dam",
@@ -33,7 +33,7 @@
   ],
   "photos": [],
   "related": [],
-  "updated_on": "2026-10-31",
+  "updated_on": "2027-01-01",
   "author_note": {
     "visit_status": "visited",
     "recommendation": "recommend",
@@ -41,7 +41,7 @@
     "updated_on": "2026-10-31"
   },
   "color": "#9F1239",
-  "distance_mi": 106.0,
+  "distance_mi": 106.3,
   "waypoints": [
     "US 183 / TX-29 crossing, Liberty Hill",
     "RM 2243 (Leander Rd), Georgetown",

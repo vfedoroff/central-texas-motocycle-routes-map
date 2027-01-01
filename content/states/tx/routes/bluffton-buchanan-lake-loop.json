@@ -3,7 +3,7 @@
   "id": "bluffton-buchanan-lake-loop",
   "title": "Bluffton & Buchanan Lake Loop",
   "summary": "A loop from Liberty Hill through Burnet and Buchanan Dam to Bluffton, with a stop at Bluffton Store.",
-  "body_markdown": "I start at the US 183 and TX 29 crossing in Liberty Hill and head west through Burnet and Buchanan Dam, then turn toward Bluffton. Bluffton Store is a nice place to stop, buy some water, and take a few photos. Maybe grab some snacks before getting back on the road.\n\nFrom there, I follow Ranch Road 2241 west to TX 29 and ride back to Liberty Hill. It’s about 107 miles altogether, starting and finishing at the same place.",
+  "body_markdown": "I start at the US 183 and TX 29 crossing in Liberty Hill and head west through Burnet and Buchanan Dam, then turn toward Bluffton. Bluffton Store is a nice place to stop, buy some water, and take a few photos. Maybe grab some snacks before getting back on the road.\n\nFrom there, I follow Ranch Road 2241 west to TX 29 and ride back to Liberty Hill. It’s about 113 miles altogether, starting and finishing at the same place.",
   "tags": [
     "paved",
     "lake-buchanan",
@@ -13,21 +13,21 @@
   ],
   "sources": [
     {
-      "title": "Google Maps itinerary supplied by the rider",
-      "url": "https://www.google.com/maps/dir/30.653272,-97.8758904/Bluffton+Store,+11635+Ranch+Rd+2241,+Bluffton,+TX+78607/30.7620135,-98.6497697/30.653272,-97.8758904/",
-      "accessed_on": "2026-10-09"
+      "title": "Route suggested by the rider; geometry derived from OpenStreetMap data via OSRM",
+      "url": "https://www.openstreetmap.org/copyright",
+      "accessed_on": "2027-01-01"
     },
     {
       "title": "OpenStreetMap road geometry via OSRM",
       "url": "https://router.project-osrm.org/route/v1/driving/-97.8758904,30.653272;-98.4918299,30.8208174;-98.6497697,30.7620135;-97.8758904,30.653272?overview=full&geometries=geojson&steps=true",
-      "accessed_on": "2026-10-09"
+      "accessed_on": "2027-01-01"
     }
   ],
   "photos": [],
   "related": [],
-  "updated_on": "2026-10-09",
+  "updated_on": "2027-01-01",
   "color": "#A21CAF",
-  "distance_mi": 107.4,
+  "distance_mi": 112.8,
   "waypoints": [
     "US 183 / TX 29 crossing, Liberty Hill",
     "Bluffton Store",

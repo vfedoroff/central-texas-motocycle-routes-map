@@ -84,6 +84,19 @@ func TestGPXTrackAndRouteValidXML(t *testing.T) {
 	if err := xml.Unmarshal(rte, new(any)); err != nil {
 		t.Fatalf("invalid GPX route XML: %v", err)
 	}
+	// Route geometry is derived from OpenStreetMap data, so every GPX
+	// file must carry the ODbL attribution in its metadata.
+	for _, doc := range [][]byte{trk, rte} {
+		for _, want := range []string{
+			`<copyright author="OpenStreetMap contributors">`,
+			`<license>https://opendatacommons.org/licenses/odbl/1-0/</license>`,
+			`<link href="https://www.openstreetmap.org/copyright">`,
+		} {
+			if !bytes.Contains(doc, []byte(want)) {
+				t.Fatalf("GPX metadata missing %s:\n%s", want, string(doc))
+			}
+		}
+	}
 }
 
 func TestPlacesAlongRouteBboxPrefilterParity(t *testing.T) {

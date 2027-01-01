@@ -11,19 +11,19 @@
   ],
   "sources": [
     {
-      "title": "Google Maps route supplied by the rider",
-      "url": "https://www.google.com/maps/dir/30.5830742,-97.8548010/30.5689725,-97.944377/30.6681738,-97.9116729/30.6535452,-97.8763548/",
-      "accessed_on": "2026-10-09"
+      "title": "Route suggested by the rider; geometry derived from OpenStreetMap data via OSRM",
+      "url": "https://www.openstreetmap.org/copyright",
+      "accessed_on": "2027-01-01"
     },
     {
       "title": "OpenStreetMap road geometry via OSRM",
       "url": "https://router.project-osrm.org/route/v1/driving/-97.854801,30.5830742;-97.944377,30.5689725;-97.9116729,30.6681738;-97.8763548,30.6535452?overview=full&geometries=geojson&steps=true",
-      "accessed_on": "2026-10-09"
+      "accessed_on": "2027-01-01"
     }
   ],
   "photos": [],
   "related": [],
-  "updated_on": "2026-10-09",
+  "updated_on": "2027-01-01",
   "author_note": {
     "visit_status": "visited",
     "recommendation": "recommend",

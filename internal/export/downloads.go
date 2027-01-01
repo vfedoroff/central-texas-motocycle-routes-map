@@ -307,7 +307,38 @@ type gpxDoc struct {
 }
 
 type gpxMeta struct {
-	Name string `xml:"name"`
+	Name      string        `xml:"name"`
+	Copyright *gpxCopyright `xml:"copyright,omitempty"`
+	Link      *gpxLink      `xml:"link,omitempty"`
+}
+
+type gpxCopyright struct {
+	Author  string `xml:"author,attr"`
+	Year    string `xml:"year"`
+	License string `xml:"license"`
+}
+
+type gpxLink struct {
+	Href string `xml:"href,attr"`
+	Text string `xml:"text"`
+}
+
+// gpxMetadata attributes the route geometry to OpenStreetMap. The
+// geometry is derived from OSM road data, so the ODbL attribution
+// travels with every downloaded file.
+func gpxMetadata(title string) gpxMeta {
+	return gpxMeta{
+		Name: title,
+		Copyright: &gpxCopyright{
+			Author:  "OpenStreetMap contributors",
+			Year:    "2027",
+			License: "https://opendatacommons.org/licenses/odbl/1-0/",
+		},
+		Link: &gpxLink{
+			Href: "https://www.openstreetmap.org/copyright",
+			Text: "OpenStreetMap copyright and license",
+		},
+	}
 }
 
 type gpxWpt struct {
@@ -395,7 +426,7 @@ func RenderGPXTrack(obj *catalog.Object, stops []catalog.StopDetail) ([]byte, er
 		Version:  "1.1",
 		Creator:  "Ride Atlas",
 		Xmlns:    "http://www.topografix.com/GPX/1/1",
-		Metadata: gpxMeta{Name: obj.Title},
+		Metadata: gpxMetadata(obj.Title),
 		Waypts:   buildGPXWaypoints(stops),
 		Track: &gpxTrack{
 			Name:     obj.Title,
@@ -438,7 +469,7 @@ func RenderGPXRoute(obj *catalog.Object, stops []catalog.StopDetail) ([]byte, er
 		Creator:  "Ride Atlas",
 		Xmlns:    "http://www.topografix.com/GPX/1/1",
 		XmlnsTrp: "http://www.garmin.com/xmlschemas/TripExtensions/v1",
-		Metadata: gpxMeta{Name: obj.Title},
+		Metadata: gpxMetadata(obj.Title),
 		Waypts:   buildGPXWaypoints(stops),
 		Route: &gpxRoute{
 			Name:   obj.Title,
