@@ -112,7 +112,7 @@ jobs:
           push: true
           tags: ${{ steps.image.outputs.uri }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=min
 
       - name: Deploy to Cloud Run and run health smoke test
         if: steps.check_secrets.outputs.ready == 'true'
@@ -175,3 +175,36 @@ jobs:
           echo "::add-mask::$SERVICE_URL"
           curl -fsS "${SERVICE_URL}/api/v1/health" | grep -q '"status":"ok"'
           echo "Cloud Run service deployed and passed /api/v1/health smoke check."
+
+      - name: Prune old Cloud Run revisions (keep latest 3)
+        if: steps.check_secrets.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ secrets.GCP_REGION }}
+        run: |
+          ACTIVE_REVS="$(gcloud run services describe ride-atlas-api \
+            --project="$GCP_PROJECT_ID" \
+            --region="$GCP_REGION" \
+            --format="value(status.traffic[].revisionName)" \
+            --quiet | tr ';' '\n')"
+          ALL_REVS="$(gcloud run revisions list \
+            --service=ride-atlas-api \
+            --project="$GCP_PROJECT_ID" \
+            --region="$GCP_REGION" \
+            --sort-by="~metadata.creationTimestamp" \
+            --format="value(metadata.name)" \
+            --quiet)"
+          OLD_REVS="$(printf '%s\n' "$ALL_REVS" | tail -n +4)"
+          for rev in $OLD_REVS; do
+            [ -z "$rev" ] && continue
+            if printf '%s\n' "$ACTIVE_REVS" | grep -Fxq "$rev"; then
+              continue
+            fi
+            echo "Deleting inactive Cloud Run revision: $rev"
+            gcloud run revisions delete "$rev" \
+              --project="$GCP_PROJECT_ID" \
+              --region="$GCP_REGION" \
+              --async \
+              --quiet
+          done

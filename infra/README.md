@@ -67,12 +67,22 @@ OpenTofu configuration in `infra/` provisions the Google Cloud foundation for th
 
 ## Firebase Hosting Retention
 
-Firebase Hosting keeps historical release versions by default, which can quietly consume the 10 GB free storage quota over time. Configure release history retention to **`maxVersionsToKeep = 5`** in **Firebase Console → Hosting → Release history**, or via the Hosting REST API:
+Firebase Hosting keeps historical release versions by default, which can quietly consume the 10 GB free storage quota over time. Configure release history retention to **3 versions** in **Firebase Console → Hosting → Release history**, or via the Hosting REST API (site config + `live` channel):
 
 ```bash
+ACCESS_TOKEN="$(gcloud auth print-access-token)"
+
 curl -X PATCH \
-  -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  -H "X-Goog-User-Project: <YOUR_GCP_PROJECT_ID>" \
   -H "Content-Type: application/json" \
-  -d '{"maxVersionsToKeep": 5}' \
-  "https://firebasehosting.googleapis.com/v1beta1/sites/<SITE_ID>/config?updateMask=maxVersionsToKeep"
+  -d '{"maxVersions": "3"}' \
+  "https://firebasehosting.googleapis.com/v1beta1/sites/<SITE_ID>/config?updateMask=maxVersions"
+
+curl -X PATCH \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  -H "X-Goog-User-Project: <YOUR_GCP_PROJECT_ID>" \
+  -H "Content-Type: application/json" \
+  -d '{"retainedReleaseCount": 3}' \
+  "https://firebasehosting.googleapis.com/v1beta1/projects/<YOUR_GCP_PROJECT_ID>/sites/<SITE_ID>/channels/live?updateMask=retainedReleaseCount"
 ```

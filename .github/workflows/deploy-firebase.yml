@@ -128,6 +128,21 @@ jobs:
           .cache/bin/atlas validate --root .
           .cache/bin/atlas build --root . --out dist --ui-dir ./.build/ui --json --environment production
 
+      - name: Check production bundle size
+        run: |
+          DIST_BYTES="$(du -sb dist | awk '{print $1}')"
+          DIST_MIB=$(( (DIST_BYTES + 1048575) / 1048576 ))
+          echo "Production dist/ size: ${DIST_MIB} MiB (${DIST_BYTES} bytes)"
+          if [ "$DIST_MIB" -gt 150 ]; then
+            echo "::error::Production dist/ size (${DIST_MIB} MiB) exceeds 150 MiB safety cap. Inspect largest directories before deploying."
+            du -h --max-depth=2 dist | sort -hr | head -n 15
+            exit 1
+          fi
+          if [ "$DIST_MIB" -gt 100 ]; then
+            echo "::warning::Production dist/ size (${DIST_MIB} MiB) exceeds 100 MiB soft budget."
+            du -h --max-depth=2 dist | sort -hr | head -n 10
+          fi
+
       - name: Save social basemap cache
         if: success() && steps.social-maps-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
