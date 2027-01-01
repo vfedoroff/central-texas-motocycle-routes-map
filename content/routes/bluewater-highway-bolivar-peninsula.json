@@ -1,0 +1,65 @@
+{
+  "author_note": null,
+  "body_markdown": "This is the coast ride Texas riders put on their lists. [Scenic's Texas top 10](https://scenic.app/the-best-motorcycle-roads-in-texas-top-10-routes/) and [Rippin's Houston rides](http://rippin.app/motorcycle-rides/houston-east-texas/) both name it. It starts in Surfside Beach on County Road 257, the Bluewater Highway, with the Gulf on your right. The road crosses San Luis Pass on a bridge and becomes FM 3005 on Galveston Island. It runs past Jamaica Beach and Galveston Island State Park, then turns into Seawall Boulevard in Galveston.\n\nAt the east end of Galveston you ride onto the Galveston-Port Bolivar ferry. TxDOT runs it as part of TX 87. It is free, it runs around the clock, and the crossing is 2.7 miles, about 20 minutes on the water. On the other side, TX 87 runs up the Bolivar Peninsula through Crystal Beach and Gilchrist to High Island. That is where this ride ends. TX 87 east of High Island has been closed since 1990, so from there you turn north on TX 124 or ride back.\n\nThe whole route is about 73 miles, and 2.7 of those miles are on the ferry, not on a road. The line on the map crosses the bay because the ferry does.\n\n**Know Before You Go**\n\n- The ferry wait is the hard part. In the busy season it can pass two hours. Check the wait on the [TxDOT Galveston-Port Bolivar Ferry page](https://www.txdot.gov/discover/ferry-boat-schedules/galveston-port-bolivar-ferry.html) before you commit to the ride.\n- Sand blows onto TX 87 on the Bolivar Peninsula, and wind is a constant on the coast. Watch the road surface, not just the water.\n- Fuel up in Galveston before you board the ferry. There is little on the peninsula until Crystal Beach.\n- Tropical weather can close coastal roads. Check the forecast before you go.",
+  "category": "Lakes & Rivers",
+  "color": "#0284C7",
+  "distance_mi": 72.7,
+  "geometry_path": "content/geometry/routes/bluewater-highway-bolivar-peninsula.geojson",
+  "id": "bluewater-highway-bolivar-peninsula",
+  "navigation_junctions": [],
+  "photos": [],
+  "related": [],
+  "route_type": "corridor",
+  "schema_version": 1,
+  "sources": [
+    {
+      "accessed_on": "2026-12-31",
+      "title": "The Best Motorcycle Roads in Texas: Top 10 Routes — Scenic",
+      "url": "https://scenic.app/the-best-motorcycle-roads-in-texas-top-10-routes/"
+    },
+    {
+      "accessed_on": "2026-12-31",
+      "title": "Houston & East Texas Motorcycle Rides — Rippin'",
+      "url": "http://rippin.app/motorcycle-rides/houston-east-texas/"
+    },
+    {
+      "accessed_on": "2026-12-31",
+      "title": "9 Best Motorcycle Rides in Texas — Motorcycle Man",
+      "url": "https://motorcycle-man.com/rides/best-motorcycle-rides-in-texas/"
+    },
+    {
+      "accessed_on": "2026-12-31",
+      "title": "Galveston–Bolivar ferry: free, 24 hours, wait times and tips",
+      "url": "https://galvestontrip.com/galveston-bolivar-ferry/"
+    },
+    {
+      "accessed_on": "2026-12-31",
+      "title": "State Highway 87 (Texas) — Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/State_Highway_87_(Texas)"
+    },
+    {
+      "accessed_on": "2026-12-31",
+      "title": "OpenStreetMap contributors — road and ferry geometry via OSRM",
+      "url": "https://www.openstreetmap.org/"
+    }
+  ],
+  "stops": [],
+  "summary": "Surfside Beach to High Island along the Gulf, through Galveston, across the bay on the free ferry, and up the Bolivar Peninsula.",
+  "tags": [
+    "must-ride",
+    "coast",
+    "ferry"
+  ],
+  "title": "Bluewater Highway & Bolivar Peninsula: Surfside to High Island",
+  "updated_on": "2026-12-31",
+  "via": "CR 257 -> FM 3005 -> Seawall Blvd -> Galveston-Bolivar Ferry -> TX 87",
+  "waypoints": [
+    "Surfside Beach",
+    "San Luis Pass",
+    "Jamaica Beach",
+    "Galveston",
+    "Galveston-Port Bolivar Ferry",
+    "Crystal Beach",
+    "High Island"
+  ]
+}

@@ -20,7 +20,7 @@ import {
 export const ROUTE_CATEGORIES: Array<[string, string, string]> = [
   ['Twisties & Canyons', '#9F1239', 'Twisties'],
   ['Lakes & Rivers', '#0E7490', 'Lakes'],
-  ['German Towns & Culture', '#7E22CE', 'Towns'],
+  ['Piney Woods', '#4D7C0F', 'Pines'],
   ['Plains & Ranchlands', '#0F766E', 'Plains'],
   ['Dirt Roads', '#9A3412', 'Dirt'],
 ];

@@ -21,8 +21,8 @@ function categoryDarkTextColor(category: string): string {
       return '#991b1b';
     case 'Lakes & Rivers':
       return '#075985';
-    case 'German Towns & Culture':
-      return '#581c87';
+    case 'Piney Woods':
+      return '#365314';
     case 'Plains & Ranchlands':
       return '#14532d';
     case 'Dirt Roads':

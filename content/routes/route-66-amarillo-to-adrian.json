@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "id": "route-66-amarillo-to-adrian",
+  "title": "Route 66: Amarillo to Adrian",
+  "summary": "The old Route 66 west from Amarillo, past Cadillac Ranch and through Vega to the midpoint cafe in Adrian.",
+  "body_markdown": "This is the Texas piece of Route 66 that most people picture. It starts on Sixth Street in Amarillo, in the old motor court district, and runs west to Adrian. Adrian is the halfway point of the whole road, 1,139 miles from Chicago and 1,139 from Los Angeles. The Midpoint Cafe is there, and pie is the reason to stop.\n\nBe clear about what this ride is. The road is straight. There are no curves to speak of. Much of the old pavement is gone, and I-40 sits on top of it. So you ride the pieces that survive: Sixth Street and Amarillo Boulevard in town, the frontage road past Cadillac Ranch, the business loops through Vega and Adrian, and the interstate in between. [Travel Texas](https://www.traveltexas.com/articles/post/motorcycle-rides-in-texas/) puts this stretch on its list of Texas motorcycle rides, and people ride it for the history, not the corners.\n\nCadillac Ranch is ten Cadillacs buried nose down in a field by the frontage road, west of Amarillo. It is free and open all day. Bring spray paint if you want to leave a mark. Vega is the fuel stop in the middle.\n\n**Know Before You Go**\n\n- About half of this route is I-40. The old road only survives in pieces, and the route uses them where they exist.\n- Wind is the main hazard. The Panhandle is flat and open, and crosswinds can be strong all day.\n- Fuel and food are in Amarillo, Vega and Adrian. There is little in between.\n- Check the Midpoint Cafe hours before you plan lunch there. They are short, and shorter in winter.",
+  "tags": [
+    "must-ride",
+    "heritage"
+  ],
+  "sources": [
+    {
+      "title": "Travel Texas — Motorcycle Rides in Texas (Route 66, Cadillac Ranch)",
+      "url": "https://www.traveltexas.com/articles/post/motorcycle-rides-in-texas/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Route 66 Through the Texas Panhandle (Amarillo to Adrian stops)",
+      "url": "https://www.rvresources.com/trips/route-66-texas.html",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "palo-duro-canyon-park-road-5"
+    }
+  ],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "category": "Plains & Ranchlands",
+  "color": "#DC2626",
+  "distance_mi": 48.7,
+  "waypoints": [
+    "Amarillo Sixth Street",
+    "Cadillac Ranch",
+    "Vega",
+    "Adrian"
+  ],
+  "via": "SW 6th Ave -> Amarillo Blvd -> I-40 / Old US 66 -> Adrian",
+  "geometry_path": "content/geometry/routes/route-66-amarillo-to-adrian.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}

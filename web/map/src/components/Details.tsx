@@ -35,8 +35,8 @@ function routeBadgeColor(cat: string, fallback: string): string {
       return '#b91c1c';
     case 'Lakes & Rivers':
       return '#1d4ed8';
-    case 'German Towns & Culture':
-      return '#7e22ce';
+    case 'Piney Woods':
+      return '#3f6212';
     case 'Plains & Ranchlands':
       return '#15803d';
     case 'Dirt Roads':

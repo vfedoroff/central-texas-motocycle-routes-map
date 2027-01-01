@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "fm-149-sam-houston-forest-loop",
+  "title": "FM 149 Sam Houston Forest Loop",
+  "summary": "Pine forest loop from Montgomery through Richards and Anderson, back by Navasota.",
+  "body_markdown": "FM 149 is the road Houston riders name first when they head north. [Rippin'](http://rippin.app/motorcycle-rides/houston-east-texas/) puts it at the top of its Houston and East Texas list, and [JadoMoto](https://www.jadomoto.com/blogs/guides/east-texas-piney-woods-motorcycle-loop) builds its Sam Houston loop around it.\n\nStart in Montgomery and ride north on FM 149. The road passes west of Lake Conroe and enters Sam Houston National Forest. Tall pines close in and the road starts to swing. Watch for a few sharp curves near Richards. They hide among the long sweepers. Past Richards the trees open up. You ride through farmland to Anderson, the Grimes County seat. The 1891 courthouse stands on a hill above town.\n\nFrom Anderson, SH 90 runs south to Navasota. SH 105 takes you east back to Montgomery. If you want more forest, turn east on FM 1375 where it meets FM 149 in the woods. It crosses the top of Lake Conroe to New Waverly. From there SH 150 runs east through Coldspring. That is the long way around the east side of the forest.\n\n**Know Before You Go**\n\n- Fuel up in Montgomery, Richards or Anderson. There is not much in between.\n- Cell signal is weak in the forest. Download the GPX before you go.\n- Pine straw and sand collect in the corners after rain. Deer move at dawn and dusk.\n- SH 105 east of Navasota is a wider, busier road. The quiet part is FM 149.",
+  "tags": [
+    "must-ride"
+  ],
+  "sources": [
+    {
+      "title": "Rippin' Houston & East Texas motorcycle rides",
+      "url": "http://rippin.app/motorcycle-rides/houston-east-texas/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "JadoMoto, An East Texas Piney Woods Motorcycle Loop from Houston",
+      "url": "https://www.jadomoto.com/blogs/guides/east-texas-piney-woods-motorcycle-loop",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Farm to Market Road 149, Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Farm_to_Market_Road_149",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap road geometry via OSRM, pins sampled from OSM FM 149 / TX 90 / TX 105 ways",
+      "url": "https://router.project-osrm.org/route/v1/driving/-95.696592,30.387048;-95.6965823,30.4367355;-95.7131193,30.5009765;-95.7950397,30.5410628;-95.8421667,30.5376283;-95.9076154,30.5356329;-95.9879889,30.4895162;-96.0202668,30.4613067;-96.0563374,30.40325;-96.068933,30.3871056;-95.9305922,30.3608337;-95.818802,30.351975;-95.7279617,30.3898448;-95.696592,30.387048?overview=full&geometries=geojson&steps=true",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "category": "Piney Woods",
+  "color": "#65A30D",
+  "distance_mi": 62.8,
+  "waypoints": [
+    "Montgomery",
+    "Richards",
+    "Anderson",
+    "Navasota"
+  ],
+  "via": "FM 149 North -> Richards -> Anderson -> SH 90 South -> Navasota -> SH 105 East -> Montgomery",
+  "geometry_path": "content/geometry/routes/fm-149-sam-houston-forest-loop.geojson",
+  "route_type": "loop",
+  "navigation_junctions": [],
+  "stops": []
+}

@@ -4,13 +4,15 @@
   "title": "Leander to Luckenbach Loop",
   "summary": "Epic multi-county day tour taking in Willow City Loop, historic Fredericksburg and Luckenbach, Blanco, and Marble Falls.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "german-towns"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "German Towns & Culture",
+  "category": "Plains & Ranchlands",
   "color": "#4338CA",
   "distance_mi": 219.5,
   "waypoints": [

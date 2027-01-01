@@ -4,13 +4,15 @@
   "title": "German Heritage Trail",
   "summary": "Historic Hill Country route connecting Fredericksburg, Sisterdale, and Blanco through Old San Antonio Road and historic ranch valleys.",
   "body_markdown": "",
-  "tags": [],
+  "tags": [
+    "german-towns"
+  ],
   "sources": [],
   "photos": [],
   "related": [],
   "updated_on": null,
   "author_note": null,
-  "category": "German Towns & Culture",
+  "category": "Plains & Ranchlands",
   "color": "#9F1239",
   "distance_mi": 61.2,
   "waypoints": [

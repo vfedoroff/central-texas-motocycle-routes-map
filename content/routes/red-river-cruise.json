@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "red-river-cruise",
+  "title": "Red River Cruise: Denton, Saint Jo & Muenster",
+  "summary": "A Denton loop west on FM 455 to Forestburg, then FM 677 and FM 373 along the Red River valley through Saint Jo and Muenster.",
+  "body_markdown": "This is a Saturday loop out of Denton. Go north on FM 2164, then west on FM 455 through Bolivar to Forestburg. The turns get tighter west of Bolivar. [MotorcycleRoads puts this ride in its Texas top five](https://www.motorcycleroads.com/motorcycle-rides-in/texas).\n\nAt Forestburg, take FM 677 north through Saint Jo. North of Saint Jo the road drops into the Red River valley. FM 373 turns east and runs near the river through Bulcher to Muenster. You pass the Red River Motorcycle Trails and ride through a wind farm on the way into town. Muenster is the food stop. The way home is simple: US 82 east to Gainesville, then I-35 south to Denton.\n\n**Know Before You Go**\n\n- Fuel up in Saint Jo or Muenster. There are few services north of US 82.\n- Parts of the road in Wise and Cooke counties can be rough.\n- The last part is highway. If you want curves all the way home, this is not that loop.",
+  "category": "Plains & Ranchlands",
+  "color": "#C2410C",
+  "distance_mi": 128.3,
+  "waypoints": [
+    "Denton",
+    "Bolivar",
+    "Forestburg",
+    "Saint Jo",
+    "Bulcher",
+    "Muenster",
+    "Gainesville"
+  ],
+  "via": "FM 2164 -> FM 455 -> FM 677 -> FM 373 -> US 82 -> I-35",
+  "geometry_path": "content/geometry/routes/red-river-cruise.geojson",
+  "route_type": "loop",
+  "tags": [
+    "must-ride"
+  ],
+  "sources": [
+    {
+      "title": "MotorcycleRoads — The Red River Cruise",
+      "url": "https://www.motorcycleroads.com/motorcycle-roads/texas/the-red-river-cruise",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "MotorcycleRoads — Texas rides",
+      "url": "https://www.motorcycleroads.com/motorcycle-rides-in/texas",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Riders Share — Best scenic motorcycle rides in Texas",
+      "url": "https://www.riders-share.com/blog/article/best-scenic-motorcycle-rides-in-texas",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Rippin' — Dallas-Fort Worth motorcycle rides",
+      "url": "http://rippin.app/motorcycle-rides/dallas-fort-worth/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "navigation_junctions": [],
+  "stops": []
+}

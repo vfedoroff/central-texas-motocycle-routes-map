@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "fm-315-chandler-to-palestine",
+  "title": "FM 315: Chandler to Palestine",
+  "summary": "FM 315 runs south from Chandler, crosses Lake Palestine twice, and rolls through pine woods to Palestine.",
+  "body_markdown": "FM 315 is 44 miles long. This route uses the whole road, from SH 64 north of Chandler to SH 155 north of Palestine. Chandler is a few miles in, where the road crosses SH 31.\n\nSouth of Chandler the road crosses two arms of Lake Palestine and runs near the shore for a while. The lake is on the Neches River. It filled in 1962 and covers more than 23,000 acres. After the lake, the road turns inland and rolls south through pine and hardwood forest. Poynor is the small town about halfway. The hills are not tall, but the road keeps going up, down and sideways. [webBikeWorld puts FM 315 on its Texas list](https://www.webbikeworld.com/best-motorcycle-roads/fm-315-lake-palestine/) for exactly that: quiet, well paved and never quite straight.\n\nThe road ends at SH 155, just north of Palestine. The old downtown and the Texas State Railroad depot are a short ride south from there.\n\n**Know Before You Go**\n\n- Fuel and food are in Chandler and Palestine. There is not much in between.\n- Watch for deer at dawn and dusk, and for logging trucks.\n- Near the lake marinas, weekend traffic is slow.",
+  "tags": [
+    "must-ride"
+  ],
+  "sources": [
+    {
+      "title": "webBikeWorld — FM 315 at Lake Palestine: Chandler to Palestine",
+      "url": "https://www.webbikeworld.com/best-motorcycle-roads/fm-315-lake-palestine/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "Ride Texas — FM 315 Tyler to Palestine",
+      "url": "https://www.ridetexas.com/fm-315-tyler-to-palestine/",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "TxDOT highway designation file, FM 315",
+      "url": "https://www.dot.state.tx.us/tpp/hwy/fm/fm0315.htm",
+      "accessed_on": "2026-12-31"
+    },
+    {
+      "title": "OpenStreetMap contributors — road geometry via OSRM",
+      "url": "https://www.openstreetmap.org/",
+      "accessed_on": "2026-12-31"
+    }
+  ],
+  "photos": [],
+  "related": [
+    {
+      "kind": "route",
+      "id": "fm-768-rusk-to-jacksonville"
+    },
+    {
+      "kind": "route",
+      "id": "tx-21-piney-woods-crockett-to-milam"
+    }
+  ],
+  "updated_on": "2026-12-31",
+  "author_note": null,
+  "category": "Piney Woods",
+  "color": "#4DAF4A",
+  "distance_mi": 44.2,
+  "waypoints": [
+    "SH 64",
+    "Chandler",
+    "Lake Palestine",
+    "Poynor",
+    "Palestine"
+  ],
+  "via": "FM 315 South",
+  "geometry_path": "content/geometry/routes/fm-315-chandler-to-palestine.geojson",
+  "route_type": "corridor",
+  "navigation_junctions": [],
+  "stops": []
+}
